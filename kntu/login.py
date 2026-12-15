@@ -6,6 +6,7 @@ Two flavours share one strategy:
 mode: "auto" tries the university-account button first when the site has one, then the Moodle form.
 """
 import re
+import time
 from urllib.parse import urljoin, urlparse
 
 from bs4 import BeautifulSoup
@@ -19,10 +20,24 @@ def logged_in(url, base):
     return u.hostname == b.hostname and "/login/" not in u.path
 
 
-def _order(mode, has_sso):
+def _order(mode, has_sso, pref=None):
     if mode == "moodle" or not has_sso:
         return ["moodle"]
-    return ["sso"] if mode == "sso" else ["sso", "moodle"]
+    if mode == "sso":
+        return ["sso"]
+    return ["moodle", "sso"] if pref == "moodle" else ["sso", "moodle"]   # auto: the way that worked last time first
+
+
+def probe(base, session=None):
+    """Which ways in a Moodle site offers: {"moodle": bool, "sso": bool, "sso_label": text on the SSO button}."""
+    import requests
+    s = session or requests.Session()
+    s.headers.setdefault("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36")
+    r = s.get(f"{base}/login/index.php", timeout=30)
+    soup = BeautifulSoup(r.text, "html.parser")
+    sso = soup.select_one(SSO_SEL)
+    return {"moodle": bool(soup.select_one("input[name=password], input[type=password]")),
+            "sso": bool(sso), "sso_label": sso.get_text(" ", strip=True)[:60] if sso else ""}
 
 
 # ---------------------------------------------------------------- requests
@@ -59,15 +74,27 @@ def _autosubmit(s, r):
     return r
 
 
-def requests_login(s, base, user, pw, mode="auto"):
-    """Log a requests.Session in. Returns the final response; raises RuntimeError on failure."""
+def requests_login(s, base, user, pw, mode="auto", pref=None):
+    """Log a requests.Session in. Returns the final response; raises RuntimeError on failure.
+    A dropped connection is retried once and reported as "network: ..." so the app never calls it a wrong password."""
+    import requests
+    for attempt in (1, 2):
+        try:
+            return _requests_login(s, base, user, pw, mode, pref)
+        except requests.RequestException as e:
+            if attempt == 2:
+                raise RuntimeError(f"network: could not reach {urlparse(base).hostname} ({type(e).__name__})")
+            time.sleep(2)
+
+
+def _requests_login(s, base, user, pw, mode, pref):
     r = s.get(f"{base}/login/index.php", timeout=30)
     if logged_in(r.url, base):
         return r
     soup = BeautifulSoup(r.text, "html.parser")
     sso = soup.select_one(SSO_SEL)
     tried = []
-    for way in _order(mode, bool(sso)):
+    for way in _order(mode, bool(sso), pref):
         if way == "sso":
             r2 = s.get(urljoin(r.url, sso["href"]), timeout=30)
             form = next((f for f in BeautifulSoup(r2.text, "html.parser").find_all("form")
@@ -83,6 +110,7 @@ def requests_login(s, base, user, pw, mode="auto"):
             r2 = s.post(f"{base}/login/index.php", timeout=30, data={
                 "username": user, "password": pw, "logintoken": token["value"] if token else ""})
         if logged_in(r2.url, base):
+            s.login_way = way                  # which method worked: "sso" or "moodle"
             return r2
         tried.append(f"{'university account' if way == 'sso' else 'Moodle form'} rejected the username/password")
     raise RuntimeError("VC login failed: " + "; ".join(tried))

@@ -6,6 +6,11 @@ import org.json.JSONObject
 
 object Sync {
     @Volatile var running = false
+    /** Progress of the running sync for the first-sync loading screen: {"pct","step","name","at"}. */
+    @Volatile var progress = "{}"
+    private fun prog(pct: Int, step: String, name: String = "") {
+        progress = JSONObject().put("pct", pct).put("step", step).put("name", name).put("at", System.currentTimeMillis() / 1000).toString()
+    }
 
     /** Clean up a VC course name: drop "[4051-12-…]" codes and use Persian ی/ک. */
     fun tidy(s: String) = s.replace(Regex("\\s*\\[[^\\]]*]"), "").replace('ي', 'ی').replace('ك', 'ک').trim()
@@ -20,7 +25,9 @@ object Sync {
         val cfg = Store.config(ctx)
         val fa = cfg.optString("lang") == "fa"
         try {
+            prog(3, "login")
             val vc = Session.get(ctx, fresh = true)
+            prog(8, "courses")
             val now = System.currentTimeMillis() / 1000
             val news = mutableListOf<Pair<String, String>>()
             val old = st.optJSONObject("items") ?: JSONObject()
@@ -29,9 +36,10 @@ object Sync {
             val dues = vc.dueTimes(courses.minOfOrNull { it.optLong("startdate") } ?: (now - 200 * 86400))
             val items = JSONObject()
             val names = JSONArray()
-            for (c in courses) {
+            for ((ci, c) in courses.withIndex()) {
                 val cid = c.getInt("id")
                 val cname = courseName(cfg, cid, c.optString("fullname"))
+                prog(10 + 70 * ci / maxOf(courses.size, 1), "course", cname)
                 names.put(JSONObject().put("course_id", cid).put("course", cname).put("full", tidy(c.optString("fullname"))))
                 for (act in vc.activities(cid)) {
                     val cmid = act.getInt("cmid")
@@ -55,6 +63,7 @@ object Sync {
                 }
             }
             val rooms = JSONArray()
+            prog(80, "classes")
             for (r in vc.rooms) {
                 val c = courses.firstOrNull { it.getInt("id") == r.getInt("course_id") }
                 r.put("course", if (c != null) courseName(cfg, c.getInt("id"), c.optString("fullname")) else "")
@@ -68,11 +77,13 @@ object Sync {
             if (added.isNotEmpty()) news.add((if (fa) "کلاس‌ها اضافه شد" else "Classes added") to added.joinToString("، ") +
                 (if (fa) " (از VC؛ ساعت‌ها را در «کلاس‌ها» چک کن)" else " (from VC; check times in Classes)"))
             val notifs = JSONArray()
+            prog(84, "notifs")
             try {
                 for (n in vc.notifications()) notifs.put(JSONObject().put("subject", n.optString("subject"))
                     .put("ts", n.optLong("timecreated")).put("url", n.optString("contexturl")))
             } catch (e: Exception) { st.optJSONArray("notifs")?.let { for (i in 0 until it.length()) notifs.put(it.get(i)) } }
             st.put("notifs", notifs)
+            prog(92, "calendar")
             try {
                 val byId = HashMap<Int, String>(); for (i in 0 until names.length()) names.getJSONObject(i).let { byId[it.optInt("course_id")] = it.optString("course") }
                 val ev = vc.calendarEvents(); for (i in 0 until ev.length()) ev.getJSONObject(i).let { it.put("course", byId[it.optInt("course_id")] ?: "") }
@@ -82,6 +93,7 @@ object Sync {
                 .put("last_sync", now).put("error", "")
             Store.saveState(ctx, st)
             try { GCal.push(ctx) } catch (e: Exception) { }
+            prog(100, "done")
             return news
         } catch (e: Exception) {
             st.put("error", e.message ?: e.toString()); Store.saveState(ctx, st)

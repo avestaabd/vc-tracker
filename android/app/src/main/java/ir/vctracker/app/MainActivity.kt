@@ -160,6 +160,13 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun setLogin(user: String, pw: String) { Store.setLogin(ctx, user.trim(), pw); Session.reset() }
 
+        @JavascriptInterface fun progress(): String = Sync.progress
+
+        @JavascriptInterface fun probeLogin(site: String) { thread {
+            try { emit("probe", Vc(site.trim().trimEnd('/').let { if (it.startsWith("http")) it else "https://$it" }).probe().toString()) }
+            catch (e: Exception) { emit("probe", "{}") }
+        } }
+
         @JavascriptInterface fun testLogin() { thread {
             try { emit("login", "ok:" + Session.get(ctx, fresh = true).courses().size) }
             catch (e: Exception) { emit("login", e.message ?: e.toString()) }

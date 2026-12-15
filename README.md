@@ -2,7 +2,7 @@
 
 نام قبلی: VC Tracker. Formerly VC Tracker.
 
-[دانلود آخرین نسخه / Download the latest version](https://github.com/avestaabd/vc-tracker/releases/latest) · اندروید (APK) و ویندوز (zip)
+[دانلود آخرین نسخه / Download the latest version](https://github.com/avestaabd/vc-tracker/releases/latest) · اندروید، ویندوز، مک و لینوکس
 
 متن‌باز با مجوز MIT. Open source under the MIT license.
 
@@ -23,19 +23,21 @@
 
 ### نصب
 
-1. [Python 3.11 یا جدیدتر](https://www.python.org/downloads/) را نصب کن و تیک «Add to PATH» را بزن.
-2. [Google Chrome](https://www.google.com/chrome/) را نصب کن.
-3. این پوشه را از حالت فشرده خارج کن. در همان پوشه PowerShell را باز کن و بنویس:
-   ```
-   powershell -ExecutionPolicy Bypass -File setup.ps1
-   ```
-4. برنامه **VC Tracker** را از دسکتاپ باز کن. صفحه **تنظیمات** خودش باز می‌شود:
-   - آدرس سامانه VC دانشگاهت را وارد کن (مثلاً `https://vc.kntu.ac.ir`).
-   - نام کاربری و رمز را وارد کن و «ذخیره» و بعد «آزمایش ورود» را بزن.
-   - رمز فقط در Windows Credential Manager همین کامپیوتر ذخیره می‌شود.
-5. «همگام‌سازی» را بزن. درس‌ها، تکالیف و کلاس‌های آنلاین خودکار پیدا می‌شوند.
-6. **کلاس‌ها:** برای هر درس کلاس آنلاین، روزها و ساعت را انتخاب کن و «ذخیره برنامه» را بزن.
-7. **گروه‌ها:** «ورود به تلگرام» یا «ورود به بله» را بزن و با گوشی QR را اسکن کن. بعد با «افزودن گفت‌وگو» نام گروه‌های درس را اضافه کن.
+از [صفحه آخرین نسخه](https://github.com/avestaabd/vc-tracker/releases/latest) فایل دستگاهت را بگیر:
+
+| دستگاه | فایل | نصب |
+|---|---|---|
+| اندروید | `Hamkelasi.apk` | فایل را باز کن و «نصب» را بزن. |
+| ویندوز | `Hamkelasi-Setup.exe` | اجرا کن و «Next» را بزن. ادمین لازم نیست. |
+| مک (M1 و جدیدتر) | `Hamkelasi-mac-arm64.dmg` | باز کن و هم‌کلاسی را داخل Applications بکش. بار اول روی برنامه راست‌کلیک کن و «Open» را بزن. |
+| مک (اینتل) | `Hamkelasi-mac-intel.dmg` | مثل بالا. |
+| لینوکس | `Hamkelasi-x86_64.AppImage` | در ویژگی‌های فایل اجازه اجرا را بده و دوبار کلیک کن. روی اوبونتو و مینت آماده کار است. |
+
+برای ورود خودکار به کلاس، Google Chrome یا Microsoft Edge را نصب داشته باش. بار اول برنامه دانشگاهت را می‌پرسد، با نام کاربری VC وارد می‌شوی (با فرم خود VC یا «حساب دانشگاهی») و درس‌ها، تکالیف و ساعت کلاس‌ها خودکار پیدا می‌شوند. رمز فقط روی همان دستگاه می‌ماند.
+
+**گروه‌ها:** «ورود به تلگرام» یا «ورود به بله» را بزن و با گوشی QR را اسکن کن. بعد با «افزودن گفت‌وگو» گروه‌های درس را اضافه کن.
+
+اجرا از کد (برای برنامه‌نویس‌ها): Python 3.11+ لازم است؛ در ویندوز `setup.ps1` و در مک و لینوکس `setup.sh` را اجرا کن.
 
 ### نکته‌ها
 
@@ -47,7 +49,7 @@
 
 ### نسخه اندروید
 
-فایل `VC-Tracker.apk` را روی گوشی باز کن و نصب را بزن (اگر پرسید، «نصب از منابع ناشناس» را برای همان برنامه اجازه بده). در تنظیمات برنامه آدرس VC، نام کاربری و رمز را وارد کن. برنامه بدون کامپیوتر کار می‌کند: هر ساعت همگام‌سازی می‌کند، قبل از مهلت‌ها و سر ساعت کلاس اعلان می‌دهد و با زدن روی اعلان وارد کلاس می‌شوی. پیام‌های تلگرام/بله و خلاصه هوشمند فقط در نسخه کامپیوتر هستند.
+فایل `Hamkelasi.apk` را روی گوشی باز کن و نصب را بزن (اگر پرسید، «نصب از منابع ناشناس» را برای همان برنامه اجازه بده). در تنظیمات برنامه آدرس VC، نام کاربری و رمز را وارد کن. برنامه بدون کامپیوتر کار می‌کند: هر ساعت همگام‌سازی می‌کند، قبل از مهلت‌ها و سر ساعت کلاس اعلان می‌دهد و با زدن روی اعلان وارد کلاس می‌شوی. پیام‌های تلگرام/بله و خلاصه هوشمند فقط در نسخه کامپیوتر هستند.
 
 </div>
 
@@ -63,23 +65,25 @@
 
 ### Install
 
-1. Install [Python 3.11+](https://www.python.org/downloads/) and tick "Add to PATH".
-2. Install [Google Chrome](https://www.google.com/chrome/).
-3. Unzip this folder, open PowerShell in it and run:
-   ```
-   powershell -ExecutionPolicy Bypass -File setup.ps1
-   ```
-4. Open **VC Tracker** from the desktop. Settings opens on first run:
-   - Enter your university's VC address (e.g. `https://vc.kntu.ac.ir`).
-   - Enter your username and password, then press **Save** and **Test login**.
-   - The password is kept only in Windows Credential Manager on your PC.
-5. Press **Sync now**. Your courses, assignments and online-class rooms are detected automatically.
-6. **Classes:** pick each course's online room, days and start time, then press **Save schedule**.
-7. **Groups:** press **Log in to Telegram** or **Log in to Bale** and scan the QR code with your phone. Then use **Add chat** to add your course groups.
+Get the file for your device from the [latest release](https://github.com/avestaabd/vc-tracker/releases/latest):
+
+| Device | File | How |
+|---|---|---|
+| Android | `Hamkelasi.apk` | Open it and tap Install. |
+| Windows | `Hamkelasi-Setup.exe` | Run it and click Next. No admin rights needed. |
+| Mac (M1 and newer) | `Hamkelasi-mac-arm64.dmg` | Open it and drag Hamkelasi into Applications. The first time, right-click the app and choose Open. |
+| Mac (Intel) | `Hamkelasi-mac-intel.dmg` | Same as above. |
+| Linux | `Hamkelasi-x86_64.AppImage` | Allow it to run as a program in its properties, then double-click. Works out of the box on Ubuntu and Mint. |
+
+Class auto-join needs Google Chrome or Microsoft Edge. On first launch the app asks for your university and VC login (VC's own form or the university account button) and finds your courses, assignments and class times by itself. The password stays on that device.
+
+**Groups:** press **Log in to Telegram** or **Log in to Bale**, scan the QR code with your phone, then use **Add chat** to add your course groups.
+
+Running from source: needs Python 3.11+; run `setup.ps1` on Windows or `setup.sh` on macOS/Linux.
 
 ### Android app
 
-Open `VC-Tracker.apk` on the phone and tap Install (allow "install unknown apps" for the app you opened it from if asked). In Settings, enter your VC address, username and password. It works without a PC: it syncs every hour, notifies you before deadlines and at class time, and tapping the class notification joins the room. Telegram/Bale messages and the AI summary are desktop-only.
+Open `Hamkelasi.apk` on the phone and tap Install (allow "install unknown apps" for the app you opened it from if asked). In Settings, enter your VC address, username and password. It works without a PC: it syncs every hour, notifies you before deadlines and at class time, and tapping the class notification joins the room. Telegram/Bale messages and the AI summary are desktop-only.
 
 ### Open source
 

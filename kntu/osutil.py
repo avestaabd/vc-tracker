@@ -10,13 +10,23 @@ from pathlib import Path
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 NO_WINDOW = 0x08000000 if IS_WIN else 0
-ROOT = Path(__file__).resolve().parent.parent
+from .common import ROOT, RES, FROZEN, TASK_PREFIX
 
 if IS_WIN:
     _pw = Path(sys.executable).with_name("pythonw.exe")
     PYW = str(_pw if _pw.exists() else sys.executable)
 else:
     PYW = sys.executable
+
+
+def self_cmd(kind, *args, window=False):
+    """Command line that runs one of the app's helpers: 'sync', 'join' or 'msgs-login'.
+    Packaged: the app's own executable with a flag. From source: the matching script."""
+    if FROZEN:
+        return [sys.executable, f"--{kind}", *args]
+    py = PYW if window else sys.executable
+    return {"sync": [py, str(ROOT / "sync.py")], "join": [py, str(ROOT / "vc_join.py")],
+            "msgs-login": [py, "-m", "kntu.msgs", "login"]}[kind] + list(args)
 
 
 def run(cmd, **kw):
@@ -141,7 +151,7 @@ def _mac_install(cfg):
         t = h * 60 + m - 5  # fire 5 minutes early; vc_join waits for join_early_min
         cal = [{"Weekday": DAYNUM[d], "Hour": t // 60 % 24, "Minute": t % 60} for d in c["days"] if d in DAYNUM]
         plist = LA / f"{PREFIX}{key}.plist"
-        plistlib.dump({"Label": PREFIX + key, "ProgramArguments": [sys.executable, str(ROOT / "vc_join.py"), key],
+        plistlib.dump({"Label": PREFIX + key, "ProgramArguments": self_cmd("join", key),
                        "WorkingDirectory": str(ROOT), "StartCalendarInterval": cal, "Disabled": key in disabled,
                        "StandardOutPath": str(logs / f"join_{key}.log"), "StandardErrorPath": str(logs / f"join_{key}.log")},
                       open(plist, "wb"))
@@ -151,7 +161,7 @@ def _mac_install(cfg):
     plist = LA / f"{PREFIX}sync.plist"
     # every 30 minutes 07:00-24:00 (launchd has no window, so list the half hours)
     cal = [{"Hour": h, "Minute": m} for h in range(7, 24) for m in (0, 30)]
-    plistlib.dump({"Label": PREFIX + "sync", "ProgramArguments": [sys.executable, str(ROOT / "sync.py")],
+    plistlib.dump({"Label": PREFIX + "sync", "ProgramArguments": self_cmd("sync"),
                    "WorkingDirectory": str(ROOT), "StartCalendarInterval": cal, "RunAtLoad": False,
                    "StandardOutPath": str(logs / "sync_launchd.log"), "StandardErrorPath": str(logs / "sync_launchd.log")},
                   open(plist, "wb"))
@@ -162,9 +172,12 @@ def _mac_install(cfg):
 
 def install_tasks(cfg=None):
     """(Re)register background sync + one auto-join job per class. Returns 'ok' or an error."""
+    if os.environ.get("HAMKELASI_NO_TASKS"):          # test runs must never touch the real scheduled tasks
+        return "skipped"
     if IS_WIN:
-        r = run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "install_tasks.ps1"),
-                 "-NoShortcut"], capture_output=True, text=True, cwd=ROOT)
+        extra = ["-Exe", sys.executable, "-DataDir", str(ROOT)] if FROZEN else []
+        r = run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(RES / "install_tasks.ps1"),
+                 "-NoShortcut", *extra], capture_output=True, text=True, cwd=ROOT)
         return "ok" if r.returncode == 0 else (r.stderr or r.stdout)[:300]
     if IS_MAC:
         if cfg is None:
@@ -179,8 +192,8 @@ def install_tasks(cfg=None):
 
 def get_autojoin():
     if IS_WIN:
-        out = ps("Get-ScheduledTask -TaskName 'VC Tracker - *' | ForEach-Object { $_.TaskName + '=' + $_.State }")
-        return {l.split("=")[0].replace("VC Tracker - ", ""): l.split("=")[1] != "Disabled"
+        out = ps(f"Get-ScheduledTask -TaskName '{TASK_PREFIX}*' | ForEach-Object {{ $_.TaskName + '=' + $_.State }}")
+        return {l.split("=")[0].replace(TASK_PREFIX, ""): l.split("=")[1] != "Disabled"
                 for l in out.splitlines() if "=" in l}
     if IS_MAC:
         res = {}
@@ -198,7 +211,7 @@ def get_autojoin():
 
 def set_autojoin(key, on):
     if IS_WIN:
-        ps(f"{'Enable' if on else 'Disable'}-ScheduledTask -TaskName 'VC Tracker - {key}' | Out-Null")
+        ps(f"{'Enable' if on else 'Disable'}-ScheduledTask -TaskName '{TASK_PREFIX}{key}' | Out-Null")
     elif IS_MAC:
         p = LA / f"{PREFIX}{key}.plist"
         if p.exists():
@@ -209,7 +222,7 @@ def set_autojoin(key, on):
             if on:
                 _load(p)
         from kntu import common
-        cfg = dict(common.CONFIG)
+        cfg = dict(common.fresh())
         off = set(cfg.get("autojoin_off", []))
         off.discard(key) if on else off.add(key)
         cfg["autojoin_off"] = sorted(off)

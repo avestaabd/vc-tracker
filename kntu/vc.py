@@ -28,11 +28,14 @@ class VC:
         self.rooms = []      # online-class rooms found while reading courses
 
     # ------------------------------------------------------------ auth
-    def login(self):
-        user, pw = get_credentials()
+    def login(self, user=None, pw=None, mode=None):
+        if user is None:
+            user, pw = get_credentials()
         if not user:
             raise RuntimeError("No VC login saved yet. Open Settings in the app and enter your VC username and password.")
-        r = requests_login(self.s, common.BASE, user, pw, common.CONFIG.get("login", "auto"))
+        cfg = common.fresh() if common.BASE == common.CONFIG.get("site_url", "").rstrip("/") else common.CONFIG
+        r = requests_login(self.s, common.BASE, user, pw, mode or cfg.get("login", "auto"), cfg.get("login_way"))
+        self.way = getattr(self.s, "login_way", None)
         self._grab_sesskey(r.text if "sesskey" in r.text else self.s.get(f"{common.BASE}/my/", timeout=30).text)
         log.info("logged in")
 
@@ -177,7 +180,9 @@ def safe(s):
 def sync(con):
     """Pull everything from VC into the DB. Returns a list of (title, body, url) to notify."""
     vc = VC()
+    common.progress(con, 3, "login")
     vc.login()
+    common.progress(con, 8, "courses")
     news = []
     now = int(time.time())
     courses = vc.courses()
@@ -185,8 +190,9 @@ def sync(con):
     dues = vc.due_times(semester_start)
     first_run = meta_get(con, "vc_synced_once", False)
 
-    for c in courses:
+    for ci, c in enumerate(courses):
         cname = course_name(c["id"], c["fullname"])
+        common.progress(con, 10 + 70 * ci / max(len(courses), 1), "course", cname)
         for act in vc.activities(c["id"]):
             old = con.execute("SELECT * FROM items WHERE cmid=?", (act["cmid"],)).fetchone()
             row = {**act, "course_id": c["id"], "course": cname, "updated": now}
@@ -215,12 +221,14 @@ def sync(con):
                 con.execute("UPDATE items SET my_status='done' WHERE cmid=? AND my_status='doing'", (row["cmid"],))
         con.commit()
 
+    common.progress(con, 82, "notifs")
     for n in vc.notifications():
         if not con.execute("SELECT 1 FROM notifs WHERE id=?", (n["id"],)).fetchone():
             text = BeautifulSoup(n.get("text") or n.get("smallmessage") or "", "html.parser").get_text(" ", strip=True)
             con.execute("INSERT INTO notifs VALUES(?,?,?,?,?,0)",
                         (n["id"], n["subject"], text, n.get("contexturl") or "", n["timecreated"]))
     rooms = []
+    common.progress(con, 86, "classes")
     for rm in vc.rooms:
         rm["course"] = next((course_name(c["id"], c["fullname"]) for c in courses if c["id"] == rm["course_id"]), "")
         try:                                  # weekly time, worked out from the room's past sessions
@@ -230,6 +238,7 @@ def sync(con):
             log.exception("schedule guess failed for room %s", rm["cmid"])
         rooms.append(rm)
     meta_set(con, "online_rooms", rooms)
+    common.progress(con, 92, "calendar")
     try:
         meta_set(con, "vc_events", vc.calendar_events())
     except Exception as e:

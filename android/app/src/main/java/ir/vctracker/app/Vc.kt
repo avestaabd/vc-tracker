@@ -18,13 +18,38 @@ class Vc(base0: String) {
     private fun host(u: String) = try { URI(u).host ?: "" } catch (e: Exception) { "" }
     fun loggedIn(url: String) = host(url) == host(base) && !(URI(url).path ?: "").contains("/login/")
 
-    fun login(user: String, pw: String, mode: String) {
+    var way: String? = null      // which sign-in worked: "sso" or "moodle"
+
+    /** Which ways in the site's login page offers. */
+    fun probe(): JSONObject {
+        val r = http.get("$base/login/index.php")
+        val d = Jsoup.parse(r.body, r.url)
+        val sso = d.selectFirst(SSO_SEL)
+        return JSONObject().put("moodle", d.selectFirst("input[type=password]") != null).put("sso", sso != null)
+            .put("sso_label", sso?.text()?.take(60) ?: "")
+    }
+
+    /** Logs in; a dropped connection is retried once and reported as "network: ..." rather than as a wrong password. */
+    fun login(user: String, pw: String, mode: String, pref: String? = null) {
+        for (attempt in 1..2) {
+            try { loginOnce(user, pw, mode, pref); return }
+            catch (e: IOException) {
+                val m = e.message ?: ""
+                if (m.startsWith("VC login failed") || m.startsWith("logged in but")) throw e
+                if (attempt == 2) throw IOException("network: could not reach ${host(base)} (${e.javaClass.simpleName})")
+                Thread.sleep(2000)
+            }
+        }
+    }
+
+    private fun loginOnce(user: String, pw: String, mode: String, pref: String?) {
         var r = http.get("$base/login/index.php")
         if (!loggedIn(r.url)) {
             val sso = Jsoup.parse(r.body, r.url).selectFirst(SSO_SEL)
             val order = when {
                 mode == "moodle" || sso == null -> listOf("moodle")
                 mode == "sso" -> listOf("sso")
+                pref == "moodle" -> listOf("moodle", "sso")
                 else -> listOf("sso", "moodle")
             }
             val tried = mutableListOf<String>()
@@ -42,7 +67,7 @@ class Vc(base0: String) {
                     val token = Jsoup.parse(page.body).selectFirst("input[name=logintoken]")?.attr("value") ?: ""
                     r2 = http.postForm("$base/login/index.php", mapOf("username" to user, "password" to pw, "logintoken" to token))
                 }
-                if (loggedIn(r2.url)) { r = r2; ok = true; break }
+                if (loggedIn(r2.url)) { r = r2; ok = true; this.way = way; break }
                 tried.add(if (way == "sso") "university account rejected the username/password" else "Moodle form rejected the username/password")
             }
             if (!ok) throw IOException("VC login failed: " + tried.joinToString("; "))

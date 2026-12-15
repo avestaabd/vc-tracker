@@ -30,7 +30,7 @@ class Api:
         url = (url or "").strip()
         if url and not re.match(r"^(https|webcal)://", url):
             return "bad"
-        cfg = dict(common.CONFIG); cfg["gcal_ics"] = url; common.save_config(cfg)
+        cfg = dict(common.fresh()); cfg["gcal_ics"] = url; common.save_config(cfg)
         con = common.db()
         try:
             return f"ok:{gcal.refresh(con)}"
@@ -58,6 +58,7 @@ class Api:
         return ev
 
     def get_state(self):
+        common.fresh()
         con = db()
         now = int(time.time())
         items = [dict(r) for r in con.execute("SELECT * FROM items ORDER BY due IS NULL, due")]
@@ -107,7 +108,7 @@ class Api:
 
     def ai_save(self, pid, key, model, base):
         from kntu import ai
-        cfg = dict(common.CONFIG)
+        cfg = dict(common.fresh())
         allai = dict(cfg.get("ai") or {})
         allai[pid] = {"model": (model or "").strip(), "base": (base or "").strip()}
         cfg["ai"] = allai
@@ -146,7 +147,7 @@ class Api:
         def run():
             self._syncing = True
             try:
-                osutil.run([sys.executable, str(ROOT / "sync.py"), what], cwd=ROOT)
+                osutil.run(osutil.self_cmd("sync", what), cwd=ROOT)
             finally:
                 self._syncing = False
         threading.Thread(target=run, daemon=True).start()
@@ -154,6 +155,9 @@ class Api:
 
     def is_syncing(self):
         return self._syncing
+
+    def get_progress(self):
+        return meta_get(db(), "sync_progress", {}) or {}
 
     # ---------------------------------------------------------------- assignments
     def set_status(self, cmid, status):
@@ -205,12 +209,12 @@ class Api:
         return osutil.set_autojoin(key, on)
 
     def join_now(self, key):
-        subprocess.Popen([PYW, str(ROOT / "vc_join.py"), key, "--now"], cwd=ROOT)
+        subprocess.Popen(osutil.self_cmd("join", key, "--now", window=True), cwd=ROOT)
         return True
 
     # ---------------------------------------------------------------- settings
     def save_settings(self, patch):
-        cfg = dict(common.CONFIG)
+        cfg = dict(common.fresh())
         for k in ("lang", "site_url", "login", "student", "summary_ai", "local_model", "course_names",
                   "join_early_min", "stay_after_min", "exams", "gpa", "gpa_prev", "study", "theme", "gcal_ics", "intro_seen"):
             if k in patch:
@@ -229,6 +233,40 @@ class Api:
         common.set_credentials(user.strip(), pw)
         return "ok"
 
+    @staticmethod
+    def _site(u):
+        u = (u or "").strip().rstrip("/")
+        return u if not u or u.startswith("http") else "https://" + u
+
+    def login_methods(self, site):
+        """Ways in the site's login page offers, so the student can pick theirs."""
+        from kntu import login
+        try:
+            return login.probe(self._site(site))
+        except Exception as e:
+            return {"error": str(e)[:200]}
+
+    def try_login(self, site, user, pw, mode="auto"):
+        """Check a login without touching the saved one; save it (and the way that worked) only if it works."""
+        from kntu.vc import VC
+        site, user = self._site(site), (user or "").strip()
+        if not site or not user or not pw:
+            return "empty"
+        old = common.BASE
+        common.BASE = site
+        try:
+            v = VC()
+            v.login(user, pw, mode)
+            n = len(v.courses())
+        except Exception as e:
+            common.BASE = old
+            return str(e)[:300]
+        cfg = dict(common.fresh())
+        cfg["site_url"], cfg["login"], cfg["login_way"] = site, mode, v.way
+        common.save_config(cfg)
+        common.set_credentials(user, pw)
+        return f"ok:{n}"
+
     def test_login(self):
         try:
             from kntu.vc import VC
@@ -239,7 +277,7 @@ class Api:
             return str(e)[:300]
 
     def save_classes(self, classes):
-        cfg = dict(common.CONFIG)
+        cfg = dict(common.fresh())
         old = {c.get("cmid") for c in cfg.get("classes", {}).values()}
         new = {c.get("cmid") for c in classes.values()}
         # a class the student removed must not come back on the next sync
@@ -252,7 +290,7 @@ class Api:
         return self.install_tasks()
 
     def install_tasks(self):
-        return osutil.install_tasks(dict(common.CONFIG))
+        return osutil.install_tasks(dict(common.fresh()))
 
     # ---------------------------------------------------------------- groups
     def save_groups(self, groups):
@@ -260,7 +298,7 @@ class Api:
         return load_groups()
 
     def messenger_login(self, source):
-        subprocess.Popen([PYW, "-m", "kntu.msgs", "login", source], cwd=ROOT)
+        subprocess.Popen(osutil.self_cmd("msgs-login", source, window=True), cwd=ROOT)
         return True
 
     def mark_messages_read(self, chat=None):
@@ -275,7 +313,7 @@ class Api:
 
 def main():
     api = Api()
-    webview.create_window(common.APP_NAME, str(ROOT / "ui" / "index.html"), js_api=api,
+    webview.create_window(common.APP_NAME, str(common.RES / "ui" / "index.html"), js_api=api,
                           width=1320, height=880, min_size=(980, 640), background_color="#0b0e1d")
     webview.start()
 

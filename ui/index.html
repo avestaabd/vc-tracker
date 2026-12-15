@@ -196,6 +196,8 @@ table.asg td{word-break:break-word}
 #wiz .uni small{display:block;color:var(--muted);font-size:12px;direction:ltr;text-align:start}
 #wiz .linkbtn{all:unset;color:var(--accent);font-weight:600;font-size:14px;margin-top:14px;display:inline-block}
 #wiz .err{background:var(--red-bg);color:#ffb0b0;border-radius:14px;padding:12px 14px;margin-top:14px;font-size:14px}
+#wiz [hidden]{display:none!important}
+#wiz .ways{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 4px}#wiz .way{border:1px solid var(--line2);border-radius:14px;padding:10px 12px;text-align:start;background:transparent;color:inherit;cursor:pointer;font:inherit;transition:border-color .2s,background .2s}#wiz .way b{display:block;font-size:13px;margin-bottom:2px}#wiz .way small{color:var(--muted);font-size:11px;line-height:1.6;display:block}#wiz .way.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}#wiz .waysh{font-size:12px;color:var(--muted);margin:6px 0}
 #wiz .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line2);border-top-color:var(--accent);animation:spin .9s linear infinite;margin:40px auto 18px}
 #wiz .langs{display:flex;gap:8px;justify-content:center;margin-top:14px}
 #wiz>.card-w{width:min(520px,100%);margin:auto;display:flex;flex-direction:column;min-height:min(640px,calc(100vh - 80px))}
@@ -300,6 +302,7 @@ table.asg td{word-break:break-word}
 <main id="main"></main>
 
 <script src="intro.js"></script>
+<script src="loader.js"></script>
 <script src="universities.js"></script>
 <script src="exams.js"></script>
 <script src="calendar.js"></script>
@@ -723,11 +726,11 @@ let wz=null;
 const W={fa:{w_tag:'مهلت‌ها، کلاس‌ها و گروه‌های درسی‌ات، یک‌جا.',w_f1:'هیچ مهلتی از دستت نمی‌ره',w_f1s:'شمارش معکوس و یادآوری قبل از هر مهلت',w_f2:'کلاس‌ها خودشون پیدا می‌شن',w_f2s:'ساعت کلاس‌ها از VC خونده می‌شه و سر وقت خبرت می‌کنیم',w_f3:'گروه‌های درسی کنار هم',w_f3s:'پیام‌های مهم تلگرام، بله و واتساپ',w_start:'شروع',
   w_uni:'دانشگاهت کدومه؟',w_uni_s:'از لیست پیداش کن تا آدرس VC خودش پر بشه.',w_search:'جستجوی دانشگاه…',w_notlisted:'دانشگاهم توی لیست نیست',w_addr:'آدرس سامانه VC (همون سایتی که توش تکلیف می‌بینی)',w_next:'ادامه',w_back:'برگشت',
   w_login:'ورود به VC',w_login_s:'همون نام کاربری و رمزی که باهاش وارد VC می‌شی. فقط روی همین کامپیوتر می‌مونه و جایی فرستاده نمی‌شه.',w_go:'ورود',w_checking:'دارم وارد VC می‌شم…',
-  w_fail:'ورود نشد. نام کاربری و رمز رو دوباره نگاه کن؛ معمولاً همون شماره دانشجویی و رمز سامانه دانشگاهه.',w_done:'همه‌چی آماده‌ست!',w_done_s:'دارم تکالیف و کلاس‌هات رو از VC میارم. چند ثانیه طول می‌کشه.',w_courses:'درس پیدا شد',w_enter:'بریم'},
+  w_fail:'ورود نشد؛ نام کاربری یا رمز درست نیست. اگه با «حساب دانشگاهی» وارد VC می‌شی، نام کاربری همون حساب رو بزن (معمولاً کد ملی). اگه با فرم خود VC وارد می‌شی، معمولاً شماره دانشجوییه.',w_net:'به سایت VC وصل نشدیم. اینترنت یا VPN رو چک کن و دوباره بزن «ورود».',w_way:'معمولاً چطوری وارد VC می‌شی؟',w_auto:'مطمئن نیستم',w_auto_s:'هر دو راه رو امتحان می‌کنیم',w_sso_s:'دکمه پایین صفحه ورود VC',w_moodle:'فرم خود VC',w_moodle_s:'نام کاربری و رمز بالای صفحه ورود',w_user_sso:'نام کاربری حساب دانشگاهی',w_user_moodle:'نام کاربری VC (معمولاً شماره دانشجویی)',w_bg:'بقیه‌ش رو توی پس‌زمینه انجام بده',w_done:'همه‌چی آماده‌ست!',w_done_s:'دارم تکالیف و کلاس‌هات رو از VC میارم. چند ثانیه طول می‌کشه.',w_courses:'درس پیدا شد',w_enter:'بریم'},
  en:{w_tag:'Your deadlines, classes and course groups in one place.',w_f1:'Never miss a deadline',w_f1s:'A live countdown and a reminder before every due date',w_f2:'Classes find themselves',w_f2s:'Class times are read from VC and you get a nudge on time',w_f3:'Course chats side by side',w_f3s:'Important Telegram, Bale and WhatsApp messages',w_start:'Get started',
   w_uni:'Which university?',w_uni_s:'Pick it from the list and the VC address fills itself in.',w_search:'Search universities…',w_notlisted:'My university is not listed',w_addr:'VC address (the site where you see assignments)',w_next:'Continue',w_back:'Back',
   w_login:'Sign in to VC',w_login_s:'The same username and password you use on VC. They stay on this computer only.',w_go:'Sign in',w_checking:'Signing in to VC…',
-  w_fail:'Could not sign in. Check the username and password; it is usually your student number and university password.',w_done:'All set!',w_done_s:'Fetching your assignments and classes from VC. This takes a few seconds.',w_courses:'courses found',w_enter:'Let\'s go'}};
+  w_fail:'Could not sign in: wrong username or password. If you use the university account button on VC, type that account\'s username. If you use VC\'s own form, it is usually your student number.',w_net:'Could not reach the VC site. Check your internet or VPN and press Sign in again.',w_way:'How do you usually sign in to VC?',w_auto:'Not sure',w_auto_s:'We will try both',w_sso_s:'The button under the VC sign-in form',w_moodle:'VC\'s own form',w_moodle_s:'Username and password at the top of the page',w_user_sso:'University account username',w_user_moodle:'VC username (usually your student number)',w_bg:'Finish in the background',w_done:'All set!',w_done_s:'Fetching your assignments and classes from VC. This takes a few seconds.',w_courses:'courses found',w_enter:'Let\'s go'}};
 const w=k=>(W[LANG]||W.en)[k];
 const MARK=()=>document.querySelector('nav .brand svg').outerHTML.replace('<svg ','<svg class="hero-mark" ');
 function TP_set(k){ S.config.theme=k; applyTheme(); api().save_settings({theme:k}); if(!wz) render(); }
@@ -754,27 +757,36 @@ function drawWiz(){
       <button class="btn go wide" ${wz.site.trim()?'':'disabled'} onclick="wizSite()">${w('w_next')}</button></div>`;
   } else if(wz.step===2) h=`${dots}<h2>${w('w_login')}</h2><p class="lead">${w('w_login_s')}</p>
       <div class="pane" style="display:flex;gap:10px;align-items:center;padding:12px 14px"><span class="muted small">VC</span><b class="ltr" style="flex:1;font-size:13px">${esc(wz.site.replace(/^https?:\/\//,''))}</b><button class="linkbtn" style="margin:0" onclick="wz.step=1;drawWiz()">✎</button></div>
-      <label class="field"><span>${t('st_user')}</span><input id="wz-user" class="ltr" autocomplete="username" autocapitalize="off" value="${esc(wz.user)}" oninput="wz.user=this.value"></label>
+      ${wz.ways && wz.ways.sso && wz.ways.moodle ? `<div class="waysh">${w('w_way')}</div><div class="ways">${[['auto',w('w_auto'),w('w_auto_s')],['sso',wz.ways.sso_label||'SSO',w('w_sso_s')],['moodle',w('w_moodle'),w('w_moodle_s')]].map(([k,b,sm])=>`<button class="way ${wz.mode===k?'on':''}" onclick="wz.user=$('#wz-user').value;wz.mode='${k}';drawWiz()"><b dir="auto">${esc(b)}</b><small>${sm}</small></button>`).join('')}</div>` : ''}
+      <label class="field"><span>${wz.mode==='sso'?w('w_user_sso'):wz.mode==='moodle'?w('w_user_moodle'):t('st_user')}</span><input id="wz-user" class="ltr" autocomplete="username" autocapitalize="off" value="${esc(wz.user)}" oninput="wz.user=this.value"></label>
       <label class="field"><span>${t('st_pass')}</span><input id="wz-pass" class="ltr" type="password" autocomplete="current-password"></label>
       ${wz.busy?`<div class="spin"></div><p class="lead" style="text-align:center">${w('w_checking')}</p>`:''}
-      ${wz.err?`<div class="err">${w('w_fail')}<div class="small" style="opacity:.75;margin-top:6px" dir="auto">${esc(wz.err)}</div></div>`:''}
+      ${wz.err?`<div class="err">${wz.err.startsWith('network')?w('w_net'):w('w_fail')}<div class="small" style="opacity:.75;margin-top:6px" dir="auto">${esc(wz.err)}</div></div>`:''}
       <div class="grow"></div><div class="two" style="margin-top:18px"><button class="btn wide" onclick="wz.step=1;wz.err='';drawWiz()">${w('w_back')}</button>
       <button class="btn go wide" ${wz.busy?'disabled':''} onclick="wizLogin()">${w('w_go')}</button></div>`;
-  else h=`${dots}${MARK()}<h2 style="text-align:center">${w('w_done')}</h2><p class="lead" style="text-align:center">${w('w_done_s')}</p>
-      ${wz.courses?`<p style="text-align:center;font-size:40px;font-weight:800;color:var(--teal);margin:0">${wz.courses}</p><p class="lead" style="text-align:center">${w('w_courses')}</p>`:''}
-      <div class="grow"></div><button class="btn go wide" style="padding:14px" onclick="wz=null;drawWiz();go('today')">${w('w_enter')}</button>`;
+  else h=`${dots}${HL.html(LANG)}
+      <div class="grow"></div><button class="btn go wide" id="hl-go" style="padding:14px" ${wz.synced?'':'hidden'} onclick="wz=null;drawWiz();go('today')">${w('w_enter')}</button>
+      <button class="linkbtn" id="hl-bg" style="margin:10px auto 0" ${wz.synced?'hidden':''} onclick="wz=null;drawWiz();go('today')">${w('w_bg')}</button>`;
   el.innerHTML=`<div class="card-w">${h}</div>`;
+  if(wz.step===3) HL.update(wz.prog, LANG);
 }
 function uniRows(L){ return L.map(u=>`<div class="uni ${wz.site===u.vc?'on':''}" onclick="wz.site='${u.vc}';wizSite()"><div class="av">${esc(u.name.replace(/^دانشگاه\s*(صنعتی\s*)?/,'')[0]||'؟')}</div><div style="min-width:0"><b dir="auto">${esc(u.name)}</b><small>${esc(u.vc.replace(/^https?:\/\//,''))}</small></div></div>`).join('')||`<div class="empty">—</div>`; }
 function wizList(){ const q=wz.q.trim().toLowerCase(); $('#wz-list').innerHTML=uniRows((window.UNIS||[]).filter(u=>!q||u.name.includes(wz.q.trim())||u.vc.toLowerCase().includes(q)||u.domain.includes(q))); }
 async function wizLang(l){ await api().save_settings({lang:l}); await load(); drawWiz(); }
-function wizSite(){ let v=wz.site.trim(); if(!v) return; if(!/^https?:\/\//.test(v)) v='https://'+v; wz.site=v.replace(/\/+$/,''); wz.step=2; drawWiz(); }
+function wizSite(){ let v=wz.site.trim(); if(!v) return; if(!/^https?:\/\//.test(v)) v='https://'+v; wz.site=v.replace(/\/+$/,''); wz.step=2; wz.ways=null; wz.mode=wz.mode||'auto'; drawWiz();
+  const site=wz.site; api().login_methods(site).then(r=>{ if(wz && wz.site===site){ wz.ways=r||{}; if(wz.step===2 && !wz.busy) drawWiz(); } }); }
 function wizLogin(){ const u=$('#wz-user').value.trim(), p=$('#wz-pass').value; if(!u||!p) return;
   wz.user=u; wz.err=''; wz.busy=true; drawWiz();
   wizRun(u,p); }
-async function wizRun(u,p){ await api().save_settings({site_url:wz.site,login:'auto'}); await api().set_login(u,p);
-  const r=await api().test_login(); wz.busy=false;
-  if(r.startsWith('ok:')){ wz.step=3; wz.courses=parseInt(r.slice(3))||0; await load(); syncNow(); } else wz.err=r; drawWiz(); }
+async function wizRun(u,p){ const r=await api().try_login(wz.site,u,p,wz.mode||'auto'); wz.busy=false;
+  if(r.startsWith('ok:')){ wz.step=3; wz.courses=parseInt(r.slice(3))||0; wz.prog={pct:3,step:'login'}; wz.synced=false; drawWiz(); firstSync(); } else { wz.err=r; drawWiz(); } }
+/* first sync: poll the sync's progress into the loading screen without redrawing it (keeps the hat hopping) */
+async function firstSync(){ const t0=Date.now()/1000-2; await api().sync_now('all'); S.syncing=true;
+  while(true){ await new Promise(r=>setTimeout(r,800));
+    const p=await api().get_progress(); if(p && p.at>=t0 && wz){ wz.prog=p; HL.update(p,LANG); }
+    if(!await api().is_syncing()) break; }
+  S.syncing=false; await load();
+  if(wz && wz.step===3){ wz.prog={pct:100,step:'done'}; wz.synced=true; HL.update(wz.prog,LANG); $('#hl-go').hidden=false; $('#hl-bg').hidden=true; } }
 
 const EX_save=p=>api().save_settings(p), EX_open=c=>{ const it=S.items.find(i=>i.cmid===c); if(it) api().open_url(it.url); };
 /* ---- calendar: Google Calendar link for the desktop (secret iCal address to read, .ics file to send) */
@@ -840,7 +852,7 @@ async function addGroup(){ const src=prompt(t('which_app'),'telegram'); if(!src)
   S.groups = await api().save_groups(S.groups); render(); }
 async function go(v){
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on', x.dataset.view===v)); view=v;
-  if(view==='classes'){ classDraft=null; autojoin = await api().get_autojoin(); }
+  if(view==='classes'){ classDraft=null; await load(); api().get_autojoin().then(r=>{ autojoin=r||{}; if(view==='classes' && !document.activeElement?.closest?.('.ce')) { const d=classDraft; render(); classDraft=d; } }); }
   if(view==='groups' && chatSel){ api().mark_messages_read(chatSel); }
   render(); viewEnter($('#main'));
 }

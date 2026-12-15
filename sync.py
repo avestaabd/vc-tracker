@@ -9,7 +9,7 @@ import logging
 import sys
 import time
 
-from kntu.common import db, file_lock, meta_set, notify, fa_date
+from kntu.common import db, file_lock, meta_set, notify, fa_date, progress as common_progress
 
 log = logging.getLogger("sync")
 
@@ -46,6 +46,7 @@ def main(what="all"):
         if what in ("all", "msgs"):
             try:
                 from kntu import msgs
+                common_progress(con, 95, "groups")
                 news += msgs.sync(con)
             except Exception as e:
                 log.exception("messages sync failed")
@@ -77,6 +78,7 @@ def main(what="all"):
                 news.insert(0, u)
         except Exception as e:
             log.warning("update check failed: %s", e)
+        common_progress(con, 100, "done")
         meta_set(con, "last_sync", int(time.time()))
         meta_set(con, "last_errors", errors)
         con.commit()

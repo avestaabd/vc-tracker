@@ -10,7 +10,11 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# Packaged app (PyInstaller): code and ui/ are unpacked to sys._MEIPASS; the student's data lives in ~/Hamkelasi.
+FROZEN = bool(getattr(sys, "frozen", False))
+RES = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+ROOT = Path(os.environ.get("HAMKELASI_HOME") or Path.home() / "Hamkelasi") if FROZEN else Path(__file__).resolve().parent.parent
+ROOT.mkdir(parents=True, exist_ok=True)
 DATA = ROOT / "data"
 ASSIGN_DIR = ROOT / "assignments"
 LOGS = ROOT / "logs"
@@ -21,7 +25,7 @@ CONFIG_FILE = ROOT / "config.json"
 GROUPS_FILE = ROOT / "groups.json"
 DB_PATH = DATA / "tracker.db"
 APP_NAME = "هم‌کلاسی"
-TASK_PREFIX = "VC Tracker - "
+TASK_PREFIX = "Hamkelasi - " if FROZEN else "VC Tracker - "
 
 DEFAULT_CONFIG = {
     "lang": "fa",                 # "fa" or "en": interface + summary language
@@ -64,15 +68,44 @@ def load_config():
     return cfg
 
 
+def progress(con, pct, step, name=""):
+    """Sync progress for the app's loading bar (read by get_progress / the first-sync screen)."""
+    try:
+        meta_set(con, "sync_progress", {"pct": int(pct), "step": step, "name": name, "at": int(time.time())})
+        con.commit()
+    except Exception:
+        pass
+
+
 def save_config(cfg):
     CONFIG_FILE.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
-    global CONFIG, BASE
+    global CONFIG, BASE, _CFG_MTIME
     CONFIG = cfg
     BASE = cfg["site_url"].rstrip("/")
+    _CFG_MTIME = _mtime()
+
+
+def _mtime():
+    try:
+        return CONFIG_FILE.stat().st_mtime_ns
+    except OSError:
+        return 0
+
+
+def fresh():
+    """CONFIG, re-read if another process (the sync) changed config.json since we last read or wrote it."""
+    global CONFIG, BASE, _CFG_MTIME
+    m = _mtime()
+    if m != _CFG_MTIME:
+        CONFIG = load_config()
+        BASE = CONFIG["site_url"].rstrip("/")
+        _CFG_MTIME = m
+    return CONFIG
 
 
 CONFIG = load_config()
 BASE = CONFIG["site_url"].rstrip("/")
+_CFG_MTIME = _mtime()
 
 
 def course_name(course_id, fullname):

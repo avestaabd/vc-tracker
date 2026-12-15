@@ -6,14 +6,14 @@ import time
 
 import requests
 
-from .common import ROOT, meta_get, meta_set
+from .common import ROOT, RES, meta_get, meta_set
 
 VERSION = "2.0"
 
 
 def repo():
     try:
-        return json.loads((ROOT / "release_config.json").read_text(encoding="utf-8")).get("repo", "")
+        return json.loads((RES / "release_config.json").read_text(encoding="utf-8")).get("repo", "")
     except Exception:
         return ""
 
