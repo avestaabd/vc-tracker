@@ -2,7 +2,7 @@
 
 نام قبلی: VC Tracker. Formerly VC Tracker.
 
-[دانلود آخرین نسخه / Download the latest version](https://github.com/avestaabd/vc-tracker/releases/latest) · اندروید، ویندوز، مک و لینوکس
+[دانلود آخرین نسخه / Download the latest version](https://github.com/avestaabd/vc-tracker/releases/latest) · اندروید، آیفون، ویندوز، مک و لینوکس
 
 متن‌باز با مجوز MIT. Open source under the MIT license.
 
@@ -28,6 +28,7 @@
 | دستگاه | فایل | نصب |
 |---|---|---|
 | اندروید | `Hamkelasi.apk` | فایل را باز کن و «نصب» را بزن. |
+| آیفون و آیپد | [avestaabd.github.io/vc-tracker](https://avestaabd.github.io/vc-tracker/) | در Safari باز کن، دکمه اشتراک‌گذاری و بعد «Add to Home Screen» را بزن. اگر با «حساب دانشگاهی» وارد VC می‌شوی، کلید را از «اتصال آیفون» در برنامه کامپیوتر یا اندروید بگیر. |
 | ویندوز | `Hamkelasi-Setup.exe` | اجرا کن و «Next» را بزن. ادمین لازم نیست. |
 | مک (M1 و جدیدتر) | `Hamkelasi-mac-arm64.dmg` | باز کن و هم‌کلاسی را داخل Applications بکش. بار اول روی برنامه راست‌کلیک کن و «Open» را بزن. |
 | مک (اینتل) | `Hamkelasi-mac-intel.dmg` | مثل بالا. |
@@ -70,6 +71,7 @@ Get the file for your device from the [latest release](https://github.com/avesta
 | Device | File | How |
 |---|---|---|
 | Android | `Hamkelasi.apk` | Open it and tap Install. |
+| iPhone and iPad | [avestaabd.github.io/vc-tracker](https://avestaabd.github.io/vc-tracker/) | Open it in Safari, tap Share, then Add to Home Screen. If you sign in to VC with the university account, get a key from Link iPhone in the desktop or Android app. |
 | Windows | `Hamkelasi-Setup.exe` | Run it and click Next. No admin rights needed. |
 | Mac (M1 and newer) | `Hamkelasi-mac-arm64.dmg` | Open it and drag Hamkelasi into Applications. The first time, right-click the app and choose Open. |
 | Mac (Intel) | `Hamkelasi-mac-intel.dmg` | Same as above. |

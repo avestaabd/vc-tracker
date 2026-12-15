@@ -510,7 +510,8 @@ function vToday(){
       ${due.map(i=>`<div class="tl" onclick="go('assign');toggle(${i.cmid})"><div class="t" dir="auto" style="font-weight:600">${esc(i.name)}</div><div class="meta" style="display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--ink3)"><span class="course">${esc(i.course)}</span>${tag(i)}</div></div>`).join('')}
     </div></div>`; }
   const ne=nextExam(); const exStrip=ne?`<div class="strip" onclick="go('exams')"><div class="when" style="color:${exTone(ne.at)}"><b>${exLeft(ne.at).n}</b><span>${exLeft(ne.at).u}</span></div><div class="main" style="flex:1;min-width:0"><div class="muted small">${LANG==='fa'?'امتحان بعدی':'Next exam'} · ${esc(ne.course)}</div><div class="t" dir="auto" style="font-weight:600">${esc(ne.title)}</div></div></div>`:'';
-  return `${banners()}${heroHtml()}${classStrip()}${exStrip}
+  const iosHint=S.web&&!S.standalone&&/iPhone|iPad/.test(navigator.userAgent)?`<div class="banner teal" dir="auto">${w('w_ios')}</div>`:'';
+  return `${iosHint}${banners()}${heroHtml()}${classStrip()}${exStrip}
     ${late.length?`<div class="h">${t('overdue_open')}<span class="n">${fd(late.length)}</span></div><div class="list">${late.map(i=>rowHtml(i,false)).join('')}</div>`:''}
     ${tl?`<div class="h">${t('week')}</div>${tl}`:''}
     ${sumCard()}
@@ -583,9 +584,10 @@ function vMore(){
   if(sub) return `<button class="back" onclick="sub=null;render()">${LANG==='fa'?'›':'‹'} ${t('back')}</button>`+SUBS[sub]();
   return `<div class="list">
       ${setRow('site','site','var(--teal)',t('sec_site'),S.user?esc(S.user)+' · '+esc((()=>{try{return new URL(S.config.site_url).host}catch(e){return ''}})()):t('sec_site_sub'))}
-      ${setRow('notif','bell','var(--sun)',t('sec_notif'),t('sec_notif_sub'))}
-      ${setRow('ai','ai','var(--violet)',t('sec_ai'),S.config.summary_ai&&S.config.summary_ai!=='off'?esc(S.config.summary_ai):t('sec_ai_sub'))}
+      ${S.web?'':setRow('notif','bell','var(--sun)',t('sec_notif'),t('sec_notif_sub'))}
+      ${S.web?'':setRow('ai','ai','var(--violet)',t('sec_ai'),S.config.summary_ai&&S.config.summary_ai!=='off'?esc(S.config.summary_ai):t('sec_ai_sub'))}
       ${(S.courses||[]).length?setRow('courses','book','var(--green)',t('sec_courses'),t('sec_courses_sub')):''}
+      ${S.web||!S.user?'':setRow('iphone','site','var(--violet)',IP('h'),IP('sub'))}
     </div>
     <div class="list" style="margin-top:12px">
       <div class="set"><div class="ic" style="background:var(--pane2);color:var(--ink2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></div><div class="main"><b>${tpt('sw')}</b><span>${tpt('sw_s')}</span></div>${themeSwitch()}</div>
@@ -602,6 +604,7 @@ const SUBS={
     <label class="field"><span>${t('st_user')}</span><input id="f-user" class="ltr" autocomplete="off" placeholder="${esc(S.user)}"></label>
     <label class="field"><span>${t('st_pass')}</span><input id="f-pass" type="password" class="ltr" autocomplete="off" placeholder="${S.user?'••••••':''}"></label>
     <div class="hint">${t('pass_hint')}${S.user?' · '+t('logged_as')+': '+esc(S.user):''}</div>
+    ${S.web?`<div class="hint" style="line-height:1.9">${w('w_key_how')}</div><button class="btn wide" style="margin-top:10px" onclick="if(confirm(LANG==='fa'?'از حساب VC خارج می‌شی؟':'Sign out of VC?')){A.signOut();location.reload()}">${LANG==='fa'?'خروج از حساب':'Sign out'}</button>`:''}
     <div class="two" style="margin-top:16px"><button class="btn go wide" onclick="saveSite()">${t('save')}</button><button class="btn wide" onclick="testLogin()">${t('test')}</button></div>
     <div class="hint" id="login-msg" style="margin-top:10px">${loginMsg}</div></div>`; },
  notif:()=>{ const c=S.config; return `<div class="pane"><h3>${t('sec_notif')}</h3>
@@ -611,7 +614,18 @@ const SUBS={
  courses:()=>{ const n=S.config.course_names||{}; return `<div class="pane"><h3>${t('sec_courses')}</h3><div class="hint">${t('courses_hint')}</div>
     ${S.courses.map(x=>`<label class="field"><span dir="auto">${esc(x.full)}</span><input data-cid="${x.course_id}" value="${esc(n[x.course_id]||'')}" dir="auto" placeholder="${esc(x.full)}"></label>`).join('')}
     <button class="btn go wide" style="margin-top:16px" onclick="saveCourses()">${t('save')}</button></div>`; },
- feedback:()=>vFeedback()};
+ feedback:()=>vFeedback(),
+ iphone:()=>`<div class="pane" id="ip-pane">${ipCard()}</div>`};
+/* ---- link the iPhone web app: a Moodle mobile key made from this phone's VC session */
+const IPT={fa:{h:'اتصال آیفون',sub:'کلید برای نسخه آیفون',s:'هم‌کلاسی روی آیفون یک برنامه وب است. اگه با «حساب دانشگاهی» وارد VC می‌شی، آیفون رمزی برای ورود نداره؛ این دکمه یک کلید می‌سازه که فقط روی آیفون خودت بچسبونی.',b:'ساخت کلید',busy:'دارم کلید می‌گیرم…',copy:'کپی کلید',copied:'کپی شد',open:'در آیفون این آدرس رو در Safari باز کن:',warn:'این کلید مثل رمز VC است؛ برای کسی نفرست.'},
+ en:{h:'Link iPhone',sub:'A key for the iPhone version',s:'Hamkelasi on iPhone is a web app. If you sign in to VC with the university account, the iPhone has no password to use, so this makes a key you paste on your own iPhone.',b:'Make a key',busy:'Getting a key…',copy:'Copy key',copied:'Copied',open:'On the iPhone, open this address in Safari:',warn:'This key works like your VC password; do not send it to anyone.'}};
+const IP=k=>(IPT[LANG]||IPT.en)[k]; let ip=null; const IP_URL='https://avestaabd.github.io/vc-tracker/';
+function ipCard(){ return `<h3>${IP('h')}</h3><div class="hint" style="line-height:1.9">${IP('s')}</div>
+  ${ip&&ip.key?`<div class="hint" style="margin-top:10px">${IP('open')}</div><div class="ltr" style="font-weight:700;margin:4px 0 10px">${IP_URL}</div>
+    <input class="ltr" readonly value="${esc(ip.key)}" style="width:100%;font-family:monospace;font-size:12px" onclick="this.select()">
+    <button class="btn go wide" style="margin-top:10px" onclick="A.copy('${esc(ip.key)}');this.textContent=IP('copied')">${IP('copy')}</button><div class="hint" style="color:var(--coral);margin-top:8px">${IP('warn')}</div>`
+  :ip&&ip.busy?`<div class="hint" style="margin-top:12px">${IP('busy')}</div>`
+  :`${ip&&ip.error?`<div class="hint" style="color:var(--coral);margin-top:8px" dir="auto">${esc(ip.error)}</div>`:''}<button class="btn go wide" style="margin-top:12px" onclick="ip={busy:true};render();A.linkIphone()">${IP('b')}</button>`}`; }
 
 let fb={kind:'bug',title:'',body:'',diag:true};
 function vFeedback(){
@@ -695,11 +709,11 @@ let wz=null;
 const W={fa:{w_tag:'مهلت‌ها، کلاس‌ها و گروه‌های درسی‌ات، یک‌جا.',w_f1:'هیچ مهلتی از دستت نمی‌ره',w_f1s:'شمارش معکوس و یادآوری قبل از هر مهلت',w_f2:'کلاس‌ها خودشون پیدا می‌شن',w_f2s:'ساعت کلاس‌ها از VC خونده می‌شه و سر وقت خبرت می‌کنیم',w_f3:'گروه‌های درسی کنار هم',w_f3s:'پیام‌های مهم تلگرام، بله و واتساپ',w_start:'شروع',
   w_uni:'دانشگاهت کدومه؟',w_uni_s:'از لیست پیداش کن تا آدرس VC خودش پر بشه.',w_search:'جستجوی دانشگاه…',w_notlisted:'دانشگاهم توی لیست نیست',w_addr:'آدرس سامانه VC (همون سایتی که توش تکلیف می‌بینی)',w_next:'ادامه',w_back:'برگشت',
   w_login:'ورود به VC',w_login_s:'همون نام کاربری و رمزی که باهاش وارد VC می‌شی. فقط روی همین گوشی می‌مونه و جایی فرستاده نمی‌شه.',w_go:'ورود',w_checking:'دارم وارد VC می‌شم…',
-  w_fail:'ورود نشد؛ نام کاربری یا رمز درست نیست. اگه با «حساب دانشگاهی» وارد VC می‌شی، نام کاربری همون حساب رو بزن (معمولاً کد ملی). اگه با فرم خود VC وارد می‌شی، معمولاً شماره دانشجوییه.',w_net:'به سایت VC وصل نشدیم. اینترنت یا VPN رو چک کن و دوباره بزن «ورود».',w_way:'معمولاً چطوری وارد VC می‌شی؟',w_auto:'مطمئن نیستم',w_auto_s:'هر دو راه رو امتحان می‌کنیم',w_sso_s:'دکمه پایین صفحه ورود VC',w_moodle:'فرم خود VC',w_moodle_s:'نام کاربری و رمز بالای صفحه ورود',w_user_sso:'نام کاربری حساب دانشگاهی',w_user_moodle:'نام کاربری VC (معمولاً شماره دانشجویی)',w_bg:'بقیه‌ش رو توی پس‌زمینه انجام بده',w_done:'همه‌چی آماده‌ست!',w_done_s:'دارم تکالیف و کلاس‌هات رو از VC میارم. چند ثانیه طول می‌کشه.',w_courses:'درس پیدا شد',w_enter:'بریم'},
+  w_fail:'ورود نشد؛ نام کاربری یا رمز درست نیست. اگه با «حساب دانشگاهی» وارد VC می‌شی، نام کاربری همون حساب رو بزن (معمولاً کد ملی). اگه با فرم خود VC وارد می‌شی، معمولاً شماره دانشجوییه.',w_net:'به سایت VC وصل نشدیم. اینترنت یا VPN رو چک کن و دوباره بزن «ورود».',w_way:'معمولاً چطوری وارد VC می‌شی؟',w_auto:'مطمئن نیستم',w_auto_s:'هر دو راه رو امتحان می‌کنیم',w_sso_s:'دکمه پایین صفحه ورود VC',w_moodle:'فرم خود VC',w_moodle_s:'نام کاربری و رمز بالای صفحه ورود',w_user_sso:'نام کاربری حساب دانشگاهی',w_user_moodle:'نام کاربری VC (معمولاً شماره دانشجویی)',w_bg:'بقیه‌ش رو توی پس‌زمینه انجام بده',w_key:'کلید اتصال',w_key_s:'با کلید از برنامه هم‌کلاسی روی کامپیوتر یا اندروید',w_key_how:'حساب دانشگاهی رمز جدا به VC نمی‌ده، برای همین نسخه آیفون با کلید وصل می‌شه: در برنامه هم‌کلاسی روی کامپیوتر یا اندروید برو به تنظیمات ← «اتصال آیفون» و کلید رو کپی کن و اینجا بچسبون.',w_ios:'برای نصب روی آیفون: دکمه اشتراک‌گذاری Safari رو بزن و «Add to Home Screen» رو انتخاب کن.',w_done:'همه‌چی آماده‌ست!',w_done_s:'دارم تکالیف و کلاس‌هات رو از VC میارم. چند ثانیه طول می‌کشه.',w_courses:'درس پیدا شد',w_enter:'بریم'},
  en:{w_tag:'Your deadlines, classes and course groups in one place.',w_f1:'Never miss a deadline',w_f1s:'A live countdown and a reminder before every due date',w_f2:'Classes find themselves',w_f2s:'Class times are read from VC and you get a nudge on time',w_f3:'Course chats side by side',w_f3s:'Important Telegram, Bale and WhatsApp messages',w_start:'Get started',
   w_uni:'Which university?',w_uni_s:'Pick it from the list and the VC address fills itself in.',w_search:'Search universities…',w_notlisted:'My university is not listed',w_addr:'VC address (the site where you see assignments)',w_next:'Continue',w_back:'Back',
   w_login:'Sign in to VC',w_login_s:'The same username and password you use on VC. They stay on this phone only.',w_go:'Sign in',w_checking:'Signing in to VC…',
-  w_fail:'Could not sign in: wrong username or password. If you use the university account button on VC, type that account\'s username. If you use VC\'s own form, it is usually your student number.',w_net:'Could not reach the VC site. Check your internet or VPN and press Sign in again.',w_way:'How do you usually sign in to VC?',w_auto:'Not sure',w_auto_s:'We will try both',w_sso_s:'The button under the VC sign-in form',w_moodle:'VC\'s own form',w_moodle_s:'Username and password at the top of the page',w_user_sso:'University account username',w_user_moodle:'VC username (usually your student number)',w_bg:'Finish in the background',w_done:'All set!',w_done_s:'Fetching your assignments and classes from VC. This takes a few seconds.',w_courses:'courses found',w_enter:'Let\'s go'}};
+  w_fail:'Could not sign in: wrong username or password. If you use the university account button on VC, type that account\'s username. If you use VC\'s own form, it is usually your student number.',w_net:'Could not reach the VC site. Check your internet or VPN and press Sign in again.',w_way:'How do you usually sign in to VC?',w_auto:'Not sure',w_auto_s:'We will try both',w_sso_s:'The button under the VC sign-in form',w_moodle:'VC\'s own form',w_moodle_s:'Username and password at the top of the page',w_user_sso:'University account username',w_user_moodle:'VC username (usually your student number)',w_bg:'Finish in the background',w_key:'Link key',w_key_s:'With a key from Hamkelasi on your computer or Android',w_key_how:'University accounts have no separate VC password, so the iPhone version connects with a key: in Hamkelasi on your computer or Android, open Settings → Link iPhone, copy the key and paste it here.',w_ios:'To install on iPhone: tap Safari\'s Share button and choose Add to Home Screen.',w_done:'All set!',w_done_s:'Fetching your assignments and classes from VC. This takes a few seconds.',w_courses:'courses found',w_enter:'Let\'s go'}};
 const w=k=>(W[LANG]||W.en)[k];
 const MARK=()=>document.querySelector('header .mark').outerHTML.replace('class="mark"','class="hero-mark"');
 function TP_set(k){ S.config.theme=k; A.saveSettings(JSON.stringify({theme:k})); applyTheme(); if(!document.getElementById('wiz')) render(); }
@@ -726,9 +740,10 @@ function drawWiz(){
       <button class="btn go wide" ${wz.site.trim()?'':'disabled'} onclick="wizSite()">${w('w_next')}</button></div>`;
   } else if(wz.step===2) h=`${dots}<h2>${w('w_login')}</h2><p class="lead">${w('w_login_s')}</p>
       <div class="pane" style="display:flex;gap:10px;align-items:center;padding:12px 14px"><span class="muted small">VC</span><b class="ltr" style="flex:1;font-size:13px">${esc(wz.site.replace(/^https?:\/\//,''))}</b><button class="linkbtn" style="margin:0" onclick="wz.step=1;drawWiz()">✎</button></div>
-      ${wz.ways && wz.ways.sso && wz.ways.moodle ? `<div class="waysh">${w('w_way')}</div><div class="ways">${[['auto',w('w_auto'),w('w_auto_s')],['sso',wz.ways.sso_label||'SSO',w('w_sso_s')],['moodle',w('w_moodle'),w('w_moodle_s')]].map(([k,b,sm])=>`<button class="way ${wz.mode===k?'on':''}" onclick="wz.user=$('#wz-user').value;wz.mode='${k}';drawWiz()"><b dir="auto">${esc(b)}</b><small>${sm}</small></button>`).join('')}</div>` : ''}
-      <label class="field"><span>${wz.mode==='sso'?w('w_user_sso'):wz.mode==='moodle'?w('w_user_moodle'):t('st_user')}</span><input id="wz-user" class="ltr" autocomplete="username" autocapitalize="off" value="${esc(wz.user)}" oninput="wz.user=this.value"></label>
-      <label class="field"><span>${t('st_pass')}</span><input id="wz-pass" class="ltr" type="password" autocomplete="current-password"></label>
+      ${wz.ways && wz.ways.sso && wz.ways.moodle ? `<div class="waysh">${w('w_way')}</div><div class="ways" style="${wz.ways.web?'grid-template-columns:1fr 1fr':''}">${(wz.ways.web?[['moodle',w('w_moodle'),w('w_moodle_s')],['sso',wz.ways.sso_label||'SSO',w('w_key_s')]]:[['auto',w('w_auto'),w('w_auto_s')],['sso',wz.ways.sso_label||'SSO',w('w_sso_s')],['moodle',w('w_moodle'),w('w_moodle_s')]]).map(([k,b,sm])=>`<button class="way ${wz.mode===k?'on':''}" onclick="wz.user=$('#wz-user').value;wz.mode='${k}';drawWiz()"><b dir="auto">${esc(b)}</b><small>${sm}</small></button>`).join('')}</div>` : ''}
+      ${S.web&&wz.mode==='sso'?`<div class="hint" style="margin:4px 0 2px;line-height:1.9">${w('w_key_how')}</div>`:''}
+      <label class="field" ${S.web&&wz.mode==='sso'?'hidden':''}><span>${wz.mode==='sso'?w('w_user_sso'):wz.mode==='moodle'?w('w_user_moodle'):t('st_user')}</span><input id="wz-user" class="ltr" autocomplete="username" autocapitalize="off" value="${esc(wz.user)}" oninput="wz.user=this.value"></label>
+      <label class="field"><span>${S.web&&wz.mode==='sso'?w('w_key'):t('st_pass')}</span><input id="wz-pass" class="ltr" type="password" autocomplete="${S.web&&wz.mode==='sso'?'off':'current-password'}"></label>
       ${wz.busy?`<div class="spin"></div><p class="lead" style="text-align:center">${w('w_checking')}</p>`:''}
       ${wz.err?`<div class="err">${wz.err.startsWith('network')?w('w_net'):w('w_fail')}<div class="small" style="opacity:.75;margin-top:6px" dir="auto">${esc(wz.err)}</div></div>`:''}
       <div class="grow"></div><div class="two" style="margin-top:18px"><button class="btn wide" onclick="wz.step=1;wz.err='';drawWiz()">${w('w_back')}</button>
@@ -742,8 +757,8 @@ function drawWiz(){
 function uniRows(L){ return L.map(u=>`<div class="uni ${wz.site===u.vc?'on':''}" onclick="wz.site='${u.vc}';wizSite()"><div class="av">${esc(u.name.replace(/^دانشگاه\s*(صنعتی\s*)?/,'')[0]||'؟')}</div><div style="min-width:0"><b dir="auto">${esc(u.name)}</b><small>${esc(u.vc.replace(/^https?:\/\//,''))}</small></div></div>`).join('')||`<div class="empty">—</div>`; }
 function wizList(){ const q=wz.q.trim().toLowerCase(); $('#wz-list').innerHTML=uniRows((window.UNIS||[]).filter(u=>!q||u.name.includes(wz.q.trim())||u.vc.toLowerCase().includes(q)||u.domain.includes(q))); }
 function wizLang(l){ A.saveSettings(JSON.stringify({lang:l})); load(); drawWiz(); }
-function wizSite(){ let v=wz.site.trim(); if(!v) return; if(!/^https?:\/\//.test(v)) v='https://'+v; wz.site=v.replace(/\/+$/,''); wz.step=2; wz.ways=null; wz.mode=wz.mode||'auto'; drawWiz(); A.probeLogin(wz.site); }
-function wizLogin(){ const u=$('#wz-user').value.trim(), p=$('#wz-pass').value; if(!u||!p) return;
+function wizSite(){ let v=wz.site.trim(); if(!v) return; if(!/^https?:\/\//.test(v)) v='https://'+v; wz.site=v.replace(/\/+$/,''); wz.step=2; wz.ways=null; wz.mode=wz.mode||(S.web?'moodle':'auto'); drawWiz(); A.probeLogin(wz.site); }
+function wizLogin(){ const key=S.web&&wz.mode==='sso', u=key?'':$('#wz-user').value.trim(), p=$('#wz-pass').value; if((!u&&!key)||!p) return;
   wz.user=u; wz.err=''; wz.busy=true; drawWiz();
   A.saveSettings(JSON.stringify({site_url:wz.site,login:wz.mode||'auto'})); A.setLogin(u,p); A.testLogin(); }
 /* first sync: poll native progress into the loading screen without redrawing it (keeps the hat hopping) */
@@ -762,6 +777,7 @@ const GCT={fa:{h:'تقویم گوگل',off:'مهلت‌ها، امتحان‌ه�
   done:'events updated in Google Calendar',nocal:'No calendars on this phone. Add your Google account in phone settings first.'}};
 const gt=k=>(GCT[LANG]||GCT.en)[k];
 function CAL_connect(){
+  if(S.web) return '';
   const id=+(S.config.gcal_calendar||0);
   if(id>0){ if(!gc.cals) gc.cals=JSON.parse(A.gcalCalendars()); const c=(gc.cals||[]).find(x=>x.id===id);
     return `<div class="cal-card gc"><h4>${gt('h')} <span class="gc-ok">✓</span></h4><p>${gt('on')} <b dir="auto">${esc(c?c.name:'')}</b>${c&&c.account&&c.account!==c.name?` · <span class="ltr">${esc(c.account)}</span>`:''}</p>
@@ -777,6 +793,7 @@ window.onNative=(ev,data)=>{
   if(ev==='ai_models'){ aiModels=JSON.parse(data); const d=$('#ai-models'); if(d) d.innerHTML=aiModels.map(m=>`<option value="${esc(m)}">`).join(''); const m=$('#ai-msg'); if(m) m.innerHTML=`<span class="ok">${fd(aiModels.length)} ${t('ai_found')}</span>`; return; }
   if(ev==='ai_error'){ const m=$('#ai-msg'); if(m) m.innerHTML=`<span class="bad">${esc(data)}</span>`; return; }
   if(ev==='ai_test'){ aiMsg=data==='ok'?`<span class="ok">${t('ai_ok')}</span>`:`<span class="bad">${esc(data)}</span>`; const m=$('#ai-msg'); if(m) m.innerHTML=aiMsg; return; }
+  if(ev==='iphone'){ ip=data.startsWith('ok:')?{key:data.slice(3)}:{error:data.replace(/^err:/,'')}; if(sub==='iphone') render(); return; }
   if(ev==='summary'){ sumBusy=false; if(data!=='ok') toast(data); load(); return; }
   if(ev==='synced'){ load(); if(wz&&wz.step===3){ clearInterval(wz.timer); wz.prog={pct:100,step:'done'}; wz.synced=true; HL.update(wz.prog,LANG); $('#hl-go').hidden=false; $('#hl-bg').hidden=true; if(data!=='ok') toast(data); } else toast(data==='ok'?'✓':data); }
   else if(ev==='login'&&wz&&wz.busy){ wz.busy=false;

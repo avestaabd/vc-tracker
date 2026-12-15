@@ -1,0 +1,27 @@
+# Publishes the web app (iPhone / any browser) to GitHub Pages: https://avestaabd.github.io/vc-tracker/
+# It is the Android app's UI plus web/shim.js, built by make_web.py on every change.
+name: Web app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["android/app/src/main/assets/**", "web/**", "make_web.py", ".github/workflows/web-app.yml"]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: {group: pages, cancel-in-progress: true}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: "${{ steps.d.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python make_web.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: web_dist}
+      - id: d
+        uses: actions/deploy-pages@v4

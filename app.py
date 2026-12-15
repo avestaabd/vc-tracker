@@ -267,6 +267,16 @@ class Api:
         common.set_credentials(user, pw)
         return f"ok:{n}"
 
+    def link_iphone(self):
+        """Key for the iPhone web app (university-account users have no password it could use)."""
+        from kntu.vc import VC
+        try:
+            v = VC()
+            v.login()
+            return {"ok": True, "key": v.mobile_key(), "url": "https://avestaabd.github.io/vc-tracker/"}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
     def test_login(self):
         try:
             from kntu.vc import VC

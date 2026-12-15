@@ -39,6 +39,30 @@ class VC:
         self._grab_sesskey(r.text if "sesskey" in r.text else self.s.get(f"{common.BASE}/my/", timeout=30).text)
         log.info("logged in")
 
+    def mobile_key(self):
+        """A Moodle mobile-app key for this account, asked for the way the official Moodle app does (launch.php),
+        so the Hamkelasi web app on an iPhone can connect without a password. Returns "token" or "token:privatetoken"."""
+        import base64, html as H, secrets
+        from urllib.parse import urljoin
+        url = (f"{common.BASE}/admin/tool/mobile/launch.php?service=moodle_mobile_app"
+               f"&passport={secrets.token_hex(8)}&urlscheme=hamkelasi")
+        for _ in range(8):
+            r = self.s.get(url, allow_redirects=False, timeout=30)
+            loc = r.headers.get("Location", "")
+            m = re.match(r"hamkelasi://token=([A-Za-z0-9+/=]+)", loc) or re.search(r"hamkelasi://token=([A-Za-z0-9+/=]+)", r.text)
+            if m:
+                parts = base64.b64decode(m.group(1)).decode().split(":::")
+                return parts[1] + (":" + parts[2] if len(parts) > 2 and parts[2] else "")
+            if loc:
+                url = urljoin(r.url, loc)
+                continue
+            c = re.search(r'href="([^"]*launch\.php[^"]*confirmed=1[^"]*)"', r.text)     # "open in the app?" page
+            if c:
+                url = H.unescape(urljoin(r.url, c.group(1)))
+                continue
+            break
+        raise RuntimeError("VC did not give a mobile key (its mobile app may be switched off)")
+
     def _grab_sesskey(self, html):
         m = re.search(r'"sesskey":"([^"]+)"', html)
         if m:

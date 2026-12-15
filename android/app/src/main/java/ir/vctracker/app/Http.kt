@@ -20,6 +20,20 @@ class Http {
         "application/x-www-form-urlencoded")
     fun postJson(url: String, json: String) = request(url, json, "application/json")
 
+    /** One GET without following redirects: (code, Location header or "", body). */
+    fun once(url: String): Triple<Int, String, String> {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.instanceFollowRedirects = false; c.connectTimeout = 30000; c.readTimeout = 60000
+        c.setRequestProperty("User-Agent", UA)
+        cookies.get(URI(url), emptyMap())["Cookie"]?.takeIf { it.isNotEmpty() }?.let { c.setRequestProperty("Cookie", it.joinToString("; ")) }
+        val code = c.responseCode
+        cookies.put(URI(url), c.headerFields.filterKeys { it != null })
+        val loc = c.getHeaderField("Location") ?: ""
+        val text = if (code in 300..399) "" else ((if (code >= 400) c.errorStream else c.inputStream)?.bufferedReader()?.use { it.readText() } ?: "")
+        c.disconnect()
+        return Triple(code, loc, text)
+    }
+
     private fun request(start: String, body0: String?, type0: String?): Resp {
         var url = start; var body = body0; var type = type0
         for (hop in 0 until 12) {

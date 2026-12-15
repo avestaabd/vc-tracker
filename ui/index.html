@@ -661,6 +661,7 @@ function vSettings(){
     <span></span><div><button class="btn primary" onclick="saveCourses()">${t('save')}</button></div>
   </div></div>
   <div class="card" id="ai-card"><h3>${t('sec_ai')}</h3>${aiCard()}</div>
+  <div class="card" id="ip-card"><h3>${IP('h')}</h3>${ipCard()}</div>
   <div class="card"><h3>${t('sec_more')} <span>v${esc(S.version)}</span></h3><div class="row"><div class="main">${t('st_tasks')}</div><button class="btn" onclick="installTasks(this)">${t('install')}</button></div></div>
   </div>`;
 }
@@ -708,6 +709,17 @@ async function aiFetch(b){ b.disabled=true; const r = await api().ai_models($('#
   else $('#ai-msg').innerHTML=`<span class="bad">${esc(r.error)}</span>`; }
 async function aiTest(b){ b.disabled=true; await aiSave(); $('#ai-msg').innerHTML=t('testing'); const r = await api().ai_test($('#f-ai').value); b.disabled=false;
   $('#ai-msg').innerHTML = r==='ok'?`<span class="ok">${t('ai_ok')}</span>`:`<span class="bad">${esc(r)}</span>`; }
+/* ---- link the iPhone web app: a Moodle mobile key made from this app's VC session */
+const IPT={fa:{h:'اتصال آیفون',s:'هم‌کلاسی روی آیفون یک برنامه وب است. اگه با «حساب دانشگاهی» وارد VC می‌شی، آیفون رمزی برای ورود نداره؛ این دکمه یک کلید می‌سازه که فقط روی آیفون خودت بچسبونی.',b:'ساخت کلید',busy:'دارم کلید می‌گیرم…',copy:'کپی کلید',copied:'کپی شد',open:'در آیفون این آدرس رو در Safari باز کن:',warn:'این کلید مثل رمز VC است؛ برای کسی نفرست.'},
+ en:{h:'Link iPhone',s:'Hamkelasi on iPhone is a web app. If you sign in to VC with the university account, the iPhone has no password to use, so this makes a key you paste on your own iPhone.',b:'Make a key',busy:'Getting a key…',copy:'Copy key',copied:'Copied',open:'On the iPhone, open this address in Safari:',warn:'This key works like your VC password; do not send it to anyone.'}};
+const IP=k=>(IPT[LANG]||IPT.en)[k]; let ip=null;
+function ipCard(){ return `<div class="sub" style="line-height:1.9">${IP('s')}</div>
+  ${ip&&ip.ok?`<div class="sub" style="margin-top:10px">${IP('open')} <a onclick="api().open_url('${ip.url}')" class="ltr">${ip.url}</a></div>
+    <div class="row" style="margin-top:8px"><input class="ltr" readonly value="${esc(ip.key)}" style="flex:1;font-family:monospace;font-size:12px" onclick="this.select()"><button class="btn primary" onclick="api().copy('${esc(ip.key)}');this.textContent=IP('copied')">${IP('copy')}</button></div>
+    <div class="sub bad" style="margin-top:6px">${IP('warn')}</div>`
+  :ip&&ip.busy?`<div class="sub" style="margin-top:10px">${IP('busy')}</div>`
+  :`${ip&&ip.error?`<div class="sub bad" style="margin-top:8px" dir="auto">${esc(ip.error)}</div>`:''}<button class="btn primary" style="margin-top:10px" onclick="ipMake()">${IP('b')}</button>`}`; }
+async function ipMake(){ ip={busy:true}; $('#ip-card').innerHTML=`<h3>${IP('h')}</h3>`+ipCard(); ip=await api().link_iphone(); $('#ip-card').innerHTML=`<h3>${IP('h')}</h3>`+ipCard(); }
 async function installTasks(b){ b.disabled=true; const r = await api().install_tasks(); b.disabled=false; alert(r==='ok'?t('saved'):r); }
 
 function banner(){

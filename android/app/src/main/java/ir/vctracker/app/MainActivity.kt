@@ -162,6 +162,11 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun progress(): String = Sync.progress
 
+        @JavascriptInterface fun linkIphone() { thread {
+            try { emit("iphone", "ok:" + Session.get(ctx, fresh = true).mobileKey()) }
+            catch (e: Exception) { emit("iphone", "err:" + (e.message ?: e.toString())) }
+        } }
+
         @JavascriptInterface fun probeLogin(site: String) { thread {
             try { emit("probe", Vc(site.trim().trimEnd('/').let { if (it.startsWith("http")) it else "https://$it" }).probe().toString()) }
             catch (e: Exception) { emit("probe", "{}") }

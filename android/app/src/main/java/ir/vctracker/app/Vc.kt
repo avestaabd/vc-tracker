@@ -109,6 +109,26 @@ class Vc(base0: String) {
         return r
     }
 
+    /** Moodle mobile-app key for the iPhone web app, asked for like the official Moodle app does. "token" or "token:private". */
+    fun mobileKey(): String {
+        val passport = java.util.UUID.randomUUID().toString().take(12)
+        var url = "$base/admin/tool/mobile/launch.php?service=moodle_mobile_app&passport=$passport&urlscheme=hamkelasi"
+        val re = Regex("hamkelasi://token=([A-Za-z0-9+/=]+)")
+        repeat(8) {
+            val (_, loc, body) = http.once(url)
+            val m = re.find(loc) ?: re.find(body)
+            if (m != null) {
+                val parts = String(android.util.Base64.decode(m.groupValues[1], android.util.Base64.DEFAULT)).split(":::")
+                return parts[1] + (if (parts.size > 2 && parts[2].isNotEmpty()) ":" + parts[2] else "")
+            }
+            if (loc.isNotEmpty()) { url = URL(URL(url), loc).toString(); return@repeat }
+            val c = Regex("href=\"([^\"]*launch\\.php[^\"]*confirmed=1[^\"]*)\"").find(body)
+                ?: throw IOException("VC did not give a mobile key (its mobile app may be switched off)")
+            url = URL(URL(url), c.groupValues[1].replace("&amp;", "&")).toString()
+        }
+        throw IOException("VC did not give a mobile key")
+    }
+
     fun ajax(method: String, args: JSONObject): Any {
         val body = JSONArray().put(JSONObject().put("index", 0).put("methodname", method).put("args", args)).toString()
         val r = http.postJson("$base/lib/ajax/service.php?sesskey=$sesskey&info=$method", body)
