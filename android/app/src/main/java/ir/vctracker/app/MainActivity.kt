@@ -104,7 +104,8 @@ class MainActivity : Activity() {
                 .put("error", st.optString("error")).put("syncing", Sync.running).put("now", System.currentTimeMillis() / 1000)
                 .put("user", login?.first ?: "").put("version", Update.current(ctx))
                 .put("repo", Update.repo(ctx)).put("device", "Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}")
-                .put("update", Update.check(ctx) ?: JSONObject.NULL).put("setup_needed", login == null || cfg.optString("site_url").isEmpty())
+                .put("update", Update.check(ctx) ?: JSONObject.NULL)
+                .put("summary", st.optJSONObject("summary") ?: JSONObject.NULL).put("summarizing", Summary.running).put("setup_needed", login == null || cfg.optString("site_url").isEmpty())
                 .toString()
         }
 
@@ -162,6 +163,30 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface fun joinClass(key: String) = runOnUiThread { join(key) }
+
+        // ---- AI summary
+        @JavascriptInterface fun aiInfo(): String {
+            val ps = Ai.providers(ctx); val has = JSONObject()
+            for (i in 0 until ps.length()) ps.getJSONObject(i).optString("id").let { has.put(it, Ai.key(ctx, it).isNotEmpty()) }
+            return JSONObject().put("providers", ps).put("has_key", has).toString()
+        }
+        @JavascriptInterface fun aiSave(id: String, key: String, model: String, base: String) {
+            val cfg = Store.config(ctx); val all = cfg.optJSONObject("ai") ?: JSONObject()
+            all.put(id, JSONObject().put("model", model.trim()).put("base", base.trim()))
+            cfg.put("ai", all).put("summary_ai", id); Store.saveConfig(ctx, cfg)
+            if (key.isNotBlank() && key != "********") Ai.setKey(ctx, id, key)
+        }
+        @JavascriptInterface fun aiModels(id: String, key: String, base: String) { thread {
+            try { emit("ai_models", JSONArray(Ai.models(ctx, id, base, if (key == "********") "" else key)).toString()) }
+            catch (e: Exception) { emit("ai_error", e.message ?: e.toString()) }
+        } }
+        @JavascriptInterface fun aiTest(id: String) { thread {
+            try { val out = Ai.chat(ctx, id, "Reply with JSON only.", "Return {\"ok\": true}"); emit("ai_test", if (out.isNotBlank()) "ok" else "empty reply") }
+            catch (e: Exception) { emit("ai_test", e.message ?: e.toString()) }
+        } }
+        @JavascriptInterface fun summarize() { if (Summary.running) return; thread {
+            try { Summary.build(ctx); emit("summary", "ok") } catch (e: Exception) { emit("summary", e.message ?: e.toString()) }
+        } }
 
         @JavascriptInterface fun copy(text: String) = runOnUiThread {
             getSystemService(android.content.ClipboardManager::class.java)

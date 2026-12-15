@@ -52,6 +52,8 @@ object Store {
         c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)))
         return String(c.doFinal(Base64.decode(ct, Base64.NO_WRAP)))
     }
+    fun encrypt(s: String) = enc(s)
+    fun decrypt(s: String) = dec(s)
     fun setLogin(ctx: Context, user: String, pw: String) {
         ctx.getSharedPreferences("login", 0).edit().putString("u", enc(user)).putString("p", enc(pw)).apply()
     }

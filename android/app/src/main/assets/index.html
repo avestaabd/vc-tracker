@@ -76,7 +76,7 @@ const T={
   st_lang:'Language',st_site:'VC site address',site_hint:'Your university Moodle address, e.g. vc.kntu.ac.ir',st_mode:'Login method',
   lm_auto:'Automatic',lm_sso:'University account page (SSO)',lm_moodle:'Normal Moodle form',st_user:'Username',st_pass:'Password',
   pass_hint:'Stored encrypted on this phone only.',save:'Save',test:'Test login',testing:'Testing…',login_ok:'Login works. Courses',saved:'Saved',
-  sec_site:'VC site & login',sec_courses:'Course names',courses_hint:'Short names shown in the app (empty = VC name).',sec_notif:'Notifications',
+  summary:'AI summary',summarize:'Summarize',summarizing:'Summarizing…',no_summary:'No summary yet. Tap Summarize.',sum_empty:'Nothing important right now.',sum_setup:'Get a short AI summary of deadlines and VC notices. Pick an AI service (ChatGPT, Gemini, DeepSeek, …) in Settings.',sum_go:'Set up AI summary',s_urgent:'Urgent',s_deadlines:'Deadlines',s_exams:'Exams',s_classes:'Classes',s_other:'Other',sec_ai:'AI summary',ai_intro:'Use your own key from any AI service. Iranian gateways (AvalAI, GapGPT, Metis) work without a VPN.',ai_service:'Service',ai_test:'Test',ai_getkey:'Get a key',ai_key:'API key',ai_model:'Model',ai_load:'Load models',ai_base:'Service address',ai_ok:'Works! Summaries will use this service.',ai_found:'models found',ai_privacy:'Your key is encrypted on this phone. Only your deadlines and VC notices are sent to the service you pick.',sec_site:'VC site & login',sec_courses:'Course names',courses_hint:'Short names shown in the app (empty = VC name).',sec_notif:'Notifications',
   remind:'Deadline reminder',off:'Off',h_before:'hours before',early:'Class reminder',min_before:'minutes before',logged_as:'Saved login',
   add_class:'+ Add class',save_classes:'Save schedule',remove:'Remove',class_name:'Name',room:'Online room',pick_room:'Pick a detected room',
   days:'Days',start:'Start',length:'Minutes',remind_on:'Remind me',classes_hint:'Rooms are detected after the first sync. You get a notification at class time; tap it to join.',
@@ -91,7 +91,7 @@ const T={
   st_lang:'زبان',st_site:'آدرس سامانه VC',site_hint:'آدرس Moodle دانشگاه، مثلاً vc.kntu.ac.ir',st_mode:'روش ورود',
   lm_auto:'خودکار',lm_sso:'صفحه حساب دانشگاهی (SSO)',lm_moodle:'فرم معمولی Moodle',st_user:'نام کاربری',st_pass:'رمز عبور',
   pass_hint:'فقط روی همین گوشی و به‌صورت رمزشده ذخیره می‌شود.',save:'ذخیره',test:'آزمایش ورود',testing:'در حال آزمایش…',login_ok:'ورود موفق بود. تعداد درس‌ها',saved:'ذخیره شد',
-  sec_site:'سامانه VC و ورود',sec_courses:'نام درس‌ها',courses_hint:'نام کوتاهی که در برنامه نمایش داده شود (خالی = نام VC).',sec_notif:'اعلان‌ها',
+  summary:'خلاصه هوشمند',summarize:'خلاصه کن',summarizing:'در حال خلاصه‌سازی…',no_summary:'هنوز خلاصه‌ای نیست. «خلاصه کن» را بزن.',sum_empty:'فعلاً چیز مهمی نیست.',sum_setup:'یک خلاصه کوتاه از مهلت‌ها و اطلاعیه‌های VC با هوش مصنوعی. در تنظیمات یک سرویس انتخاب کن (ChatGPT، Gemini، DeepSeek و …).',sum_go:'راه‌اندازی خلاصه هوشمند',s_urgent:'فوری',s_deadlines:'مهلت‌ها',s_exams:'امتحان‌ها',s_classes:'کلاس‌ها',s_other:'سایر',sec_ai:'خلاصه هوشمند',ai_intro:'با کلید خودت از هر سرویس هوش مصنوعی. سرویس‌های ایرانی (AvalAI، GapGPT، متیس) بدون VPN کار می‌کنند.',ai_service:'سرویس',ai_test:'آزمایش',ai_getkey:'گرفتن کلید',ai_key:'کلید API',ai_model:'مدل',ai_load:'دریافت مدل‌ها',ai_base:'آدرس سرویس',ai_ok:'کار می‌کند! خلاصه با همین سرویس ساخته می‌شود.',ai_found:'مدل پیدا شد',ai_privacy:'کلیدت رمزشده روی همین گوشی می‌ماند. فقط مهلت‌ها و اطلاعیه‌های VC برای سرویسی که انتخاب کردی فرستاده می‌شود.',sec_site:'سامانه VC و ورود',sec_courses:'نام درس‌ها',courses_hint:'نام کوتاهی که در برنامه نمایش داده شود (خالی = نام VC).',sec_notif:'اعلان‌ها',
   remind:'یادآوری مهلت',off:'خاموش',h_before:'ساعت قبل',early:'یادآوری کلاس',min_before:'دقیقه قبل',logged_as:'ورود ذخیره‌شده',
   add_class:'+ افزودن کلاس',save_classes:'ذخیره برنامه',remove:'حذف',class_name:'نام',room:'کلاس آنلاین',pick_room:'یک کلاس پیدا‌شده انتخاب کن',
   days:'روزها',start:'شروع',length:'دقیقه',remind_on:'یادآوری کن',classes_hint:'کلاس‌های آنلاین بعد از اولین همگام‌سازی پیدا می‌شوند. سر ساعت کلاس اعلان می‌آید؛ رویش بزن تا وارد شوی.',
@@ -146,7 +146,7 @@ function vToday(){
   const late=As.filter(i=>bucket(i)==='late');
   const fresh=S.items.filter(i=>S.now-i.first_seen<3*86400&&S.last_sync&&i.first_seen>S.items.reduce((m,x)=>Math.min(m,x.first_seen),9e12)).slice(0,8);
   const cls=classesOn(todayKey());
-  return `${banners()}
+  return `${banners()}${sumCard()}
   <div class="card"><h3>${t('classes_today')} · ${dn(todayKey())}</h3>${cls.map(([k,c])=>`<div class="item"><div class="row" style="margin:0"><div style="flex:1"><div class="t" dir="auto">${esc(c.name)}</div><div class="hint">${fd(c.start)} · ${fd(c.minutes||90)} ${t('length')}</div></div><button class="btn primary" onclick="A.joinClass('${k}')">${t('join')}</button></div></div>`).join('')||`<div class="empty">${t('no_classes')}</div>`}</div>
   <div class="card"><h3>${t('due_week')} <span>${fd(week.length)}</span></h3>${week.map(i=>itemHtml(i)).join('')||`<div class="empty">${t('nothing_week')}</div>`}
     ${later.length?`<div class="hint">+ ${fd(later.length)} ${t('later')}</div>`:''}</div>
@@ -228,6 +228,7 @@ function vSettings(){
   <div class="card"><h3>${t('sec_notif')}</h3>
     <label class="f">${t('remind')}</label><select onchange="A.saveSettings(JSON.stringify({remind_hours:+this.value}))">${[0,6,12,24,48].map(v=>`<option value="${v}" ${c.remind_hours==v?'selected':''}>${v?fd(v)+' '+t('h_before'):t('off')}</option>`).join('')}</select>
     <label class="f">${t('early')}</label><select onchange="A.saveSettings(JSON.stringify({class_early_min:+this.value}))">${[0,2,5,10,15].map(v=>`<option value="${v}" ${c.class_early_min==v?'selected':''}>${fd(v)} ${t('min_before')}</option>`).join('')}</select></div>
+  <div class="card" id="ai-card">${aiCard()}</div>
   ${(S.courses||[]).length?`<div class="card"><h3>${t('sec_courses')}</h3><div class="hint">${t('courses_hint')}</div>
     ${S.courses.map(x=>`<label class="f" dir="auto">${esc(x.full)}</label><input data-cid="${x.course_id}" value="${esc(n[x.course_id]||'')}" dir="auto" placeholder="${esc(x.full)}">`).join('')}
     <button class="btn primary block" style="margin-top:12px" onclick="saveCourses()">${t('save')}</button></div>`:''}
@@ -254,7 +255,52 @@ function openUrl(c){ const it=S.items.find(i=>i.cmid===c); toast('…'); A.open(
 function toast(m){ const d=document.createElement('div'); d.className='toast'; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
 function syncNow(){ if(S.syncing)return; S.syncing=true; render(); A.sync(); }
 
+
+// ---- AI summary (any provider with the student's own key)
+let AI=null, aiSel=null, aiMsg='', aiModels=[];
+const SECS=[['urgent','s_urgent'],['deadlines','s_deadlines'],['exams','s_exams'],['classes','s_classes'],['other','s_other']];
+function sumCard(){
+  const id=S.config.summary_ai||'';
+  if(!id||id==='off') return `<div class="card"><h3>${t('summary')}</h3><div class="hint">${t('sum_setup')}</div><button class="btn block" style="margin-top:8px" onclick="go('settings')">${t('sum_go')}</button></div>`;
+  const s=S.summary, d=(s&&s.digest)||{};
+  const body = s ? SECS.filter(([k])=>(d[k]||[]).length).map(([k,l])=>`<div class="hint" style="margin-top:8px"><b>${t(l)}</b></div>`+
+      d[k].map(x=>`<div class="item" style="padding:6px 0"><span class="chip">${esc(x.course)}</span> <span dir="auto">${esc(x.text)}</span></div>`).join('')).join('') || `<div class="hint">${t('sum_empty')}</div>`
+    : `<div class="hint">${t('no_summary')}</div>`;
+  return `<div class="card"><h3>${t('summary')} <span class="hint">${s?esc(s.at_fa):''}</span></h3>${body}
+    <div class="row" style="margin-top:10px"><button class="btn primary" onclick="summarize()">${S.summarizing||sumBusy?t('summarizing'):t('summarize')}</button>
+    <span class="hint" style="flex:1;text-align:end">${s?esc(s.model):''}</span></div></div>`;
+}
+let sumBusy=false;
+function summarize(){ if(sumBusy) return; sumBusy=true; render(); A.summarize(); }
+function aiCard(){
+  if(!AI) AI=JSON.parse(A.aiInfo());
+  const c=S.config, sel=aiSel??(c.summary_ai||'off');
+  const p=AI.providers.find(x=>x.id===sel);
+  let h=`<h3>${t('sec_ai')}</h3><div class="hint">${t('ai_intro')}</div>
+    <label class="f">${t('ai_service')}</label><select id="f-ai" onchange="aiSel=this.value;aiMsg='';aiModels=[];$('#ai-card').innerHTML=aiCard()">
+      <option value="off" ${sel==='off'?'selected':''}>${t('off')}</option>
+      ${AI.providers.map(x=>`<option value="${x.id}" ${sel===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
+  if(p){
+    const o=(c.ai||{})[p.id]||{}, note=p[LANG==='fa'?'note_fa':'note_en'];
+    h+=`<div class="hint">${note?esc(note)+' · ':''}${p.key_url?`<a href="#" onclick="A.open('${p.key_url}');return false">${t('ai_getkey')}</a>`:''}</div>
+      <label class="f">${t('ai_key')}</label><input id="f-aikey" type="password" class="ltr" autocomplete="off" placeholder="${AI.has_key[p.id]?'********':'sk-...'}">
+      <label class="f">${t('ai_model')}</label><input id="f-aimodel" class="ltr" list="ai-models" value="${esc(o.model||p.model)}">
+      <datalist id="ai-models">${aiModels.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
+      <button class="btn block" style="margin-top:6px" onclick="aiFetch()">${t('ai_load')}</button>
+      <label class="f">${t('ai_base')}</label><input id="f-aibase" class="ltr" value="${esc(o.base||p.base)}">
+      <div class="grid2" style="margin-top:12px"><button class="btn primary block" onclick="aiSave()">${t('save')}</button><button class="btn block" onclick="aiTest()">${t('ai_test')}</button></div>`;
+  } else h+=`<button class="btn primary block" style="margin-top:12px" onclick="A.saveSettings(JSON.stringify({summary_ai:'off'}));aiSel=null;toast(t('saved'));load()">${t('save')}</button>`;
+  return h+`<div class="hint" id="ai-msg" style="margin-top:8px">${aiMsg}</div><div class="hint">${t('ai_privacy')}</div>`;
+}
+function aiSave(){ A.aiSave($('#f-ai').value,$('#f-aikey').value,$('#f-aimodel').value,$('#f-aibase').value); aiSel=null; AI=null; aiMsg=`<span class="ok">${t('saved')}</span>`; load(); }
+function aiFetch(){ $('#ai-msg').textContent='…'; A.aiModels($('#f-ai').value,$('#f-aikey').value,$('#f-aibase').value); }
+function aiTest(){ const id=$('#f-ai').value; A.aiSave(id,$('#f-aikey').value,$('#f-aimodel').value,$('#f-aibase').value); AI=null; $('#ai-msg').textContent=t('testing'); A.aiTest(id); }
+
 window.onNative=(ev,data)=>{
+  if(ev==='ai_models'){ aiModels=JSON.parse(data); const d=$('#ai-models'); if(d) d.innerHTML=aiModels.map(m=>`<option value="${esc(m)}">`).join(''); const m=$('#ai-msg'); if(m) m.innerHTML=`<span class="ok">${fd(aiModels.length)} ${t('ai_found')}</span>`; return; }
+  if(ev==='ai_error'){ const m=$('#ai-msg'); if(m) m.innerHTML=`<span class="bad">${esc(data)}</span>`; return; }
+  if(ev==='ai_test'){ aiMsg=data==='ok'?`<span class="ok">${t('ai_ok')}</span>`:`<span class="bad">${esc(data)}</span>`; const m=$('#ai-msg'); if(m) m.innerHTML=aiMsg; return; }
+  if(ev==='summary'){ sumBusy=false; if(data!=='ok') toast(data); load(); return; }
   if(ev==='synced'){ load(); toast(data==='ok'?'✓':data); }
   else if(ev==='login'){ loginMsg=data.startsWith('ok:')?`<span class="ok">${t('login_ok')}: ${fd(data.slice(3))}</span>`:`<span class="bad">${esc(data)}</span>`;
     load(); if(data.startsWith('ok:')&&!S.last_sync) syncNow(); }

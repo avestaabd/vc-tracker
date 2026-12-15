@@ -50,6 +50,9 @@ TG_READ_JS = r"""
     const nameEl = [...b.querySelectorAll('.name .peer-title, .colored-name .peer-title, .name')].find(e => !e.closest('.reply, .quote'));
     if (nameEl && nameEl.innerText.trim()) lastName = nameEl.innerText.trim().replace(/^Forwarded from\s*/i, 'fwd: ').replace(/\s+/g, ' ');
     let msg = b.querySelector('.translatable-message') || b.querySelector('.message');
+    const rep = b.querySelector('.reply');
+    const repName = rep ? ((rep.querySelector('.reply-title, .name') || {}).innerText || '').trim() : '';
+    const repText = rep ? ((rep.querySelector('.reply-subtitle, .reply-content') || {}).innerText || '').trim() : '';
     if (msg) { msg = msg.cloneNode(true); msg.querySelectorAll('.time, .reactions, .reply-markup, .bubble-call, .reply').forEach(x => x.remove()); }
     let text = msg ? msg.innerText : '';
     text = text.replace(/\n?\d{1,2}:\d{2}\s*(AM|PM)?\s*$/i, '').trim();
@@ -57,7 +60,8 @@ TG_READ_JS = r"""
     if (doc) text = (text ? text + '\n' : '') + '[file] ' + doc.innerText.trim();
     if (!text && b.querySelector('img.media-photo, .media-photo')) text = '[photo]';
     if (!text) continue;
-    out.push({mid: b.dataset.mid, ts: parseInt(b.dataset.timestamp || '0'), sender: lastName, text});
+    out.push({mid: b.dataset.mid, ts: parseInt(b.dataset.timestamp || '0'), sender: lastName, text,
+              reply_name: repName, reply_text: repText.slice(0, 300)});
   }
   const pin = document.querySelector('.pinned-message .pinned-message-subtitle, .pinned-container .pinned-message-subtitle');
   if (pin && pin.innerText.trim()) out.push({mid: 'pin:' + pin.innerText.trim().slice(0, 60), ts: 0, sender: '📌 pinned', text: pin.innerText.trim()});
@@ -100,8 +104,10 @@ BALE_READ_JS = r"""
     if (!text && m.querySelector('img, video')) text = '[media]';
     if (!text && m.querySelector('[data-sentry-component*="File"], [data-sentry-component*="Document"]')) text = '[file]';
     if (!text) continue;
-    if (quote) text = '↪ ' + quote.innerText.replace(/\s*\n\s*/g, ': ').slice(0, 80) + '\n' + text;
-    out.push({mid: m.dataset.sid, ts: Math.floor(parseInt(m.dataset.date || '0') / 1000), sender: lastSender, text});
+    let repName = '', repText = '';
+    if (quote) { const q = quote.innerText.trim().split(/\n+/); repName = q.length > 1 ? q[0].trim() : ''; repText = (q.length > 1 ? q.slice(1) : q).join(' ').trim().slice(0, 300); }
+    out.push({mid: m.dataset.sid, ts: Math.floor(parseInt(m.dataset.date || '0') / 1000), sender: lastSender, text,
+              reply_name: repName, reply_text: repText});
   }
   const pin = document.querySelector(C('PinPeerToolbarFC'));
   if (pin) {
@@ -157,14 +163,22 @@ def sync(con):
                 g.pop("error", None)
                 g["last_ok"] = int(time.time())
                 for m in msgs:
-                    mid = m["mid"] or hashlib.sha1((m["sender"] + m["text"]).encode()).hexdigest()[:16]
+                    mid = m["mid"]
+                    if not mid or mid.startswith("client-message") or g["source"] == "bale":
+                        # Bale gives messages a random id on every page load: identify by sender + time + text
+                        mid = hashlib.sha1(f"{m['sender']}|{m['ts']}|{m['text']}".encode()).hexdigest()[:20]
                     key = f"{g['source']}:{g['title']}:{mid}"
-                    if con.execute("SELECT 1 FROM messages WHERE id=?", (key,)).fetchone():
+                    rn, rt = m.get("reply_name") or "", m.get("reply_text") or ""
+                    old = con.execute("SELECT reply_name, reply_text FROM messages WHERE id=?", (key,)).fetchone()
+                    if old:
+                        if (rn or rt) and not (old["reply_name"] or old["reply_text"]):  # backfill replies on older rows
+                            con.execute("UPDATE messages SET reply_name=?, reply_text=?, text=? WHERE id=?", (rn, rt, m["text"], key))
                         continue
                     imp = 1 if IMPORTANT.search(m["text"]) else 0
-                    con.execute("INSERT INTO messages VALUES(?,?,?,?,?,?,?,?,0)",
+                    con.execute("INSERT INTO messages(id, source, chat, sender, text, ts, important, first_seen, read, reply_name, reply_text) "
+                                "VALUES(?,?,?,?,?,?,?,?,0,?,?)",
                                 (key, g["source"], g.get("label") or g["title"], m["sender"], m["text"],
-                                 m["ts"] or int(time.time()), imp, int(time.time())))
+                                 m["ts"] or int(time.time()), imp, int(time.time()), rn, rt))
                     if g.get("seeded"):  # don't flood notifications on the first read of a chat
                         if imp or g.get("notify_all"):
                             news.append((f"{g.get('label') or g['title']}", f"{m['sender']}: {m['text']}", None))

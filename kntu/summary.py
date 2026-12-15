@@ -186,6 +186,15 @@ def build(force=False):
         digest, cost, model = {}, 0, "off"
     elif mode == "local":
         digest, cost, model = _via_ollama(prompt), 0, "local " + _local_model()
+    elif mode not in ("auto", "claude"):            # an API provider from ai_providers.json
+        from . import ai
+        _, _, model, _ = ai.settings(mode)
+        text = ai.chat(_system(), prompt[-60000:], pid=mode)
+        try:
+            digest = _parse(text)
+        except ValueError:
+            digest = _parse(ai.chat(_system(), prompt[-60000:] + "\n\nReturn ONLY valid JSON.", pid=mode))
+        cost, model = None, f"{ai.BY_ID[mode]['name']} · {model}"
     else:
         try:
             (digest, cost), model = _via_claude(prompt), MODEL

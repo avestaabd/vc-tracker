@@ -57,6 +57,7 @@ class SyncWorker(ctx: Context, p: WorkerParameters) : Worker(ctx, p) {
         } catch (e: Exception) { /* error is stored in state and shown in the app */ }
         Sync.reminders(ctx).forEach { (t, b) -> Notify.show(ctx, 2000 + (t + b).hashCode() % 100000, t, b) }
         Update.ping(ctx)
+        Summary.maybeAuto(ctx)
         return Result.success()
     }
 

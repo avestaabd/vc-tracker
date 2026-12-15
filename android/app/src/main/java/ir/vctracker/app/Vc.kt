@@ -92,6 +92,14 @@ class Vc(base0: String) {
         return res.get("data")
     }
 
+    /** Recent VC notifications (forum posts, grading, new activities). */
+    fun notifications(): List<JSONObject> {
+        val d = ajax("message_popup_get_popup_notifications",
+            JSONObject().put("useridto", 0).put("newestfirst", true).put("limit", 30).put("offset", 0)) as JSONObject
+        val a = d.optJSONArray("notifications") ?: return emptyList()
+        return (0 until a.length()).map { a.getJSONObject(it) }
+    }
+
     fun courses(): List<JSONObject> {
         val arr = (ajax("core_course_get_enrolled_courses_by_timeline_classification",
             JSONObject().put("classification", "all").put("limit", 0).put("offset", 0).put("sort", "fullname")) as JSONObject).getJSONArray("courses")

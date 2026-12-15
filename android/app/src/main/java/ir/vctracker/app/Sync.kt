@@ -60,6 +60,12 @@ object Sync {
                 r.put("course", if (c != null) courseName(cfg, c.getInt("id"), c.optString("fullname")) else "")
                 rooms.put(r)
             }
+            val notifs = JSONArray()
+            try {
+                for (n in vc.notifications()) notifs.put(JSONObject().put("subject", n.optString("subject"))
+                    .put("ts", n.optLong("timecreated")).put("url", n.optString("contexturl")))
+            } catch (e: Exception) { st.optJSONArray("notifs")?.let { for (i in 0 until it.length()) notifs.put(it.get(i)) } }
+            st.put("notifs", notifs)
             st.put("items", items).put("rooms", rooms).put("courses", names).put("synced_once", true)
                 .put("last_sync", now).put("error", "")
             Store.saveState(ctx, st)

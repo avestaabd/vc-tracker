@@ -31,7 +31,9 @@ class Api:
             it["due_fa"] = fa_date(it["due"])
             it["opens_fa"] = fa_date(it["opens"])
             it["new"] = bool(it["first_seen"] and now - it["first_seen"] < 3 * 86400)
-        msgs = [dict(r) for r in con.execute("SELECT * FROM messages ORDER BY ts DESC LIMIT 400")]
+        msgs = [dict(r) for r in con.execute(  # newest 200 per chat, so one busy group can't hide the others
+            "SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY chat ORDER BY ts DESC) AS rn FROM messages) "
+            "WHERE rn <= 200 ORDER BY ts DESC")]
         for m in msgs:
             m["ts_fa"] = fa_date(m["ts"])
         notifs = [dict(r) for r in con.execute("SELECT * FROM notifs ORDER BY ts DESC LIMIT 60")]
@@ -60,6 +62,37 @@ class Api:
             "os": "mac" if osutil.IS_MAC else "win",
             "update": update.check(con),
         }
+
+    # ---------------------------------------------------------------- AI providers
+    def ai_info(self):
+        from kntu import ai
+        return {"providers": ai.PROVIDERS, "has_key": {p["id"]: bool(ai.get_key(p["id"])) for p in ai.PROVIDERS}}
+
+    def ai_save(self, pid, key, model, base):
+        from kntu import ai
+        cfg = dict(common.CONFIG)
+        allai = dict(cfg.get("ai") or {})
+        allai[pid] = {"model": (model or "").strip(), "base": (base or "").strip()}
+        cfg["ai"] = allai
+        cfg["summary_ai"] = pid
+        common.save_config(cfg)
+        if key and key != "********":
+            ai.set_key(pid, key)
+        return "ok"
+
+    def ai_models(self, pid, key, base):
+        from kntu import ai
+        try:
+            return {"ok": True, "models": ai.models(pid, base or None, None if key in ("", "********") else key)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:300]}
+
+    def ai_test(self, pid):
+        from kntu import ai
+        try:
+            return ai.test(pid)
+        except Exception as e:
+            return str(e)[:300]
 
     def refresh_summary(self):
         from kntu import summary
@@ -186,10 +219,13 @@ class Api:
         subprocess.Popen([PYW, "-m", "kntu.msgs", "login", source], cwd=ROOT)
         return True
 
-    def mark_messages_read(self):
+    def mark_messages_read(self, chat=None):
         con = db()
-        con.execute("UPDATE messages SET read=1")
-        con.execute("UPDATE notifs SET read=1")
+        if chat:
+            con.execute("UPDATE messages SET read=1 WHERE chat=?", (chat,))
+        else:
+            con.execute("UPDATE messages SET read=1")
+            con.execute("UPDATE notifs SET read=1")
         con.commit()
 
 

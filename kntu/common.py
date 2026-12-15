@@ -134,6 +134,24 @@ def db():
     con = sqlite3.connect(DB_PATH, timeout=30)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    cols = {r[1] for r in con.execute("PRAGMA table_info(messages)")}
+    for c in ("reply_name", "reply_text"):  # added in 1.3: who/what a message replies to
+        if c not in cols:
+            con.execute(f"ALTER TABLE messages ADD COLUMN {c} TEXT")
+    if "reply_name" not in cols:  # Bale replies used to be stored as a "↪ name: text" first line
+        for r in con.execute("SELECT id, text FROM messages WHERE text LIKE '↪ %'").fetchall():
+            first, _, rest = r["text"].partition("\n")
+            name, _, quote = first[2:].partition(": ")
+            con.execute("UPDATE messages SET text=?, reply_name=?, reply_text=? WHERE id=?",
+                        (rest or first, name.strip() if quote else "", (quote or name).strip(), r["id"]))
+        # Bale used to get a random id per page load, so each sync stored copies: drop them and re-key by content
+        con.execute("DELETE FROM messages WHERE rowid NOT IN (SELECT MIN(rowid) FROM messages GROUP BY source, chat, sender, ts, text)")
+        import hashlib
+        for r in con.execute("SELECT rowid, id, sender, ts, text FROM messages WHERE source='bale'").fetchall():
+            prefix = r["id"].split(":client-message")[0] if ":client-message" in r["id"] else ":".join(r["id"].split(":")[:2])
+            new = prefix + ":" + hashlib.sha1(f"{r['sender']}|{r['ts']}|{r['text']}".encode()).hexdigest()[:20]
+            con.execute("UPDATE OR IGNORE messages SET id=? WHERE rowid=?", (new, r["rowid"]))
+        con.commit()
     return con
 
 

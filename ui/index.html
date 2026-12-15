@@ -15,7 +15,7 @@
   --green:#7cc79a; --green-bg:#1c3226; --chip:#2a2c31;
 }}
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.5 "Segoe UI","Vazirmatn","B Nazanin",Tahoma,sans-serif;background:var(--bg);color:var(--ink);display:flex;height:100vh;overflow:hidden}
+body{margin:0;font:14px/1.5 "Segoe UI","Vazirmatn","B Nazanin",Tahoma,"Segoe UI Symbol","Apple Symbols",sans-serif;background:var(--bg);color:var(--ink);display:flex;height:100vh;overflow:hidden}
 html[lang=fa] body{font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif;font-size:14.5px}
 nav{width:210px;flex:none;padding:18px 12px;border-inline-end:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
 nav h1{font-size:15px;margin:0 8px 16px;letter-spacing:.2px}
@@ -80,6 +80,30 @@ input.wide{width:100%}
 .tblwrap{overflow-x:auto}
 .roomsel{max-width:260px}
 .ok{color:var(--green)} .bad{color:var(--red)}
+
+.tg{display:grid;grid-template-columns:340px 1fr;height:calc(100vh - 120px);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.tg-list{overflow:auto;min-height:0;border-inline-end:1px solid var(--line)}
+.tg-chat{display:flex;gap:10px;padding:9px 12px;cursor:pointer;align-items:center}
+.tg-chat:hover{background:rgba(127,127,127,.08)} .tg-chat.on{background:#3a6d99;color:#fff} .tg-chat.on .tg-prev,.tg-chat.on .tg-time,.tg-chat.on .tg-prev span{color:#e6eef6!important} .tg-chat.on .tg-src{background:#ffffff33;color:#fff}
+.tg-av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:bold;font-size:18px}
+.tg-mid{flex:1;min-width:0}.tg-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tg-top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg-time{font-size:12px;color:var(--muted);flex:none}.tg-prev{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg-unread{background:#4fae4e;color:#fff;border-radius:11px;padding:0 7px;font-size:12px;min-width:22px;text-align:center;flex:none}
+.tg-src{font-size:10.5px;padding:0 6px;border-radius:6px;background:#2aabee22;color:#2aabee}.tg-src.bale{background:#00b86b22;color:#00a35f}
+.tg-pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:linear-gradient(160deg,rgba(80,130,110,.10),rgba(70,110,150,.10))}
+.tg-head{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg,transparent)}
+.tg-head .tg-av{width:38px;height:38px;font-size:16px}
+.tg-pin{padding:6px 14px;font-size:13px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg-scroll{flex:1;min-height:0;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+.tg-day{text-align:center;margin:8px 0}.tg-day span{background:rgba(0,0,0,.35);color:#fff;border-radius:12px;padding:2px 10px;font-size:12.5px}
+.tg-b{max-width:72%;align-self:flex-start;background:var(--bubble,var(--panel));color:inherit;border-radius:14px;padding:6px 10px 4px;box-shadow:0 1px 1px rgba(0,0,0,.12)}
+[dir=rtl] .tg-b{border-start-start-radius:4px} .tg-b.imp{outline:2px solid var(--amber)}
+.tg-name{font-size:13px;font-weight:bold;margin-bottom:2px}
+.tg-reply{border-inline-start:3px solid;border-radius:4px;padding:2px 8px;margin:2px 0 4px;background:rgba(127,127,127,.12);font-size:13px}
+.tg-reply div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px;opacity:.85}
+.tg-text{white-space:pre-wrap;word-wrap:break-word}.tg-t{font-size:11px;color:var(--muted);text-align:end;margin-top:1px}
+@media (prefers-color-scheme: dark){ .tg-b{--bubble:#212d3b} }
 </style>
 </head>
 <body>
@@ -115,13 +139,13 @@ const T = {
    not_installed:'not installed',on:'on',off:'off',class_name:'Name',start:'Start',length:'Minutes',saved:'Saved',
    tracked:'Tracked chats',add_chat:'Add chat',tg_login:'Log in to Telegram',bale_login:'Log in to Bale',
    chat_hint:'Title = text the chat name contains, exactly as it shows in Telegram/Bale. Telegram may need a VPN.',
-   all_chats:'All chats',imp_only:'Important only',search:'Search',no_msgs:'No messages yet. Log in, check chat titles, then Sync.',
+   all_chats:'All chats',manage_groups:'Manage groups',msgs_n:'messages',imp_only:'Important only',search:'Search',no_msgs:'No messages yet. Log in, check chat titles, then Sync.',
    ok:'ok',not_read:'not read yet',edit:'Edit',vc_notifs:'VC notifications',files_links:'Course files & links',new:'new',none:'None.',
    setup_banner:'First set up your VC site and login in',go_settings:'Settings',last_problem:'Last sync problem',
    st_lang:'Language',st_site:'VC site address',st_login_mode:'Login method',lm_auto:'Automatic',lm_sso:'University account page (SSO)',lm_moodle:'Normal Moodle form',
    st_user:'Username',st_pass:'Password',save_login:'Save login',test_login:'Test login',testing:'Testing…',login_ok:'Login works. Courses found',
    st_student:'Your name',st_id:'Student ID',st_courses:'Course names',st_courses_hint:'Short names shown in the app (leave empty to use the VC name).',
-   st_ai:'AI summary',ai_auto:'Claude if signed in, else local model',ai_claude:'Claude only',ai_local:'Local model only (Ollama)',ai_off:'Off',st_model:'Local model',
+   ai_g_key:'With an API key (phone too)',ai_g_free:'Without a key (this computer only)',ai_getkey:'Get a key',ai_key:'API key',ai_model:'Model',ai_load:'Load models',ai_base:'Service address',ai_test:'Test',ai_ok:'Works! The summary will use this service.',ai_found:'models found',ai_privacy:'Your key stays in this computer\'s password store. Only your deadlines, VC notices and group messages from the last few days are sent to the service you pick.',st_ai:'AI summary',ai_auto:'Claude if signed in, else local model',ai_claude:'Claude only',ai_local:'Local model only (Ollama)',ai_off:'Off',st_model:'Local model',
    st_tasks:'Background sync & desktop shortcut',install:'Install / refresh',save:'Save',sec_site:'1. VC site & login',sec_me:'2. About you',sec_courses:'3. Courses',sec_ai:'4. Summary',sec_more:'5. Background jobs',
    site_hint:'Your university Moodle address, e.g. https://vc.kntu.ac.ir',pass_hint:'Stored only in this computer\'s password store (Windows Credential Manager / macOS Keychain).',
    confirm_join:'Join now?',chat_title_q:'Chat title as shown in',label_q:'Label (e.g. course name)',which_app:'telegram or bale?',remove_q:'(blank = remove this chat)',
@@ -142,13 +166,13 @@ const T = {
    not_installed:'نصب نشده',on:'روشن',off:'خاموش',class_name:'نام',start:'شروع',length:'دقیقه',saved:'ذخیره شد',
    tracked:'گفت‌وگوهای دنبال‌شده',add_chat:'افزودن گفت‌وگو',tg_login:'ورود به تلگرام',bale_login:'ورود به بله',
    chat_hint:'عنوان = بخشی از نام گروه دقیقاً همان‌طور که در تلگرام/بله دیده می‌شود. تلگرام ممکن است VPN بخواهد.',
-   all_chats:'همه گفت‌وگوها',imp_only:'فقط مهم‌ها',search:'جست‌وجو',no_msgs:'هنوز پیامی نیست. وارد شو، عنوان گروه‌ها را چک کن، بعد همگام‌سازی کن.',
+   all_chats:'همه گفت‌وگوها',manage_groups:'مدیریت گروه‌ها',msgs_n:'پیام',imp_only:'فقط مهم‌ها',search:'جست‌وجو',no_msgs:'هنوز پیامی نیست. وارد شو، عنوان گروه‌ها را چک کن، بعد همگام‌سازی کن.',
    ok:'خوب',not_read:'هنوز خوانده نشده',edit:'ویرایش',vc_notifs:'اعلان‌های VC',files_links:'فایل‌ها و لینک‌های درس',new:'جدید',none:'هیچ.',
    setup_banner:'اول آدرس VC و نام کاربری خود را تنظیم کن در',go_settings:'تنظیمات',last_problem:'مشکل آخرین همگام‌سازی',
    st_lang:'زبان',st_site:'آدرس سامانه VC',st_login_mode:'روش ورود',lm_auto:'خودکار',lm_sso:'صفحه حساب دانشگاهی (SSO)',lm_moodle:'فرم معمولی Moodle',
    st_user:'نام کاربری',st_pass:'رمز عبور',save_login:'ذخیره ورود',test_login:'آزمایش ورود',testing:'در حال آزمایش…',login_ok:'ورود موفق بود. تعداد درس‌ها',
    st_student:'نام شما',st_id:'شماره دانشجویی',st_courses:'نام درس‌ها',st_courses_hint:'نام کوتاهی که در برنامه نمایش داده شود (خالی = نام VC).',
-   st_ai:'خلاصه هوشمند',ai_auto:'Claude اگر وارد شده باشی، وگرنه مدل محلی',ai_claude:'فقط Claude',ai_local:'فقط مدل محلی (Ollama)',ai_off:'خاموش',st_model:'مدل محلی',
+   ai_g_key:'با کلید API (روی گوشی هم)',ai_g_free:'بدون کلید (فقط همین کامپیوتر)',ai_getkey:'گرفتن کلید',ai_key:'کلید API',ai_model:'مدل',ai_load:'دریافت مدل‌ها',ai_base:'آدرس سرویس',ai_test:'آزمایش',ai_ok:'کار می‌کند! خلاصه با همین سرویس ساخته می‌شود.',ai_found:'مدل پیدا شد',ai_privacy:'کلیدت فقط در انبار امن رمزهای همین کامپیوتر می‌ماند. فقط مهلت‌ها، اطلاعیه‌های VC و پیام‌های چند روز اخیر گروه‌ها برای سرویسی که انتخاب کردی فرستاده می‌شود.',st_ai:'خلاصه هوشمند',ai_auto:'Claude اگر وارد شده باشی، وگرنه مدل محلی',ai_claude:'فقط Claude',ai_local:'فقط مدل محلی (Ollama)',ai_off:'خاموش',st_model:'مدل محلی',
    st_tasks:'همگام‌سازی در پس‌زمینه و میان‌بر دسکتاپ',install:'نصب / به‌روزرسانی',save:'ذخیره',sec_site:'۱. سامانه VC و ورود',sec_me:'۲. مشخصات شما',sec_courses:'۳. درس‌ها',sec_ai:'۴. خلاصه',sec_more:'۵. کارهای پس‌زمینه',
    site_hint:'آدرس Moodle دانشگاه، مثلاً https://vc.kntu.ac.ir',pass_hint:'فقط در انبار امن رمزهای همین کامپیوتر ذخیره می‌شود (Windows Credential Manager یا Keychain مک).',
    confirm_join:'الان وارد کلاس شوم؟',chat_title_q:'عنوان گفت‌وگو همان‌طور که در این برنامه است:',label_q:'برچسب (مثلاً نام درس)',which_app:'telegram یا bale؟',remove_q:'(خالی = حذف این گفت‌وگو)',
@@ -302,13 +326,69 @@ async function saveClasses(){ const r = await api().save_classes(classDraft); cl
   const m=$('#cls-msg'); if(m) m.textContent = r==='ok'?t('saved'):r; }
 
 function msgHtml(m){
-  return `<div class="msg ${m.important?'imp':''}"><div class="meta"><span class="chip">${esc(m.chat)}</span>${esc(m.sender)} · ${esc(m.ts_fa)}</div><div class="text" dir="auto">${esc(m.text)}</div></div>`;
+  return `<div class="msg ${m.important?'imp':''}" style="cursor:pointer" onclick="chatSel=this.dataset.c;go('groups')" data-c="${esc(m.chat)}"><div class="meta"><span class="chip">${esc(m.chat)}</span>${esc(m.sender)} · ${esc(m.ts_fa)}</div>
+    ${m.reply_text?`<div class="tg-reply" style="border-color:${colorOf(m.reply_name||'')}"><b dir="auto">${esc(m.reply_name||'')}</b><div dir="auto">${esc(m.reply_text)}</div></div>`:''}<div class="text" dir="auto">${esc(m.text)}</div></div>`;
+}
+// ---- Telegram-style chats: a chat list, then one chat at a time with bubbles, replies and date separators
+let chatSel = null, manageGroups = false;
+const COLORS = ['#e17076','#7bc862','#e5ca77','#65aadd','#a695e7','#ee7aae','#6ec9cb','#faa774'];
+const colorOf = s => { let h=0; for(const c of (s||'')) h=(h*31+c.charCodeAt(0))|0; return COLORS[Math.abs(h)%COLORS.length]; };
+const initial = s => ((s||'?').replace(/[^\p{L}\p{N}]/gu,'')[0]||'?').toUpperCase();
+const hm = ts => new Date(ts*1000).toLocaleTimeString(LANG==='fa'?'fa-IR':'en-GB',{hour:'2-digit',minute:'2-digit'});
+const dayLabel = ts => { const d=new Date(ts*1000), n=new Date(); const same=(x,y)=>x.toDateString()===y.toDateString();
+  if(same(d,n)) return LANG==='fa'?'امروز':'Today'; const y=new Date(n); y.setDate(n.getDate()-1); if(same(d,y)) return LANG==='fa'?'دیروز':'Yesterday';
+  return d.toLocaleDateString(LANG==='fa'?'fa-IR-u-ca-persian':'en-GB',{weekday:'long',day:'numeric',month:'long'}); };
+const shortWhen = ts => { const d=new Date(ts*1000); return d.toDateString()===new Date().toDateString()? hm(ts)
+  : d.toLocaleDateString(LANG==='fa'?'fa-IR-u-ca-persian':'en-GB',{day:'numeric',month:'short'}); };
+function chatList(){
+  const by = {};
+  for(const m of S.messages){ if(!m.ts || (m.sender||'').includes('pinned')) continue; (by[m.chat] ||= []).push(m); }
+  return Object.entries(by).map(([chat,ms])=>({chat, last:ms[0], src:ms[0].source, unread:ms.filter(m=>!m.read).length}))
+    .sort((a,b)=>b.last.ts-a.last.ts);
 }
 function vGroups(){
-  const chats = [...new Set(S.messages.map(m=>m.chat))];
-  let ms = S.messages.filter(m=>(!filt.important||m.important)&&(!filt.group||m.chat===filt.group)&&(!filt.q||m.text.includes(filt.q)));
-  return `<div class="grid" style="grid-template-columns:minmax(320px,380px) 1fr;align-items:start">
-    <div class="card"><h3>${t('tracked')}</h3>
+  const chats = chatList();
+  if(!chatSel || !chats.find(c=>c.chat===chatSel)) chatSel = chats[0]?.chat || null;
+  const list = chats.map(c=>`<div class="tg-chat ${c.chat===chatSel?'on':''}" onclick="openChat(this.dataset.c)" data-c="${esc(c.chat)}">
+      <div class="tg-av" style="background:${colorOf(c.chat)}">${esc(initial(c.chat))}</div>
+      <div class="tg-mid"><div class="tg-top"><b dir="auto">${esc(c.chat)}</b><span class="tg-time">${shortWhen(c.last.ts)}</span></div>
+        <div class="tg-top"><span class="tg-prev" dir="auto">${c.last.sender?`<span style="color:${colorOf(c.last.sender)}">${esc(c.last.sender)}: </span>`:''}${esc(c.last.text.split('\n')[0])}</span>
+        ${c.unread?`<span class="tg-unread">${c.unread}</span>`:''}</div>
+        <span class="tg-src ${c.src}">${c.src==='bale'?(LANG==='fa'?'بله':'Bale'):(LANG==='fa'?'تلگرام':'Telegram')}</span></div></div>`).join('')
+    || `<div class="empty">${t('no_msgs')}</div>`;
+  return `<div class="tg">
+    <div class="tg-list"><div class="toolbar" style="padding:10px">
+        <button class="btn small" onclick="manageGroups=!manageGroups;render()">${t('manage_groups')}</button>
+        <button class="btn small" onclick="api().messenger_login('telegram')">${t('tg_login')}</button>
+        <button class="btn small" onclick="api().messenger_login('bale')">${t('bale_login')}</button></div>
+      ${manageGroups?`<div class="card" style="margin:0 10px 10px">${trackedHtml()}</div>`:''}${list}</div>
+    <div class="tg-pane">${chatSel?chatPane(chatSel):''}</div></div>`;
+}
+function openChat(c){ chatSel=c; api().mark_messages_read(c); S.messages.forEach(m=>{ if(m.chat===c) m.read=1; }); render(); }
+function chatPane(chat){
+  let ms = S.messages.filter(m=>m.chat===chat);
+  const pins = ms.filter(m=>(m.sender||'').includes('pinned'));
+  ms = ms.filter(m=>m.ts && !(m.sender||'').includes('pinned') && (!filt.important||m.important) && (!filt.q||(m.text+(m.sender||'')).includes(filt.q))).reverse();
+  let h='', lastDay='', lastSender='';
+  for(const m of ms){
+    const day = new Date(m.ts*1000).toDateString();
+    if(day!==lastDay){ h += `<div class="tg-day"><span>${dayLabel(m.ts)}</span></div>`; lastDay=day; lastSender=''; }
+    const showName = m.sender && m.sender!==lastSender; lastSender = m.sender;
+    h += `<div class="tg-b ${m.important?'imp':''}">
+      ${showName?`<div class="tg-name" style="color:${colorOf(m.sender)}" dir="auto">${esc(m.sender)}</div>`:''}
+      ${m.reply_text||m.reply_name?`<div class="tg-reply" style="border-color:${colorOf(m.reply_name||'')}"><b style="color:${colorOf(m.reply_name||'')}" dir="auto">${esc(m.reply_name||(LANG==='fa'?'پاسخ':'Reply'))}</b><div dir="auto">${esc(m.reply_text)}</div></div>`:''}
+      <div class="tg-text" dir="auto">${esc(m.text)}</div><div class="tg-t">${m.important?'⚑ ':''}${hm(m.ts)}</div></div>`;
+  }
+  const src = (ms[0]||pins[0]||{}).source;
+  setTimeout(()=>{ const b=$('#tg-scroll'); if(b) b.scrollTop=b.scrollHeight; },0);
+  return `<div class="tg-head"><div class="tg-av" style="background:${colorOf(chat)}">${esc(initial(chat))}</div>
+      <div style="flex:1"><b dir="auto">${esc(chat)}</b><div class="sub">${ms.length} ${t('msgs_n')} · ${src==='bale'?(LANG==='fa'?'بله':'Bale'):(LANG==='fa'?'تلگرام':'Telegram')}</div></div>
+      <label class="switch"><input type="checkbox" ${filt.important?'checked':''} onchange="filt.important=this.checked;render()"> ${t('imp_only')}</label>
+      <input type="text" placeholder="${t('search')}" value="${esc(filt.q)}" onchange="filt.q=this.value;render()" style="width:160px"></div>
+    ${pins.length?`<div class="tg-pin">📌 <span dir="auto">${esc(pins[0].text.split('\n')[0])}</span></div>`:''}
+    <div class="tg-scroll" id="tg-scroll">${h||`<div class="empty">${t('no_msgs')}</div>`}</div>`;
+}
+function trackedHtml(){ return `<h3>${t('tracked')}</h3>
       ${S.groups.map((g,i)=>`<div class="row"><div class="main">
         <div class="title" dir="auto">${esc(g.label||g.title)}</div>
         <div class="sub"><span class="chip">${g.source}</span><span dir="auto">“${esc(g.title)}”</span>
@@ -321,15 +401,7 @@ function vGroups(){
         <button class="btn small" onclick="api().messenger_login('bale')">${t('bale_login')}</button>
       </div>
       <div class="sub">${t('chat_hint')}</div>
-    </div>
-    <div class="card"><div class="toolbar">
-      <select onchange="filt.group=this.value;render()"><option value="">${t('all_chats')}</option>${chats.map(c=>`<option ${c===filt.group?'selected':''}>${esc(c)}</option>`).join('')}</select>
-      <label class="switch"><input type="checkbox" ${filt.important?'checked':''} onchange="filt.important=this.checked;render()"> ${t('imp_only')}</label>
-      <input type="text" placeholder="${t('search')}" value="${esc(filt.q)}" onchange="filt.q=this.value;render()">
-    </div>${ms.map(msgHtml).join('')||`<div class="empty">${t('no_msgs')}</div>`}</div>
-  </div>`;
-}
-
+    `; }
 function vNews(){
   const res = S.items.filter(i=>i.mod!=='assign').sort((a,b)=>b.first_seen-a.first_seen).slice(0,40);
   return `<div class="grid">
@@ -381,11 +453,7 @@ function vSettings(){
     ${(S.courses||[]).map(x=>`<label dir="auto">${esc(x.course)}</label><input type="text" data-cid="${x.course_id}" value="${esc(names[x.course_id]||'')}" dir="auto">`).join('')||`<span class="sub">${t('no_assign')}</span>`}
     <span></span><div><button class="btn primary" onclick="saveCourses()">${t('save')}</button></div>
   </div></div>
-  <div class="card"><h3>${t('sec_ai')}</h3><div class="form">
-    <label>${t('st_ai')}</label><select id="f-ai">${[['auto','ai_auto'],['claude','ai_claude'],['local','ai_local'],['off','ai_off']].map(([v,k])=>`<option value="${v}" ${c.summary_ai===v?'selected':''}>${t(k)}</option>`).join('')}</select>
-    <label>${t('st_model')}</label><input id="f-model" type="text" dir="ltr" value="${esc(c.local_model||'')}">
-    <span></span><div><button class="btn primary" onclick="saveAi()">${t('save')}</button></div>
-  </div></div>
+  <div class="card" id="ai-card"><h3>${t('sec_ai')}</h3>${aiCard()}</div>
   <div class="card"><h3>${t('sec_more')} <span>v${esc(S.version)}</span></h3><div class="row"><div class="main">${t('st_tasks')}</div><button class="btn" onclick="installTasks(this)">${t('install')}</button></div></div>
   </div>`;
 }
@@ -400,7 +468,39 @@ async function testLogin(){ loginMsg = t('testing'); render(); const r = await a
 async function saveMe(){ await api().save_settings({student:{name:$('#f-name').value, id:$('#f-id').value}}); load(); }
 async function saveCourses(){ const n={}; document.querySelectorAll('[data-cid]').forEach(i=>{ if(i.value.trim()) n[i.dataset.cid]=i.value.trim(); });
   await api().save_settings({course_names:n}); load(); }
-async function saveAi(){ await api().save_settings({summary_ai:$('#f-ai').value, local_model:$('#f-model').value}); load(); }
+let AI=null, aiSel=null, aiMsg='', aiModels=[];
+async function aiLoad(){ AI = await api().ai_info(); if(view==='settings') { const c=$('#ai-card'); if(c) c.innerHTML=`<h3>${t('sec_ai')}</h3>`+aiCard(); } }
+function aiCard(){
+  if(!AI){ aiLoad(); return `<div class="sub">…</div>`; }
+  const c=S.config, sel = aiSel || c.summary_ai || 'auto';
+  const p = AI.providers.find(x=>x.id===sel);
+  const free=[['auto','ai_auto'],['claude','ai_claude'],['local','ai_local'],['off','ai_off']];
+  let h = `<div class="form"><label>${t('st_ai')}</label><select id="f-ai" onchange="aiSel=this.value;aiMsg='';aiModels=[];$('#ai-card').innerHTML='<h3>'+t('sec_ai')+'</h3>'+aiCard()">
+    <optgroup label="${t('ai_g_key')}">${AI.providers.map(x=>`<option value="${x.id}" ${sel===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>
+    <optgroup label="${t('ai_g_free')}">${free.map(([v,k])=>`<option value="${v}" ${sel===v?'selected':''}>${t(k)}</option>`).join('')}</optgroup></select>`;
+  if(p){
+    const o=(c.ai||{})[p.id]||{}, note=p[LANG==='fa'?'note_fa':'note_en'];
+    h += `<span></span><div class="sub">${note?esc(note)+' · ':''}${p.key_url?`<a href="#" onclick="api().open_url('${p.key_url}');return false">${t('ai_getkey')}</a>`:''}</div>
+      <label>${t('ai_key')}</label><input id="f-aikey" type="password" dir="ltr" autocomplete="off" placeholder="${AI.has_key[p.id]?'********':'sk-...'}">
+      <label>${t('ai_model')}</label><div style="display:flex;gap:8px"><input id="f-aimodel" type="text" dir="ltr" list="ai-models" value="${esc(o.model||p.model)}" style="flex:1">
+        <datalist id="ai-models">${aiModels.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
+        <button class="btn" onclick="aiFetch(this)">${t('ai_load')}</button></div>
+      <label>${t('ai_base')}</label><input id="f-aibase" type="text" dir="ltr" value="${esc(o.base||p.base)}">
+      <span></span><div><button class="btn primary" onclick="aiSave()">${t('save')}</button> <button class="btn" onclick="aiTest(this)">${t('ai_test')}</button> <span id="ai-msg">${aiMsg}</span></div>`;
+  } else {
+    h += `${sel==='local'||sel==='auto'?`<label>${t('st_model')}</label><input id="f-model" type="text" dir="ltr" value="${esc(c.local_model||'')}">`:''}
+      <span></span><div><button class="btn primary" onclick="saveAi()">${t('save')}</button> <span id="ai-msg">${aiMsg}</span></div>`;
+  }
+  return h + `</div><div class="sub" style="margin-top:8px">${t('ai_privacy')}</div>`;
+}
+async function saveAi(){ await api().save_settings({summary_ai:$('#f-ai').value, local_model:($('#f-model')||{}).value||S.config.local_model||''}); aiSel=null; aiMsg=`<span class="ok">${t('saved')}</span>`; await load(); }
+async function aiSave(){ const pid=$('#f-ai').value; await api().ai_save(pid, $('#f-aikey').value, $('#f-aimodel').value, $('#f-aibase').value);
+  aiSel=null; aiMsg=`<span class="ok">${t('saved')}</span>`; AI=null; await load(); }
+async function aiFetch(b){ b.disabled=true; const r = await api().ai_models($('#f-ai').value, $('#f-aikey').value, $('#f-aibase').value); b.disabled=false;
+  if(r.ok){ aiModels=r.models; $('#ai-models').innerHTML=r.models.map(m=>`<option value="${esc(m)}">`).join(''); $('#ai-msg').innerHTML=`<span class="ok">${r.models.length} ${t('ai_found')}</span>`; }
+  else $('#ai-msg').innerHTML=`<span class="bad">${esc(r.error)}</span>`; }
+async function aiTest(b){ b.disabled=true; await aiSave(); $('#ai-msg').innerHTML=t('testing'); const r = await api().ai_test($('#f-ai').value); b.disabled=false;
+  $('#ai-msg').innerHTML = r==='ok'?`<span class="ok">${t('ai_ok')}</span>`:`<span class="bad">${esc(r)}</span>`; }
 async function installTasks(b){ b.disabled=true; const r = await api().install_tasks(); b.disabled=false; alert(r==='ok'?t('saved'):r); }
 
 function banner(){
@@ -447,7 +547,7 @@ async function addGroup(){ const src=prompt(t('which_app'),'telegram'); if(!src)
 async function go(v){
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on', x.dataset.view===v)); view=v;
   if(view==='classes'){ classDraft=null; autojoin = await api().get_autojoin(); }
-  if(view==='groups'){ api().mark_messages_read(); }
+  if(view==='groups' && chatSel){ api().mark_messages_read(chatSel); }
   render();
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.view));
