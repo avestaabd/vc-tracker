@@ -108,6 +108,51 @@ BASE = CONFIG["site_url"].rstrip("/")
 _CFG_MTIME = _mtime()
 
 
+def _keyring_fallback():
+    """Linux desktops without a password vault (and build servers) get a private file instead of a crash.
+    Windows and macOS always have their own vault, so this never runs there."""
+    try:
+        import keyring
+        from keyring.backends import fail
+        if not isinstance(keyring.get_keyring(), fail.Keyring):
+            return
+        from keyring.backend import KeyringBackend
+    except Exception:
+        return
+    path = ROOT / "data" / ".secrets.json"
+
+    class FileKeyring(KeyringBackend):
+        priority = 0.5
+
+        def _all(self):
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except Exception:
+                return {}
+
+        def _write(self, d):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(d), encoding="utf-8")
+            try:
+                os.chmod(path, 0o600)
+            except OSError:
+                pass
+
+        def get_password(self, service, username):
+            return self._all().get(f"{service}\n{username}")
+
+        def set_password(self, service, username, password):
+            d = self._all(); d[f"{service}\n{username}"] = password; self._write(d)
+
+        def delete_password(self, service, username):
+            d = self._all(); d.pop(f"{service}\n{username}", None); self._write(d)
+
+    keyring.set_keyring(FileKeyring())
+
+
+_keyring_fallback()
+
+
 def course_name(course_id, fullname):
     """Short name the student chose, else the Moodle name without the [code] suffix."""
     return CONFIG.get("course_names", {}).get(str(course_id)) or re.sub(r"\s*\[.*", "", fullname or "").strip()

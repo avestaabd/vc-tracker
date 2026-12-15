@@ -9,6 +9,7 @@ What it does:
   2. builds dist/VC-Tracker.apk and dist/VC-Tracker.zip
   3. writes dist/latest.json  {"version", "apk", "zip", "notes_fa", "notes_en"}
   4. creates GitHub release v<version> with those three files (needs `gh auth login` once)
+  5. starts the GitHub build that adds Hamkelasi-Setup.exe, the Mac .dmg files and the Linux .AppImage
 Apps check https://github.com/<repo>/releases/latest/download/latest.json every ~6 hours.
 """
 import argparse
@@ -92,6 +93,10 @@ def main():
     subprocess.run(["gh", "release", "create", f"v{a.version}", "--repo", repo, "--title", f"هم‌کلاسی {a.version} (Hamkelasi)",
                     "--notes-file", str(nf), *files], check=True)
     print(f"published https://github.com/{repo}/releases/tag/v{a.version} — apps will ping users within ~6 hours")
+    # the installers (Windows .exe, Mac .dmg, Linux .AppImage) are built on GitHub and attached to this release
+    r = subprocess.run(["gh", "workflow", "run", "build-desktop.yml", "--repo", repo, "--ref", "main", "-f", f"release_tag=v{a.version}"])
+    print("desktop installers: building on GitHub, they appear on the release in ~15 minutes" if r.returncode == 0
+          else "could not start the desktop build; run 'Build desktop downloads' from the repo's Actions tab")
 
 
 if __name__ == "__main__":
