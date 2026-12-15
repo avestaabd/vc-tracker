@@ -78,7 +78,7 @@ Open `VC-Tracker.apk` on the phone and tap Install (allow "install unknown apps"
 
 ### Open source
 
-VC Tracker is MIT-licensed, so anyone can read, change and share it. Report bugs or ideas under Issues; pull requests are welcome. It is an unofficial student project, not made or endorsed by any university.
+VC Tracker is MIT-licensed, so anyone can read, change and share it. Report bugs or ideas under Issues; pull requests are welcome.
 
 Releasing (maintainers): `python release.py 1.2 --fa "…" --en "…"` builds the APK and zip and publishes a GitHub release; installed apps notify users within about 6 hours.
 
@@ -91,3 +91,7 @@ Releasing (maintainers): `python release.py 1.2 --fa "…" --en "…"` builds th
 | `data/` | Local database and browser profile. Private: never share it. |
 | `assignments/` | One folder per assignment, with its brief and attachments. |
 | `logs/` | Logs for troubleshooting. |
+
+---
+
+VC Tracker is an independent open-source project and is not affiliated with any university.

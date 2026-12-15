@@ -8,7 +8,7 @@ import requests
 
 from .common import ROOT, meta_get, meta_set
 
-VERSION = "1.1"
+VERSION = "1.2"
 
 
 def repo():

@@ -61,6 +61,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13.5px;margin:12px 4
   <button data-v="today" class="on"><span class="ic">◉</span><span data-t="today"></span></button>
   <button data-v="assign"><span class="ic">✎</span><span data-t="assignments"></span><span class="badge" id="b-assign" hidden></span></button>
   <button data-v="classes"><span class="ic">▦</span><span data-t="classes"></span></button>
+  <button data-v="feedback"><span class="ic">✉</span><span data-t="feedback"></span></button>
   <button data-v="settings"><span class="ic">⚙</span><span data-t="settings"></span></button>
 </nav>
 <script>
@@ -79,7 +80,7 @@ const T={
   remind:'Deadline reminder',off:'Off',h_before:'hours before',early:'Class reminder',min_before:'minutes before',logged_as:'Saved login',
   add_class:'+ Add class',save_classes:'Save schedule',remove:'Remove',class_name:'Name',room:'Online room',pick_room:'Pick a detected room',
   days:'Days',start:'Start',length:'Minutes',remind_on:'Remind me',classes_hint:'Rooms are detected after the first sync. You get a notification at class time; tap it to join.',
-  week:'This week',upd:'New version available',upd_btn:'Download'},
+  week:'This week',upd:'New version available',upd_btn:'Download',feedback:'Feedback',fb_intro:'Found a bug or want something added? Tell me here. Reports go to the app\'s GitHub page, where everyone can see what is planned.',fb_bug:'🐞 Bug',fb_idea:'💡 Idea / feature',fb_title:'Short title',fb_title_ph:'e.g. Login fails on my university VC',fb_body:'Details',fb_body_bug:'What did you do, what did you expect, what happened instead?',fb_body_idea:'What should the app do, and why would it help?',fb_diag:'Attach app version, phone model and the last sync error (no username or password)',fb_send:'Send on GitHub',fb_copy:'Copy text',fb_copied:'Copied. You can paste it in Telegram/Bale.',fb_need:'Write a title first',fb_gh_note:'Sending needs a free GitHub account. No account? Use Copy text and send it to the developer.'},
  fa:{today:'امروز',assignments:'تکالیف',classes:'کلاس‌ها',settings:'تنظیمات',sync:'همگام‌سازی',syncing:'در حال همگام‌سازی…',last_sync:'آخرین همگام‌سازی',never:'هنوز نه',
   due_week:'مهلت در ۷ روز آینده',nothing_week:'این هفته چیزی مهلت ندارد.',later:'مورد دیگر بعداً',overdue_open:'گذشته ولی هنوز باز',none_nice:'هیچ. عالی.',
   classes_today:'کلاس‌های امروز',no_classes:'امروز کلاسی نیست.',join:'ورود',new_vc:'جدید در VC (۳ روز)',nothing_new:'چیز جدیدی نیست.',open:'باز کن',vc:'VC',due:'مهلت',
@@ -94,7 +95,7 @@ const T={
   remind:'یادآوری مهلت',off:'خاموش',h_before:'ساعت قبل',early:'یادآوری کلاس',min_before:'دقیقه قبل',logged_as:'ورود ذخیره‌شده',
   add_class:'+ افزودن کلاس',save_classes:'ذخیره برنامه',remove:'حذف',class_name:'نام',room:'کلاس آنلاین',pick_room:'یک کلاس پیدا‌شده انتخاب کن',
   days:'روزها',start:'شروع',length:'دقیقه',remind_on:'یادآوری کن',classes_hint:'کلاس‌های آنلاین بعد از اولین همگام‌سازی پیدا می‌شوند. سر ساعت کلاس اعلان می‌آید؛ رویش بزن تا وارد شوی.',
-  week:'این هفته',upd:'نسخه جدید آماده است',upd_btn:'دانلود'}};
+  week:'این هفته',upd:'نسخه جدید آماده است',upd_btn:'دانلود',feedback:'بازخورد',fb_intro:'باگ دیدی یا دوست داری چیزی اضافه بشه؟ همین‌جا بنویس. گزارش‌ها می‌رن به صفحه گیت‌هاب برنامه و همه می‌بینن چی در دست انجامه.',fb_bug:'🐞 باگ',fb_idea:'💡 ایده / امکان جدید',fb_title:'عنوان کوتاه',fb_title_ph:'مثلاً: ورود به VC دانشگاهم کار نمی‌کنه',fb_body:'توضیح',fb_body_bug:'چی کار کردی، انتظار چی داشتی و چی شد؟',fb_body_idea:'برنامه چه کاری بکنه و چه کمکی بهت می‌کنه؟',fb_diag:'نسخه برنامه، مدل گوشی و آخرین خطای همگام‌سازی ضمیمه بشه (بدون نام کاربری و رمز)',fb_send:'ارسال در گیت‌هاب',fb_copy:'کپی متن',fb_copied:'کپی شد. می‌تونی توی تلگرام یا بله بفرستی.',fb_need:'اول یه عنوان بنویس',fb_gh_note:'ارسال در گیت‌هاب یه حساب رایگان گیت‌هاب می‌خواد. حساب نداری؟ «کپی متن» رو بزن و برای سازنده بفرست.'}};
 const DAYS=['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
 const DAY_FA={Saturday:'شنبه',Sunday:'یکشنبه',Monday:'دوشنبه',Tuesday:'سه‌شنبه',Wednesday:'چهارشنبه',Thursday:'پنجشنبه',Friday:'جمعه'};
 const DAY_EN={Saturday:'Sat',Sunday:'Sun',Monday:'Mon',Tuesday:'Tue',Wednesday:'Wed',Thursday:'Thu',Friday:'Fri'};
@@ -192,6 +193,28 @@ function toggleDay(k,d,on){ const s=new Set(draft[k].days||[]); on?s.add(d):s.de
 function addClass(){ draft['c'+Date.now().toString(36)]={name:'',cmid:0,mod:'adobeconnect',days:[],start:'08:00',minutes:90,remind:true}; render(); window.scrollTo(0,1e6); }
 function saveClasses(){ A.saveSettings(JSON.stringify({classes:draft})); draft=null; toast(t('saved')); load(); }
 
+let fb={kind:'bug',title:'',body:'',diag:true};
+function vFeedback(){
+  return `<div class="card"><div class="hint" style="font-size:13.5px;color:var(--ink)">${t('fb_intro')}</div>
+    <div class="grid2" style="margin-top:12px">${['bug','idea'].map(k=>`<button class="btn block ${fb.kind===k?'primary':''}" onclick="fb.kind='${k}';render()">${t('fb_'+k)}</button>`).join('')}</div>
+    <label class="f">${t('fb_title')}</label><input dir="auto" value="${esc(fb.title)}" placeholder="${t('fb_title_ph')}" oninput="fb.title=this.value">
+    <label class="f">${t('fb_body')}</label><textarea dir="auto" rows="7" style="font:inherit;font-size:15px;width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink)"
+       placeholder="${t(fb.kind==='bug'?'fb_body_bug':'fb_body_idea')}" oninput="fb.body=this.value">${esc(fb.body)}</textarea>
+    <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13px;color:var(--muted)"><input type="checkbox" ${fb.diag?'checked':''} onchange="fb.diag=this.checked">${t('fb_diag')}</label>
+    <div class="grid2" style="margin-top:12px"><button class="btn primary block" onclick="fbSend()">${t('fb_send')}</button><button class="btn block" onclick="fbCopy()">${t('fb_copy')}</button></div>
+    <div class="hint" style="margin-top:8px">${t('fb_gh_note')}</div></div>`;
+}
+function fbText(){
+  let b=fb.body.trim();
+  if(fb.diag){ let host=''; try{host=new URL(S.config.site_url).host}catch(e){}
+    b+=`\n\n---\nVC Tracker ${S.version} · ${S.device}\nVC: ${host||'-'}${S.error?'\nLast sync error: '+S.error:''}`; }
+  return b; }
+function fbTitle(){ return (fb.kind==='bug'?'[باگ] ':'[ایده] ')+fb.title.trim(); }
+function fbSend(){ if(!fb.title.trim()){toast(t('fb_need'));return;}
+  const u=`https://github.com/${S.repo||'avestaabd/vc-tracker'}/issues/new?title=${encodeURIComponent(fbTitle())}&body=${encodeURIComponent(fbText())}&labels=${fb.kind==='bug'?'bug':'enhancement'}`;
+  A.open(u); }
+function fbCopy(){ if(!fb.title.trim()){toast(t('fb_need'));return;} A.copy(fbTitle()+'\n\n'+fbText()); toast(t('fb_copied')); }
+
 function vSettings(){
   const c=S.config,n=c.course_names||{};
   return `<div class="card"><h3>${t('sec_site')}</h3>
@@ -239,7 +262,7 @@ window.onNative=(ev,data)=>{
   else if(ev==='error') toast(data);
   else if(ev==='toast') toast('… '+data);
 };
-const VIEWS={today:vToday,assign:vAssign,classes:vClasses,settings:vSettings};
+const VIEWS={today:vToday,assign:vAssign,classes:vClasses,feedback:vFeedback,settings:vSettings};
 function render(){ if(!S)return;
   $('#main').innerHTML=VIEWS[view]();
   $('#syncbtn').textContent=S.syncing?t('syncing'):t('sync');

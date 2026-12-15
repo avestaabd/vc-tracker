@@ -103,6 +103,7 @@ class MainActivity : Activity() {
                 .put("last_sync", st.optLong("last_sync")).put("last_sync_fa", Jalali.format(st.optLong("last_sync"), lang))
                 .put("error", st.optString("error")).put("syncing", Sync.running).put("now", System.currentTimeMillis() / 1000)
                 .put("user", login?.first ?: "").put("version", Update.current(ctx))
+                .put("repo", Update.repo(ctx)).put("device", "Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}")
                 .put("update", Update.check(ctx) ?: JSONObject.NULL).put("setup_needed", login == null || cfg.optString("site_url").isEmpty())
                 .toString()
         }
@@ -161,5 +162,10 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface fun joinClass(key: String) = runOnUiThread { join(key) }
+
+        @JavascriptInterface fun copy(text: String) = runOnUiThread {
+            getSystemService(android.content.ClipboardManager::class.java)
+                .setPrimaryClip(android.content.ClipData.newPlainText("VC Tracker", text))
+        }
     }
 }

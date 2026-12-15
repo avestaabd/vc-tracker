@@ -62,6 +62,8 @@ class Api:
             "has_creds": get_credentials()[0] is not None,
             "summary": meta_get(con, "summary", None),
             "version": update.VERSION,
+            "repo": update.repo(),
+            "device": "Windows " + __import__("platform").version(),
             "update": update.check(con),
         }
 
@@ -99,6 +101,20 @@ class Api:
         con = db()
         con.execute("UPDATE items SET note=? WHERE cmid=?", (note, cmid))
         con.commit()
+
+    def copy(self, text):
+        """Put text on the Windows clipboard (Unicode-safe)."""
+        import ctypes
+        from ctypes import wintypes
+        k, u = ctypes.windll.kernel32, ctypes.windll.user32
+        k.GlobalAlloc.restype = wintypes.HGLOBAL; k.GlobalLock.restype = ctypes.c_void_p
+        k.GlobalLock.argtypes = [wintypes.HGLOBAL]; k.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+        u.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+        data = (text + "\0").encode("utf-16-le")
+        h = k.GlobalAlloc(0x0042, len(data))
+        ctypes.memmove(k.GlobalLock(h), data, len(data)); k.GlobalUnlock(h)
+        u.OpenClipboard(None); u.EmptyClipboard(); u.SetClipboardData(13, h); u.CloseClipboard()
+        return "ok"
 
     def open_url(self, url):
         webbrowser.open(url)
