@@ -4,8 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT.parent / "vc-tracker-oss"
-FILES = ["app.py", "sync.py", "vc_join.py", "install_tasks.ps1", "setup.ps1", "requirements.txt", "config.example.json",
-         "release_config.json", "README.md", "make_dist.py", "release.py", "export_source.py", "ui/index.html", ".github/ISSUE_TEMPLATE/bug.md", ".github/ISSUE_TEMPLATE/idea.md",
+FILES = ["app.py", "sync.py", "vc_join.py", "install_tasks.ps1", "setup.ps1", "setup.sh", "requirements.txt", "config.example.json",
+         "release_config.json", "README.md", "make_dist.py", "release.py", "export_source.py", "ui/index.html", ".github/ISSUE_TEMPLATE/bug.md", ".github/ISSUE_TEMPLATE/idea.md", ".github/workflows/mac-test.yml",
          "android/settings.gradle.kts", "android/build.gradle.kts", "android/gradle.properties", "android/app/build.gradle.kts"]
 FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "kntu").glob("*.py")]
 FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "android/app/src").rglob("*") if p.is_file()]
@@ -17,6 +17,7 @@ groups.json
 schedule.json
 data/
 logs/
+.venv/
 assignments/
 dist/
 android/local.properties

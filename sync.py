@@ -1,4 +1,4 @@
-"""Background sync: VC + course groups -> data/tracker.db, with Windows notifications.
+"""Background sync: VC + course groups -> data/tracker.db, with desktop notifications.
 
 Run by the 'VC Tracker - sync' scheduled task every 30 minutes, or from the app's Sync button.
   python sync.py            # everything

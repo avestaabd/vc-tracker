@@ -4,7 +4,7 @@ Logs in to your Moodle VC, opens a course's online class (Adobe Connect or BigBl
 stays until the class ends, then closes the browser.
 
 Usage:
-  python vc_join.py --set-credentials      # store username/password in Windows Credential Manager (you type them)
+  python vc_join.py --set-credentials      # store username/password in the OS password store (you type them)
   python vc_join.py --check                # test login only
   python vc_join.py <course_key>           # join if a slot for this course is running now / starts soon (used by scheduled tasks)
   python vc_join.py <course_key> --now     # join right now for <minutes> regardless of the schedule
@@ -51,7 +51,7 @@ def set_credentials():
     user = input("VC username: ").strip()
     pw = getpass.getpass("VC password (hidden): ")
     common.set_credentials(user, pw)
-    print("Saved to Windows Credential Manager.")
+    print("Saved to the system password store (Credential Manager / Keychain).")
 
 
 def get_credentials():

@@ -4,6 +4,7 @@ groups.json
 schedule.json
 data/
 logs/
+.venv/
 assignments/
 dist/
 android/local.properties

@@ -1,0 +1,64 @@
+name: macOS install test
+on:
+  workflow_dispatch:
+  push:
+    branches: [mac-support]
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Build the release zip
+        run: python make_dist.py
+      - name: Install from the zip like a student would
+        run: |
+          mkdir -p ~/vct && cd ~/vct && unzip -q "$GITHUB_WORKSPACE/dist/VC-Tracker.zip"
+          ls -l VC-Tracker/setup.sh
+          cd VC-Tracker && ./setup.sh
+          ls -la "$HOME/Applications/VC Tracker.app/Contents/MacOS"
+      - name: Check the app on macOS
+        working-directory: /Users/runner/vct/VC-Tracker
+        run: |
+          .venv/bin/python - <<'PY'
+          import json, plistlib, subprocess
+          import app
+          from kntu import common, osutil
+          a = app.Api()
+          s = a.get_state()
+          print("state:", s["setup_needed"], s["version"], s["device"], s["os"])
+          assert s["os"] == "mac" and s["device"].startswith("macOS")
+          text = "تست کلیپ‌بورد VC Tracker"
+          assert a.copy(text) == "ok"
+          got = subprocess.run(["pbpaste"], capture_output=True, env={"LANG": "en_US.UTF-8"}).stdout.decode("utf-8")
+          print("clipboard:", got); assert got == text
+          common.notify("VC Tracker", "Test notification on macOS")
+          cfg = dict(common.CONFIG)
+          cfg["classes"] = {"digital2": {"name": "Digital 2", "days": ["Saturday", "Monday"], "start": "09:00", "minutes": 90}}
+          common.save_config(cfg)
+          print("install:", a.install_tasks())
+          for p in sorted(osutil.LA.glob("ir.vctracker.*.plist")):
+              d = plistlib.load(open(p, "rb")); print(p.name, d["ProgramArguments"][1:], d.get("StartCalendarInterval")[:2])
+              subprocess.run(["plutil", "-lint", str(p)], check=True)
+          print("loaded:", subprocess.run("launchctl list | grep ir.vctracker", shell=True, capture_output=True, text=True).stdout)
+          assert a.get_autojoin() == {"digital2": True}
+          assert a.set_autojoin("digital2", False) == {"digital2": False}
+          assert a.set_autojoin("digital2", True) == {"digital2": True}
+          print("autojoin toggle ok")
+          PY
+      - name: Open the app window and take a screenshot
+        run: |
+          open "$HOME/Applications/VC Tracker.app"
+          sleep 25
+          pgrep -fl "app.py" || (echo "app is not running"; cat ~/vct/VC-Tracker/logs/*.log 2>/dev/null; exit 1)
+          screencapture -x shot.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot-${{ matrix.os }}
+          path: shot.png

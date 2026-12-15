@@ -14,15 +14,8 @@ from kntu import update
 from kntu import common
 from kntu.common import ROOT, db, fa_date, get_credentials, load_groups, meta_get, save_groups
 
-PYW = Path(sys.executable).with_name("pythonw.exe")
-PYW = str(PYW if PYW.exists() else sys.executable)
-NO_WINDOW = 0x08000000
-
-
-def ps(cmd):
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", cmd], capture_output=True, text=True,
-                       creationflags=NO_WINDOW)
-    return r.stdout.strip()
+from kntu import osutil
+from kntu.osutil import PYW
 
 
 class Api:
@@ -63,7 +56,8 @@ class Api:
             "summary": meta_get(con, "summary", None),
             "version": update.VERSION,
             "repo": update.repo(),
-            "device": "Windows " + __import__("platform").version(),
+            "device": ("macOS " + __import__("platform").mac_ver()[0]) if osutil.IS_MAC else ("Windows " + __import__("platform").version()),
+            "os": "mac" if osutil.IS_MAC else "win",
             "update": update.check(con),
         }
 
@@ -82,7 +76,7 @@ class Api:
         def run():
             self._syncing = True
             try:
-                subprocess.run([sys.executable, str(ROOT / "sync.py"), what], cwd=ROOT, creationflags=NO_WINDOW)
+                osutil.run([sys.executable, str(ROOT / "sync.py"), what], cwd=ROOT)
             finally:
                 self._syncing = False
         threading.Thread(target=run, daemon=True).start()
@@ -103,18 +97,8 @@ class Api:
         con.commit()
 
     def copy(self, text):
-        """Put text on the Windows clipboard (Unicode-safe)."""
-        import ctypes
-        from ctypes import wintypes
-        k, u = ctypes.windll.kernel32, ctypes.windll.user32
-        k.GlobalAlloc.restype = wintypes.HGLOBAL; k.GlobalLock.restype = ctypes.c_void_p
-        k.GlobalLock.argtypes = [wintypes.HGLOBAL]; k.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
-        u.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
-        data = (text + "\0").encode("utf-16-le")
-        h = k.GlobalAlloc(0x0042, len(data))
-        ctypes.memmove(k.GlobalLock(h), data, len(data)); k.GlobalUnlock(h)
-        u.OpenClipboard(None); u.EmptyClipboard(); u.SetClipboardData(13, h); u.CloseClipboard()
-        return "ok"
+        """Put text on the clipboard (Unicode-safe)."""
+        return osutil.copy(text)
 
     def open_url(self, url):
         webbrowser.open(url)
@@ -123,7 +107,7 @@ class Api:
         r = db().execute("SELECT folder FROM items WHERE cmid=?", (cmid,)).fetchone()
         if r and r["folder"]:
             Path(r["folder"]).mkdir(parents=True, exist_ok=True)
-            os.startfile(r["folder"])
+            osutil.open_path(r["folder"])
 
     def start_claude(self, cmid):
         """Open Claude Code in the assignment's folder with a kickoff prompt."""
@@ -140,20 +124,15 @@ class Api:
             encoding="utf-8")
         con.execute("UPDATE items SET my_status='doing' WHERE cmid=? AND my_status=''", (cmid,))
         con.commit()
-        subprocess.Popen(["wt", "-d", str(folder), "powershell", "-NoExit", "-Command",
-                          "claude (Get-Content -Raw -Encoding UTF8 .\\START.md)"])
+        osutil.open_terminal(folder)
         return "ok"
 
     # ---------------------------------------------------------------- classes
     def get_autojoin(self):
-        out = ps("Get-ScheduledTask -TaskName 'VC Tracker - *' | ForEach-Object { $_.TaskName + '=' + $_.State }")
-        return {l.split("=")[0].replace("VC Tracker - ", ""): l.split("=")[1] != "Disabled"
-                for l in out.splitlines() if "=" in l}
+        return osutil.get_autojoin()
 
     def set_autojoin(self, key, on):
-        verb = "Enable" if on else "Disable"
-        ps(f"{verb}-ScheduledTask -TaskName 'VC Tracker - {key}' | Out-Null")
-        return self.get_autojoin()
+        return osutil.set_autojoin(key, on)
 
     def join_now(self, key):
         subprocess.Popen([PYW, str(ROOT / "vc_join.py"), key, "--now"], cwd=ROOT)
@@ -196,9 +175,7 @@ class Api:
         return self.install_tasks()
 
     def install_tasks(self):
-        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "install_tasks.ps1"),
-                            "-NoShortcut"], capture_output=True, text=True, creationflags=NO_WINDOW, cwd=ROOT)
-        return "ok" if r.returncode == 0 else (r.stderr or r.stdout)[:300]
+        return osutil.install_tasks(dict(common.CONFIG))
 
     # ---------------------------------------------------------------- groups
     def save_groups(self, groups):

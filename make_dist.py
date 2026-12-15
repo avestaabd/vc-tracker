@@ -3,7 +3,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-FILES = ["app.py", "sync.py", "vc_join.py", "install_tasks.ps1", "setup.ps1", "requirements.txt",
+FILES = ["app.py", "sync.py", "vc_join.py", "install_tasks.ps1", "setup.ps1", "setup.sh", "requirements.txt",
          "config.example.json", "release_config.json", "README.md", "LICENSE", "ui/index.html"] + [f"kntu/{p.name}" for p in (ROOT / "kntu").glob("*.py")]
 CLAUDE_MD = """# VC Tracker
 
@@ -19,7 +19,13 @@ def main():
     out.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for f in FILES:
-            z.write(ROOT / f, f"VC-Tracker/{f}")
+            if f.endswith(".sh"):  # keep LF endings and the executable bit for macOS
+                info = zipfile.ZipInfo(f"VC-Tracker/{f}", date_time=(2026, 1, 1, 0, 0, 0))
+                info.external_attr = 0o100755 << 16
+                info.compress_type = zipfile.ZIP_DEFLATED
+                z.writestr(info, (ROOT / f).read_bytes().replace(b"\r\n", b"\n"))
+            else:
+                z.write(ROOT / f, f"VC-Tracker/{f}")
         z.writestr("VC-Tracker/CLAUDE.md", CLAUDE_MD)
         z.writestr("VC-Tracker/AGENTS.md", CLAUDE_MD)
         z.writestr("VC-Tracker/groups.json", "[]")

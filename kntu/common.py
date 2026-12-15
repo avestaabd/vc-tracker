@@ -270,7 +270,7 @@ def fa_date(ts):
 # ---------------------------------------------------------------- notifications
 def notify(title, body, url=None):
     try:
-        from win11toast import notify as _n
-        _n(title, body[:250], app_id=APP_NAME, on_click=url) if url else _n(title, body[:250], app_id=APP_NAME)
+        from kntu.osutil import notify as _n
+        _n(APP_NAME, title, body, url)
     except Exception as e:  # never let a toast failure break a sync
         logging.getLogger("notify").warning("toast failed: %s", e)

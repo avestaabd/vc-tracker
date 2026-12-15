@@ -5,6 +5,7 @@ Model: Claude Haiku 5.5. It understands informal Persian well and is the cheapes
 Change MODEL to "sonnet" for deeper reading at about 20x the cost.
 """
 import json
+import sys
 import logging
 import shutil
 import subprocess
@@ -86,7 +87,7 @@ def _via_claude(prompt):
             [claude, "-p", "--model", MODEL, "--output-format", "json", "--system-prompt", _system(),
              "--disallowedTools", "Bash,Edit,Write,Read,WebFetch,WebSearch,Glob,Grep,Task"],
             input=prompt, capture_output=True, text=True, encoding="utf-8", cwd=tmp, timeout=240,
-            creationflags=0x08000000, env=env)
+            creationflags=0x08000000 if sys.platform == "win32" else 0, env=env)
     out = json.loads(r.stdout.lstrip("\ufeff"))
     if out.get("is_error"):
         raise RuntimeError(out.get("result", "")[:300])
