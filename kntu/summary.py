@@ -5,6 +5,7 @@ Model: Claude Haiku 5.5. It understands informal Persian well and is the cheapes
 Change MODEL to "sonnet" for deeper reading at about 20x the cost.
 """
 import json
+from pathlib import Path
 import sys
 import logging
 import shutil
@@ -105,16 +106,39 @@ def _system():
     return SYSTEM.replace("{LANG_RULE}", rule)
 
 
+def _start_ollama():
+    """Ollama is installed but not running: start it hidden and wait until it answers."""
+    import requests
+    exe = shutil.which("ollama") or next((str(p) for p in (Path(r"C:/tools/Ollama/ollama.exe"),
+          Path.home() / "AppData/Local/Programs/Ollama/ollama.exe") if p.exists()), None)
+    if not exe:
+        return False
+    subprocess.Popen([exe, "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     creationflags=0x08000000 if sys.platform == "win32" else 0)
+    for _ in range(30):
+        time.sleep(1)
+        try:
+            requests.get("http://127.0.0.1:11434/api/tags", timeout=2)
+            return True
+        except Exception:
+            pass
+    return False
+
+
 def _via_ollama(prompt):
     import requests
-    try:
-        r = requests.post("http://127.0.0.1:11434/api/chat", timeout=600, json={
-            "model": _local_model(), "stream": False, "format": "json", "think": False,
+    body = {"model": _local_model(), "stream": False, "format": "json", "think": False,
             "options": {"num_ctx": 16384, "temperature": 0.2},
-            "messages": [{"role": "system", "content": _system()}, {"role": "user", "content": prompt[-40000:]}]})
-        r.raise_for_status()
-    except Exception as e:
-        raise RuntimeError(f"Summary failed: Claude is signed out and the local model (Ollama) is not reachable: {e}"[:300])
+            "messages": [{"role": "system", "content": _system()}, {"role": "user", "content": prompt[-40000:]}]}
+    try:
+        r = requests.post("http://127.0.0.1:11434/api/chat", timeout=600, json=body)
+    except requests.ConnectionError:
+        if not _start_ollama():
+            raise RuntimeError("no AI available: Claude is signed out and Ollama is not installed or would not start")
+        r = requests.post("http://127.0.0.1:11434/api/chat", timeout=600, json=body)
+    if r.status_code == 404:
+        raise RuntimeError(f"local model {_local_model()} is not downloaded (ollama pull {_local_model()})")
+    r.raise_for_status()
     try:
         return _parse(r.json()["message"]["content"])
     except ValueError:                     # small models occasionally emit broken JSON: ask once more
@@ -182,6 +206,7 @@ def build(force=False):
     prompt = (f"Now: {today}\n\n## VC (Moodle) open/overdue work and notices\n" + "\n".join(vc) +
               "\n\n## Group messages, last 4 days (oldest first)\n" + "\n".join(lines))
     mode = common.CONFIG.get("summary_ai", "auto")
+    note = ""
     if mode == "off":
         digest, cost, model = {}, 0, "off"
     elif mode == "local":
@@ -202,10 +227,14 @@ def build(force=False):
             if mode == "claude":
                 raise
             log.warning("Claude summary unavailable (%s); using local Ollama %s", str(e)[:120], _local_model())
-            digest, cost, model = _via_ollama(prompt), 0, "local " + _local_model()
+            try:
+                digest, cost, model = _via_ollama(prompt), 0, "local " + _local_model()
+            except Exception as e2:          # nothing reachable: still show the exact VC deadlines
+                log.warning("local summary unavailable too: %s", e2)
+                digest, cost, model, note = {}, 0, "none", str(e2)[:200]
     digest = _merge_vc(con, digest)
     res = {"at": int(time.time()), "at_fa": today, "newest": newest, "digest": digest,
-           "cost": cost, "model": model, "state": key}
+           "cost": cost, "model": model, "state": key, "note": note}
     meta_set(con, "summary", res)
     con.commit()
     log.info("summary built (%s msgs, cost %s)", len(lines), res["cost"])

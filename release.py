@@ -70,10 +70,15 @@ def main():
     code = set_version(a.version)
     print(f"version {a.version} (Android versionCode {code}), repo {repo}")
 
+    # the phone reads the same AI service list as the desktop app
+    shutil.copy(ROOT / "kntu/ai_providers.json", ROOT / "android/app/src/main/assets/ai_providers.json")
     build_apk()
     subprocess.run([sys.executable, str(ROOT / "make_dist.py")], check=True)
+    # new names; the old names are uploaded too so earlier download links keep working
+    shutil.copy(DIST / "VC-Tracker.apk", DIST / "Hamkelasi.apk")
+    shutil.copy(DIST / "VC-Tracker.zip", DIST / "Hamkelasi-Windows.zip")
     dl = f"https://github.com/{repo}/releases/download/v{a.version}"
-    manifest = {"version": a.version, "apk": f"{dl}/VC-Tracker.apk", "zip": f"{dl}/VC-Tracker.zip",
+    manifest = {"version": a.version, "apk": f"{dl}/Hamkelasi.apk", "zip": f"{dl}/Hamkelasi-Windows.zip",
                 "notes_fa": a.fa, "notes_en": a.en}
     (DIST / "latest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print("built:", ", ".join(str(DIST / f) for f in ("VC-Tracker.apk", "VC-Tracker.zip", "latest.json")))
@@ -81,9 +86,11 @@ def main():
     if a.no_publish:
         return
     notes = "\n\n".join(x for x in (a.fa, a.en) if x) or f"VC Tracker {a.version}"
-    subprocess.run(["gh", "release", "create", f"v{a.version}", "--repo", repo, "--title", f"VC Tracker {a.version}",
-                    "--notes", notes, str(DIST / "VC-Tracker.apk"), str(DIST / "VC-Tracker.zip"), str(DIST / "latest.json")],
-                   check=True)
+    nf = DIST / "notes.md"
+    nf.write_text(notes, encoding="utf-8")       # a file, so Farsi survives the Windows console
+    files = [str(DIST / f) for f in ("Hamkelasi.apk", "Hamkelasi-Windows.zip", "VC-Tracker.apk", "VC-Tracker.zip", "latest.json", "VC-Tracker-Guide-FA.pdf") if (DIST / f).exists()]
+    subprocess.run(["gh", "release", "create", f"v{a.version}", "--repo", repo, "--title", f"هم‌کلاسی {a.version} (Hamkelasi)",
+                    "--notes-file", str(nf), *files], check=True)
     print(f"published https://github.com/{repo}/releases/tag/v{a.version} — apps will ping users within ~6 hours")
 
 

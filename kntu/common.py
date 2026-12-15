@@ -20,7 +20,7 @@ for d in (DATA, ASSIGN_DIR, LOGS):
 CONFIG_FILE = ROOT / "config.json"
 GROUPS_FILE = ROOT / "groups.json"
 DB_PATH = DATA / "tracker.db"
-APP_NAME = "VC Tracker"
+APP_NAME = "هم‌کلاسی"
 TASK_PREFIX = "VC Tracker - "
 
 DEFAULT_CONFIG = {

@@ -25,7 +25,9 @@ class MainActivity : Activity() {
         SyncWorker.schedule(this)
         ClassAlarm.schedule(this)
         web = WebView(this)
+        web.setBackgroundColor(0xFF0B0E1D.toInt())
         setContentView(web)
+        Insets.toCss(this, web)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.webChromeClient = WebChromeClient()
@@ -44,6 +46,11 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         web.evaluateJavascript("window.goBack ? goBack() : false") { r -> if (r != "true") finish() }
+    }
+
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        if (code == 7) emit("gcal", if (GCal.canRead(this) && GCal.canWrite(this)) "granted" else "denied")
     }
 
     fun emit(ev: String, data: String) = runOnUiThread {
@@ -80,9 +87,25 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
+        @JavascriptInterface fun setLightBars(light: Boolean) = runOnUiThread {
+            androidx.core.view.WindowCompat.getInsetsController(window, web).apply { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light }
+            web.setBackgroundColor(if (light) 0xFFF3F4F9.toInt() else 0xFF0B0E1D.toInt())
+        }
+        @JavascriptInterface fun gcalCalendars(): String = GCal.calendars(ctx).toString()
+        @JavascriptInterface fun gcalAsk() = runOnUiThread {
+            if (GCal.canRead(ctx) && GCal.canWrite(ctx)) emit("gcal", "granted")
+            else requestPermissions(arrayOf(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR), 7)
+        }
+        @JavascriptInterface fun gcalSet(id: Long) { thread {
+            val cfg = Store.config(ctx)
+            if (id <= 0) { GCal.clear(ctx); cfg.put("gcal_calendar", 0) } else cfg.put("gcal_calendar", id)
+            Store.saveConfig(ctx, cfg)
+            emit("gcal", if (id > 0) GCal.push(ctx) else "off")
+        } }
         private val ctx get() = this@MainActivity
 
         @JavascriptInterface fun ready() {
+            runOnUiThread { Insets.reapply(web) }
             pageReady = true
             pendingJoin?.let { pendingJoin = null; join(it) }
         }
@@ -100,17 +123,20 @@ class MainActivity : Activity() {
             val login = Store.login(ctx)
             return JSONObject().put("config", cfg).put("items", items)
                 .put("rooms", st.optJSONArray("rooms") ?: JSONArray()).put("courses", st.optJSONArray("courses") ?: JSONArray())
+                .put("vc_events", st.optJSONArray("vc_events") ?: JSONArray()).put("gcal", GCal.events(ctx))
                 .put("last_sync", st.optLong("last_sync")).put("last_sync_fa", Jalali.format(st.optLong("last_sync"), lang))
                 .put("error", st.optString("error")).put("syncing", Sync.running).put("now", System.currentTimeMillis() / 1000)
                 .put("user", login?.first ?: "").put("version", Update.current(ctx))
                 .put("repo", Update.repo(ctx)).put("device", "Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}")
                 .put("update", Update.check(ctx) ?: JSONObject.NULL)
+                .put("night", (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES)
                 .put("summary", st.optJSONObject("summary") ?: JSONObject.NULL).put("summarizing", Summary.running).put("setup_needed", login == null || cfg.optString("site_url").isEmpty())
                 .toString()
         }
 
         @JavascriptInterface fun saveSettings(patch: String) {
             val cfg = Store.config(ctx); val p = JSONObject(patch)
+            p.optJSONObject("classes")?.let { ScheduleGuess.onSaved(cfg.optJSONObject("classes"), it, cfg) }
             for (k in p.keys()) cfg.put(k, p.get(k))
             var site = cfg.optString("site_url").trim()
             if (site.isNotEmpty()) {
@@ -119,6 +145,7 @@ class MainActivity : Activity() {
                 cfg.put("site_url", site)
             }
             Store.saveConfig(ctx, cfg)
+            if (p.has("classes") || p.has("exams") || p.has("lang")) thread { try { GCal.push(ctx) } catch (e: Exception) { } }
             if (p.has("site_url") || p.has("login")) Session.reset()
             if (p.has("course_names")) {          // rename courses in the stored items right away
                 val st = Store.state(ctx); val items = st.optJSONObject("items") ?: JSONObject()
@@ -154,6 +181,7 @@ class MainActivity : Activity() {
             val st = Store.state(ctx)
             st.optJSONObject("items")?.optJSONObject(cmid.toString())?.put(field, value)
             Store.saveState(ctx, st)
+            if (field == "my_status") thread { try { GCal.push(ctx) } catch (e: Exception) { } }
         }
 
         @JavascriptInterface fun open(url: String) {

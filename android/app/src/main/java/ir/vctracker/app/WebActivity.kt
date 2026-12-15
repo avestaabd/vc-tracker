@@ -22,7 +22,10 @@ class WebActivity : Activity() {
         super.onCreate(savedInstanceState)
         val base = Uri.parse(intent.getStringExtra("base") ?: "")
         web = WebView(this)
-        setContentView(web)
+        val box = android.widget.FrameLayout(this).apply { setBackgroundColor(0xFFFFFFFF.toInt()); addView(web) }
+        setContentView(box)
+        androidx.core.view.WindowCompat.getInsetsController(window, box).isAppearanceLightStatusBars = true
+        Insets.pad(box)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.builtInZoomControls = true; web.settings.displayZoomControls = false

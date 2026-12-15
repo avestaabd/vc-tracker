@@ -51,6 +51,12 @@ def main(what="all"):
                 log.exception("messages sync failed")
                 errors.append(f"Groups: {e}")
         news += deadline_reminders(con)
+        if what == "all":
+            try:
+                from kntu import gcal
+                gcal.refresh(con)
+            except Exception as e:
+                log.warning("Google calendar: %s", e)
         if what in ("all", "msgs"):
             try:
                 from kntu import summary
@@ -59,8 +65,11 @@ def main(what="all"):
                 if s and s.get("at", 0) > time.time() - 60 and urgent:
                     news.insert(0, ("Needs attention", " • ".join(f"{u['course']}: {u['text']}" for u in urgent[:3]), None))
             except Exception as e:
-                log.warning("summary failed: %s", e)
-                errors.append(f"Summary: {e}")
+                log.warning("summary failed: %s", e)   # shown inside the summary card, not as a sync error
+                from kntu.common import meta_get
+                prev = meta_get(con, "summary", {}) or {}
+                prev["note"] = str(e)[:200]
+                meta_set(con, "summary", prev)
         try:
             from kntu import update, common
             u = update.ping(con, common.CONFIG.get("lang", "fa"))

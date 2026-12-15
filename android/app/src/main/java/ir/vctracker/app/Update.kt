@@ -49,7 +49,7 @@ object Update {
         if (st.optString("update_notified") == v) return
         st.put("update_notified", v); Store.saveState(ctx, st)
         val fa = Store.config(ctx).optString("lang") == "fa"
-        Notify.show(ctx, 4000, if (fa) "نسخه جدید VC Tracker ($v)" else "VC Tracker $v is available",
+        Notify.show(ctx, 4000, if (fa) "نسخه جدید هم‌کلاسی ($v)" else "Hamkelasi $v is available",
             m.optString(if (fa) "notes_fa" else "notes_en").ifEmpty { if (fa) "برای دانلود بزن" else "Tap to download" },
             url = m.optString("apk"))
     }

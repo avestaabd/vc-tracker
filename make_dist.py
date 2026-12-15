@@ -4,7 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 FILES = ["app.py", "sync.py", "vc_join.py", "install_tasks.ps1", "setup.ps1", "setup.sh", "requirements.txt",
-         "config.example.json", "release_config.json", "README.md", "LICENSE", "ui/index.html", "kntu/ai_providers.json"] + [f"kntu/{p.name}" for p in (ROOT / "kntu").glob("*.py")]
+         "config.example.json", "release_config.json", "README.md", "LICENSE"] + [f"kntu/{p.name}" for p in (ROOT / "kntu").glob("*.py")]
+FILES += [f"kntu/{p.name}" for p in (ROOT / "kntu").glob("*.json")]
+FILES += [p.relative_to(ROOT).as_posix() for p in (ROOT / "ui").rglob("*") if p.is_file()]
 CLAUDE_MD = """# VC Tracker
 
 Course tracker for a university student (Moodle VC + Telegram/Bale groups).

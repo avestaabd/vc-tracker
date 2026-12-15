@@ -1,5 +1,6 @@
 """VC Tracker: desktop window for VC (Moodle) assignments, classes and course groups."""
 import json
+import re
 import os
 import subprocess
 import sys
@@ -23,6 +24,39 @@ class Api:
         self._syncing = False
 
     # ---------------------------------------------------------------- state
+    def gcal_set(self, url):
+        """Save the student's Google Calendar secret iCal address and fetch it now. Empty = unlink."""
+        from kntu import gcal
+        url = (url or "").strip()
+        if url and not re.match(r"^(https|webcal)://", url):
+            return "bad"
+        cfg = dict(common.CONFIG); cfg["gcal_ics"] = url; common.save_config(cfg)
+        con = common.db()
+        try:
+            return f"ok:{gcal.refresh(con)}"
+        except Exception as e:
+            return f"err:{e}"
+
+    def export_ics(self):
+        """Write deadlines, exams and classes to Downloads/Hamkelasi.ics, show it, and open Google's import page."""
+        from kntu import gcal
+        dest = Path.home() / "Downloads" / "Hamkelasi.ics"
+        dest.parent.mkdir(exist_ok=True)
+        gcal.export_ics(common.db(), dest)
+        try:
+            osutil.reveal(dest) if hasattr(osutil, "reveal") else (subprocess.Popen(["explorer", "/select,", str(dest)]) if sys.platform == "win32" else None)
+        except Exception:
+            pass
+        webbrowser.open("https://calendar.google.com/calendar/r/settings/export")
+        return str(dest)
+
+    def _vc_events(self, con):
+        names = {r[0]: r[1] for r in con.execute("SELECT DISTINCT course_id, course FROM items WHERE course_id IS NOT NULL")}
+        ev = meta_get(con, "vc_events", []) or []
+        for e in ev:
+            e["course"] = names.get(e.get("course_id"), "")
+        return ev
+
     def get_state(self):
         con = db()
         now = int(time.time())
@@ -48,6 +82,9 @@ class Api:
             "schedule": common.CONFIG.get("classes", {}),
             "config": {k: v for k, v in common.CONFIG.items()},
             "rooms": meta_get(con, "online_rooms", []),
+            "vc_events": self._vc_events(con),
+            "gcal": meta_get(con, "gcal_events", []),
+            "gcal_fetched": fa_date(meta_get(con, "gcal_fetched")),
             "courses": [dict(r) for r in con.execute(
                 "SELECT DISTINCT course_id, course FROM items WHERE course_id IS NOT NULL ORDER BY course")],
             "setup_needed": not common.CONFIG.get("site_url") or get_credentials()[0] is None,
@@ -175,7 +212,7 @@ class Api:
     def save_settings(self, patch):
         cfg = dict(common.CONFIG)
         for k in ("lang", "site_url", "login", "student", "summary_ai", "local_model", "course_names",
-                  "join_early_min", "stay_after_min"):
+                  "join_early_min", "stay_after_min", "exams", "gpa", "gpa_prev", "study", "theme", "gcal_ics", "intro_seen"):
             if k in patch:
                 cfg[k] = patch[k]
         if cfg.get("site_url"):
@@ -203,6 +240,13 @@ class Api:
 
     def save_classes(self, classes):
         cfg = dict(common.CONFIG)
+        old = {c.get("cmid") for c in cfg.get("classes", {}).values()}
+        new = {c.get("cmid") for c in classes.values()}
+        # a class the student removed must not come back on the next sync
+        cfg["classes_dismissed"] = sorted(set(cfg.get("classes_dismissed", [])) | {x for x in old - new if x}
+                                          - new)
+        for c in classes.values():
+            c.pop("auto", None)        # saved by the student now, never overwritten
         cfg["classes"] = classes
         common.save_config(cfg)
         return self.install_tasks()
@@ -232,7 +276,7 @@ class Api:
 def main():
     api = Api()
     webview.create_window(common.APP_NAME, str(ROOT / "ui" / "index.html"), js_api=api,
-                          width=1320, height=880, min_size=(980, 640))
+                          width=1320, height=880, min_size=(980, 640), background_color="#0b0e1d")
     webview.start()
 
 

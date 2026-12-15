@@ -8,6 +8,9 @@ FILES = ["app.py", "sync.py", "vc_join.py", "install_tasks.ps1", "setup.ps1", "s
          "release_config.json", "README.md", "make_dist.py", "release.py", "export_source.py", "ui/index.html", "kntu/ai_providers.json", ".github/ISSUE_TEMPLATE/bug.md", ".github/ISSUE_TEMPLATE/idea.md", ".github/workflows/mac-test.yml",
          "android/settings.gradle.kts", "android/build.gradle.kts", "android/gradle.properties", "android/app/build.gradle.kts"]
 FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "kntu").glob("*.py")]
+FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "kntu").glob("*.json")]
+FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "ui").rglob("*") if p.is_file()]
+FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "brand").glob("shared_*.js")]
 FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "android/app/src").rglob("*") if p.is_file()]
 NEVER = ("vctracker.jks", "keystore.properties", "local.properties", "config.json", "groups.json", "tracker.db")
 

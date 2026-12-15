@@ -123,6 +123,41 @@ class VC:
                 out[int(m.group(1))] = e["timesort"]
         return out
 
+    def calendar_events(self, months_back=1, months_ahead=3):
+        """Every event on the VC calendar from last month to a few months ahead.
+        Moodle reads year/month in the user's calendar type (Jalali on most Iranian sites), so try Jalali first."""
+        import time as _t
+        from .common import gregorian_to_jalali
+        now = int(_t.time()); lt = _t.localtime(now)
+        jy, jm, _ = gregorian_to_jalali(lt.tm_year, lt.tm_mon, lt.tm_mday)
+        def month(y, m):
+            r = self.ajax("core_calendar_get_calendar_monthly_view", {"year": y, "month": m, "courseid": 1, "categoryid": 0,
+                                                                       "includenavigation": False, "mini": True, "day": 1})
+            days = [d for w in r["weeks"] for d in w["days"]]
+            return days, [e for d in days for e in d.get("events", [])]
+        start = None
+        for y, m in ((jy, jm), (lt.tm_year, lt.tm_mon)):
+            days, _ = month(y, m)
+            if days and days[0]["timestamp"] - 40 * 86400 < now < days[-1]["timestamp"] + 40 * 86400:
+                start = (y, m); break
+        if not start:
+            return []
+        out = {}
+        for k in range(-months_back, months_ahead + 1):
+            y, m = start[0], start[1] + k
+            while m < 1: y, m = y - 1, m + 12
+            while m > 12: y, m = y + 1, m - 12
+            try:
+                _, evs = month(y, m)
+            except Exception:
+                continue
+            for e in evs:
+                cm = re.search(r"[?&]id=(\d+)", e.get("url") or "")
+                out[e["id"]] = {"id": e["id"], "name": e.get("name", ""), "type": e.get("eventtype", ""), "mod": e.get("modulename") or "",
+                                "start": e["timestart"], "dur": e.get("timeduration") or 0, "course_id": (e.get("course") or {}).get("id"),
+                                "url": e.get("url") or "", "cmid": int(cm.group(1)) if cm else None}
+        return sorted(out.values(), key=lambda e: e["start"])
+
     def notifications(self):
         return self.ajax("message_popup_get_popup_notifications",
                          {"useridto": 0, "newestfirst": True, "limit": 30, "offset": 0})["notifications"]
@@ -188,8 +223,21 @@ def sync(con):
     rooms = []
     for rm in vc.rooms:
         rm["course"] = next((course_name(c["id"], c["fullname"]) for c in courses if c["id"] == rm["course_id"]), "")
+        try:                                  # weekly time, worked out from the room's past sessions
+            from . import schedule_guess
+            rm["guess"] = schedule_guess.guess(schedule_guess.sessions(vc.get(f"/mod/{rm['mod']}/view.php?id={rm['cmid']}").text))
+        except Exception:
+            log.exception("schedule guess failed for room %s", rm["cmid"])
         rooms.append(rm)
     meta_set(con, "online_rooms", rooms)
+    try:
+        meta_set(con, "vc_events", vc.calendar_events())
+    except Exception as e:
+        log.warning("calendar: %s", e)
+    from . import schedule_guess
+    added = schedule_guess.fill_classes(rooms)
+    if added:
+        news.append(("Classes added", "، ".join(added) + " (from VC; check times in Classes)", None))
     meta_set(con, "vc_synced_once", True)
     meta_set(con, "vc_last_sync", now)
     con.commit()

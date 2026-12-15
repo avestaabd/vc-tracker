@@ -8,7 +8,7 @@ import requests
 
 from .common import ROOT, meta_get, meta_set
 
-VERSION = "1.2"
+VERSION = "2.0"
 
 
 def repo():
@@ -53,6 +53,6 @@ def ping(con, lang="fa"):
     meta_set(con, "update_notified", m.get("version"))
     con.commit()
     fa = lang == "fa"
-    return ((f"نسخه جدید VC Tracker ({m['version']})" if fa else f"VC Tracker {m['version']} is available"),
+    return ((f"نسخه جدید هم‌کلاسی ({m['version']})" if fa else f"Hamkelasi {m['version']} is available"),
             m.get("notes_fa" if fa else "notes_en") or ("برای دانلود بزن" if fa else "Click to download"),
             m.get("zip"))

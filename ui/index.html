@@ -2,128 +2,312 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>VC Tracker</title>
+<title>هم‌کلاسی</title>
 <style>
+@font-face{font-family:V;src:url(fonts/Vazirmatn-Regular.ttf);font-weight:400}
+@font-face{font-family:V;src:url(fonts/Vazirmatn-SemiBold.ttf);font-weight:600}
+@font-face{font-family:V;src:url(fonts/Vazirmatn-ExtraBold.ttf);font-weight:800}
 :root{
-  --bg:#f6f5f2; --panel:#fff; --ink:#1d1f23; --muted:#6b6f76; --line:#e6e3dd;
-  --accent:#2f5d8a; --accent-ink:#fff; --red:#b4402f; --red-bg:#fbeae6; --amber:#9a6500; --amber-bg:#fdf3dc;
-  --green:#2f7a4a; --green-bg:#e5f3ea; --chip:#efece6;
+  --bg:#0b0e1d; --panel:#141936; --panel2:#1b2147; --ink:#eef0ff; --ink2:#b3b8dc; --muted:#8a90b8; --line:#262c52; --line2:#343b6b;
+  --accent:#2fd3c4; --accent-ink:#04211e; --teal-soft:rgba(47,211,196,.14);
+  --red:#ff8080; --red-bg:rgba(255,107,107,.15); --amber:#ffb020; --amber-bg:rgba(255,176,32,.15);
+  --green:#5fe39a; --green-bg:rgba(95,227,154,.13); --chip:#1b2147; --coral:#ff6b6b; --blue:#6ea8ff; --violet:#b48cff;
+  --glow-top:#1d2560; --nav-bg:rgba(11,14,29,.55); --glass-head:rgba(11,14,29,.72); --glass-line:rgba(52,59,107,.55);
+  --hero-a:#1b2252; --hero-b:#121638; --shadow-hero:0 18px 40px rgba(0,0,0,.3); --ban-sun:#ffd27a; --hover:rgba(255,255,255,.02); --quote:rgba(255,255,255,.05);
+  --tg-src:#5cc3f5; --bale-src:#3fd892;
 }
-@media (prefers-color-scheme: dark){:root{
-  --bg:#17181b; --panel:#1f2125; --ink:#e7e7e4; --muted:#9a9ea6; --line:#2e3036;
-  --accent:#7aa7d6; --accent-ink:#0f1216; --red:#ef8b78; --red-bg:#3a221e; --amber:#e8b45a; --amber-bg:#352a17;
-  --green:#7cc79a; --green-bg:#1c3226; --chip:#2a2c31;
-}}
+
+html[data-theme=black]{
+--bg:#040509; --panel:#0c0e1a; --panel2:#141729; --ink:#eef0ff; --ink2:#b3b8dc; --muted:#8a90b8; --line:#1c2036; --line2:#282d4a;
+  --accent:#2fd3c4; --accent-ink:#04211e; --teal-soft:rgba(47,211,196,.13);
+  --red:#ff8080; --red-bg:rgba(255,107,107,.14); --amber:#ffb020; --amber-bg:rgba(255,176,32,.14);
+  --green:#5fe39a; --green-bg:rgba(95,227,154,.12); --chip:#141729; --coral:#ff6b6b; --blue:#6ea8ff; --violet:#b48cff;
+  --glow-top:rgba(40,52,130,.35); --nav-bg:rgba(8,9,16,.6); --glass-head:rgba(4,5,9,.74); --glass-line:rgba(50,56,92,.6);
+  --hero-a:#121633; --hero-b:#0a0c1a; --shadow-hero:0 18px 40px rgba(0,0,0,.5); --ban-sun:#ffd27a; --hover:rgba(255,255,255,.03); --quote:rgba(255,255,255,.05);
+  --tg-src:#5cc3f5; --bale-src:#3fd892;}
+html[data-theme=light]{
+  --bg:#f3f4f9; --panel:#ffffff; --panel2:#eceef6; --ink:#12152b; --ink2:#3c4266; --muted:#646a8e; --line:#e3e6f0; --line2:#d2d6e6;
+  --accent:#0b8177; --accent-ink:#ffffff; --teal-soft:rgba(11,129,119,.10);
+  --red:#c42f2f; --red-bg:rgba(220,60,60,.10); --amber:#a86200; --amber-bg:rgba(232,150,0,.13);
+  --green:#17834b; --green-bg:rgba(23,131,75,.10); --chip:#eceef6; --coral:#cf3434; --blue:#2563c9; --violet:#7a4fd6;
+  --glow-top:rgba(120,140,255,.16); --nav-bg:rgba(255,255,255,.7); --glass-head:rgba(243,244,249,.82); --glass-line:rgba(200,205,225,.8);
+  --hero-a:#ffffff; --hero-b:#eef1fb; --shadow-hero:0 14px 34px rgba(40,50,100,.10); --ban-sun:#7a4700; --hover:rgba(20,30,80,.035); --quote:rgba(20,30,80,.05);
+  --tg-src:#1a7fc0; --bale-src:#0d8a4f; color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.5 "Segoe UI","Vazirmatn","B Nazanin",Tahoma,"Segoe UI Symbol","Apple Symbols",sans-serif;background:var(--bg);color:var(--ink);display:flex;height:100vh;overflow:hidden}
-html[lang=fa] body{font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif;font-size:14.5px}
-nav{width:210px;flex:none;padding:18px 12px;border-inline-end:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
-nav h1{font-size:15px;margin:0 8px 16px;letter-spacing:.2px}
-nav button{all:unset;cursor:pointer;padding:8px 10px;border-radius:7px;color:var(--muted);display:flex;justify-content:space-between}
-nav button:hover{background:var(--chip);color:var(--ink)}
-nav button.on{background:var(--chip);color:var(--ink);font-weight:600}
-nav .badge{background:var(--red);color:#fff;border-radius:9px;font-size:11px;padding:0 6px;font-weight:600}
-nav .foot{margin-top:auto;font-size:12px;color:var(--muted);padding:8px}
-main{flex:1;overflow:auto;padding:22px 28px 40px}
-header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-header h2{margin:0;font-size:20px;flex:1}
-.btn{all:unset;cursor:pointer;padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font-size:13px;white-space:nowrap}
-.btn:hover{border-color:var(--muted)}
-.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.btn.small{padding:3px 8px;font-size:12px}
-.btn[disabled]{opacity:.5;pointer-events:none}
+body{margin:0;font:400 14.5px/1.6 V,"Segoe UI",Tahoma,sans-serif;font-feature-settings:"tnum";color:var(--ink);display:flex;height:100vh;overflow:hidden;
+  background:radial-gradient(90% 55% at 90% -12%,var(--glow-top) 0%,transparent 60%),var(--bg)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--line2);border-radius:5px;border:2px solid var(--bg)}::-webkit-scrollbar-track{background:transparent}
+nav{width:228px;flex:none;padding:18px 12px;border-inline-end:1px solid var(--line);display:flex;flex-direction:column;gap:3px;background:var(--nav-bg)}
+nav .brand{display:flex;align-items:center;gap:10px;margin:0 6px 20px}
+nav .brand svg{width:38px;height:38px;flex:none}
+nav h1{font-size:19px;margin:0;font-weight:800}
+nav .brand small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+nav button{all:unset;cursor:pointer;padding:9px 12px;border-radius:12px;color:var(--muted);display:flex;align-items:center;gap:10px;font-weight:600;transition:background .2s,color .2s}
+nav button svg{width:20px;height:20px;flex:none}
+nav button>span:first-of-type{flex:1}
+nav button:hover{background:var(--panel);color:var(--ink)}
+nav button.on{background:var(--teal-soft);color:var(--accent)}
+nav .badge{background:var(--coral);color:#fff;border-radius:9px;font-size:11px;padding:0 6px;font-weight:800;flex:none!important}
+nav .foot{margin-top:auto;font-size:12px;color:var(--muted);padding:8px;line-height:1.8}
+nav .foot .ded{color:var(--amber)}
+main{flex:1;overflow:auto;padding:0 32px 40px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;margin:0 -32px 20px;padding:16px 32px;
+  background:var(--glass-head);backdrop-filter:blur(16px);border-bottom:1px solid var(--glass-line)}
+header h2{margin:0;font-size:22px;font-weight:800;flex:1}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;padding:8px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);font-size:13.5px;font-weight:600;white-space:nowrap;transition:transform .12s,border-color .2s}
+.btn:hover{border-color:var(--muted)} .btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;box-shadow:0 6px 18px rgba(47,211,196,.22)}
+.btn.small{padding:5px 11px;font-size:12.5px;border-radius:10px}
+.btn[disabled]{opacity:.45;pointer-events:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.card h3{margin:0 0 10px;font-size:13px;letter-spacing:.4px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
-html[lang=en] .card h3{text-transform:uppercase}
-.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:20px;align-items:start}
+@media (max-width:1050px){.cols{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+
+.stack>*+*{margin-top:16px}
+.card h3{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
 .row .main{flex:1;min-width:0}
-.row .title{font-weight:500;overflow:hidden;text-overflow:ellipsis}
-.sub{font-size:12px;color:var(--muted)}
-.chip{display:inline-block;background:var(--chip);border-radius:5px;padding:1px 7px;font-size:11.5px;color:var(--muted);margin-inline-end:6px;white-space:nowrap}
-.pill{font-size:12px;border-radius:5px;padding:2px 8px;white-space:nowrap;font-weight:500}
+.row .title{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:12.5px;color:var(--muted)}
+.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:1px 9px;font-size:11.5px;color:var(--ink2);margin-inline-end:6px;white-space:nowrap;font-weight:600}
+.pill{font-size:12px;border-radius:999px;padding:2px 10px;white-space:nowrap;font-weight:600}
 .pill.red{background:var(--red-bg);color:var(--red)} .pill.amber{background:var(--amber-bg);color:var(--amber)}
 .pill.green{background:var(--green-bg);color:var(--green)} .pill.grey{background:var(--chip);color:var(--muted)}
 .empty{color:var(--muted);font-size:13px;padding:6px 0}
-.banner{border-radius:8px;padding:10px 14px;margin-bottom:16px;background:var(--amber-bg);color:var(--amber);font-size:13px}
+.banner{border-radius:14px;padding:12px 16px;margin-bottom:16px;background:var(--amber-bg);color:var(--ban-sun);font-size:13.5px;border:1px solid rgba(255,176,32,.3)}
 .banner a{color:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
-section.group-title{margin:22px 0 8px;font-weight:600;display:flex;gap:8px;align-items:center}
-section.group-title .count{color:var(--muted);font-weight:400}
-table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-td,th{padding:9px 12px;border-top:1px solid var(--line);text-align:start;vertical-align:middle}
-th{font-size:12px;color:var(--muted);font-weight:600;border-top:0;background:var(--chip)}
-tr.dim td{opacity:.55}
+section.group-title{margin:24px 2px 10px;font-weight:600;color:var(--muted);display:flex;gap:8px;align-items:center}
+section.group-title .count{background:var(--panel2);color:var(--ink2);border-radius:999px;padding:0 9px;font-size:12px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+td,th{padding:10px 12px;border-top:1px solid var(--line);text-align:start;vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600;border-top:0;background:var(--panel2)}
+tr:hover td{background:var(--hover)}
+tr.dim td{opacity:.5}
 [dir=auto]{unicode-bidi:plaintext}
-select,input[type=text],input[type=password],input[type=number],input[type=time],input[type=url]{font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+select,textarea,input:not([type]),input[type=text],input[type=password],input[type=number],input[type=time],input[type=url]{font:inherit;padding:7px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);outline:none}
+select:focus,textarea:focus,input:focus{border-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
 input.wide{width:100%}
+a{color:var(--accent)}
 .actions{display:flex;gap:6px;justify-content:flex-end}
 .msg{padding:10px 0;border-top:1px solid var(--line)}
+.msg:first-of-type{border-top:0}
 .msg .meta{font-size:12px;color:var(--muted);margin-bottom:3px}
 .msg .text{white-space:pre-wrap}
-.msg.imp .text{border-inline-start:3px solid var(--amber);padding-inline-start:8px}
+.msg.imp .meta::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-inline-end:6px;vertical-align:middle}
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
-.day{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:150px}
-.day.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-.day h4{margin:0 0 8px;font-size:13px}
-.slot{background:var(--chip);border-radius:7px;padding:6px 8px;margin-bottom:6px;font-size:12.5px}
-.slot b{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;min-height:150px}
+.day.today{border-color:var(--accent);background:linear-gradient(180deg,rgba(47,211,196,.08),var(--panel) 40%)}
+.day h4{margin:0 0 8px;font-size:13px;font-weight:800}
+.day.today h4{color:var(--accent)}
+.slot{background:var(--panel2);border-radius:10px;padding:6px 8px;margin-bottom:6px;font-size:12.5px}
+.slot b{display:block;font-size:12px;color:var(--accent);font-weight:600}
 .switch{display:inline-flex;align-items:center;gap:6px;font-size:13px}
 .sumsec{margin-top:10px}.sumsec:first-of-type{margin-top:0}
 .sumh{margin-bottom:4px}
 .sumi{display:flex;gap:4px;align-items:baseline;padding:4px 0}
 .sumi .chip{flex:none}
 .form{display:grid;grid-template-columns:170px 1fr;gap:10px 14px;align-items:center}
+.form>*{min-width:0}
+.form select,.form textarea,.form input:not([type=checkbox]):not([type=radio]){width:100%;max-width:100%;min-width:0}
+.form>div>input,.form>div>select{width:100%}
+select{text-overflow:ellipsis}
 .form label{color:var(--muted);font-size:13px}
 .days{display:grid;grid-template-columns:repeat(4,auto);gap:2px 10px;font-size:12px}
 .tblwrap{overflow-x:auto}
 .roomsel{max-width:260px}
 .ok{color:var(--green)} .bad{color:var(--red)}
+.ce-list{display:flex;flex-direction:column;gap:12px}
+.ce{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
+.ce-f{display:flex;flex-direction:column;gap:5px;min-width:0}.ce-f>span{font-size:12px;color:var(--muted);font-weight:600}
+.ce-name{flex:1 1 200px}.ce-name input{width:100%}.ce-room{flex:2 1 300px}.ce-room select{width:100%}.ce-days{flex:1 1 100%}
+.ce-acts{display:flex;gap:6px;margin-inline-start:auto}
+.daypick{display:flex;flex-wrap:wrap;gap:6px}
+.daypick button{all:unset;cursor:pointer;padding:5px 11px;border-radius:10px;border:1px solid var(--line2);font-size:12.5px;font-weight:600;color:var(--muted)}
+.daypick button.on{background:var(--teal-soft);border-color:var(--accent);color:var(--accent)}
+table.asg td:last-child{width:1%}.actions{flex-wrap:wrap;min-width:150px}
+table.asg td{word-break:break-word}
+@media (max-width:1100px){.tg{grid-template-columns:minmax(220px,32%) 1fr}.tg-head{flex-wrap:wrap}.tg-head input{flex:1 1 120px;width:auto!important;min-width:0}}
 
-.tg{display:grid;grid-template-columns:340px 1fr;height:calc(100vh - 120px);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+/* countdown hero */
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:22px 26px;margin-bottom:20px;background:linear-gradient(160deg,var(--hero-a),var(--hero-b) 70%);border:1px solid var(--line2);
+  display:grid;grid-template-columns:1fr auto;gap:8px 30px;align-items:end;box-shadow:var(--shadow-hero)}
+.hero::after{content:"";position:absolute;inset:auto -10% -70% auto;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,var(--glow,rgba(255,176,32,.2)),transparent 65%);pointer-events:none}
+.hero .kick{font-size:13px;font-weight:600;color:var(--ink2);display:flex;align-items:center;gap:8px}
+.hero .kick i{width:8px;height:8px;border-radius:50%;background:var(--hc,var(--amber));box-shadow:0 0 0 4px var(--amber-bg)}
+.hero .ttl{font-size:22px;font-weight:800;margin:8px 0 4px;line-height:1.4}
+.hero .clock{display:flex;align-items:baseline;gap:10px;grid-row:1/span 3;grid-column:2;position:relative;z-index:1}
+.hero .big{font-size:76px;font-weight:800;line-height:1;color:var(--hc,var(--amber));letter-spacing:-.02em}
+.hero .unit{font-size:20px;font-weight:600;color:var(--ink2)} .hero .hms{font-size:28px;font-weight:600;direction:ltr}
+.hero .clock.tight{direction:ltr;gap:4px} .hero .clock.tight .hms{color:var(--ink2)}
+.hero .acts{display:flex;gap:8px;margin-top:10px;position:relative;z-index:1}
+.hero.hot{--hc:var(--coral);--glow:rgba(255,107,107,.22)} .hero.calm{--hc:var(--accent);--glow:rgba(47,211,196,.16)}
+.hero.free .big{font-size:40px}
+.tl-day{display:flex;gap:16px;padding:10px 0;border-top:1px solid var(--line)} .tl-day:first-of-type{border-top:0}
+.tl-day .rail{width:70px;flex:none;font-weight:800;font-size:13px;padding-top:2px} .tl-day .rail.today{color:var(--accent)}
+.tl-day .rail span{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
+.tl-day .items{flex:1;min-width:0}.tl-day .row{padding:6px 0;border:0}
+
+.tg{display:grid;grid-template-columns:340px 1fr;height:calc(100vh - 110px);border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--panel)}
 .tg-list{overflow:auto;min-height:0;border-inline-end:1px solid var(--line)}
 .tg-chat{display:flex;gap:10px;padding:9px 12px;cursor:pointer;align-items:center}
-.tg-chat:hover{background:rgba(127,127,127,.08)} .tg-chat.on{background:#3a6d99;color:#fff} .tg-chat.on .tg-prev,.tg-chat.on .tg-time,.tg-chat.on .tg-prev span{color:#e6eef6!important} .tg-chat.on .tg-src{background:#ffffff33;color:#fff}
-.tg-av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:bold;font-size:18px}
+.tg-chat:hover{background:var(--hover)} .tg-chat.on{background:var(--teal-soft)} .tg-chat.on b{color:var(--accent)}
+.tg-av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px}
 .tg-mid{flex:1;min-width:0}.tg-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .tg-top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tg-time{font-size:12px;color:var(--muted);flex:none}.tg-prev{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tg-unread{background:#4fae4e;color:#fff;border-radius:11px;padding:0 7px;font-size:12px;min-width:22px;text-align:center;flex:none}
-.tg-src{font-size:10.5px;padding:0 6px;border-radius:6px;background:#2aabee22;color:#2aabee}.tg-src.bale{background:#00b86b22;color:#00a35f}
-.tg-pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:linear-gradient(160deg,rgba(80,130,110,.10),rgba(70,110,150,.10))}
-.tg-head{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg,transparent)}
+.tg-unread{background:var(--accent);color:var(--accent-ink);border-radius:11px;padding:0 7px;font-size:12px;font-weight:800;min-width:22px;text-align:center;flex:none}
+.tg-src{font-size:10.5px;padding:0 6px;border-radius:6px;background:#2aabee22;color:var(--tg-src)}.tg-src.bale{background:#00b86b22;color:var(--bale-src)}
+.tg-pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:radial-gradient(100% 80% at 100% 0,rgba(47,211,196,.06),transparent 60%),var(--bg)}
+.tg-head{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
 .tg-head .tg-av{width:38px;height:38px;font-size:16px}
-.tg-pin{padding:6px 14px;font-size:13px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg-pin{padding:6px 14px;font-size:13px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--panel)}
 .tg-scroll{flex:1;min-height:0;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:4px}
-.tg-day{text-align:center;margin:8px 0}.tg-day span{background:rgba(0,0,0,.35);color:#fff;border-radius:12px;padding:2px 10px;font-size:12.5px}
-.tg-b{max-width:72%;align-self:flex-start;background:var(--bubble,var(--panel));color:inherit;border-radius:14px;padding:6px 10px 4px;box-shadow:0 1px 1px rgba(0,0,0,.12)}
-[dir=rtl] .tg-b{border-start-start-radius:4px} .tg-b.imp{outline:2px solid var(--amber)}
-.tg-name{font-size:13px;font-weight:bold;margin-bottom:2px}
-.tg-reply{border-inline-start:3px solid;border-radius:4px;padding:2px 8px;margin:2px 0 4px;background:rgba(127,127,127,.12);font-size:13px}
+.tg-day{text-align:center;margin:8px 0}.tg-day span{background:var(--panel2);color:var(--ink2);border-radius:12px;padding:2px 10px;font-size:12.5px}
+.tg-b{max-width:72%;align-self:flex-start;background:var(--panel2);color:inherit;border-radius:16px;padding:6px 11px 4px}
+[dir=rtl] .tg-b{border-start-start-radius:5px} .tg-b.imp{box-shadow:0 0 0 1px var(--amber)}
+.tg-name{font-size:13px;font-weight:800;margin-bottom:2px}
+.tg-reply{border-inline-start:2px solid;border-radius:4px;padding:2px 8px;margin:2px 0 4px;background:var(--quote);font-size:13px}
 .tg-reply div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px;opacity:.85}
 .tg-text{white-space:pre-wrap;word-wrap:break-word}.tg-t{font-size:11px;color:var(--muted);text-align:end;margin-top:1px}
-@media (prefers-color-scheme: dark){ .tg-b{--bubble:#212d3b} }
+/* first-run wizard */
+#wiz{position:fixed;inset:0;z-index:60;background:radial-gradient(120% 70% at 80% -10%,var(--glow-top),transparent 60%),var(--bg);overflow:auto;
+  padding:40px;display:flex;flex-direction:column}
+#wiz .dots{display:flex;gap:6px;justify-content:center;margin-bottom:22px}
+#wiz .dots i{width:7px;height:7px;border-radius:4px;background:var(--line2);transition:width .3s,background .3s}
+#wiz .dots i.on{width:22px;background:var(--accent)}
+#wiz h2{font-size:26px;font-weight:800;margin:0 0 6px;line-height:1.35}
+#wiz .lead{color:var(--ink2);font-size:15px;margin:0 0 20px}
+#wiz .grow{flex:1 1 auto}
+#wiz>*:not(.grow),#wiz .card-w>*:not(.grow){flex-shrink:0}
+#wiz .hero-mark{flex:none;width:112px;height:112px;margin:28px auto 22px;display:block;filter:drop-shadow(0 18px 40px rgba(47,211,196,.25))}
+#wiz .feat{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+#wiz .feat:first-of-type{border-top:0}
+#wiz .feat b{display:block;font-weight:600} #wiz .feat span{color:var(--muted);font-size:13px}
+#wiz .feat .fi{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:17px}
+#wiz .unis{margin-top:12px;max-height:52vh;overflow:auto;border-radius:18px;border:1px solid var(--line);background:var(--panel)}
+#wiz .uni{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
+#wiz .uni:first-child{border-top:0}
+#wiz .uni.on{background:var(--teal-soft)}
+#wiz .uni .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);font-weight:800;color:var(--accent);flex:none}
+#wiz .uni small{display:block;color:var(--muted);font-size:12px;direction:ltr;text-align:start}
+#wiz .linkbtn{all:unset;color:var(--accent);font-weight:600;font-size:14px;margin-top:14px;display:inline-block}
+#wiz .err{background:var(--red-bg);color:#ffb0b0;border-radius:14px;padding:12px 14px;margin-top:14px;font-size:14px}
+#wiz .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line2);border-top-color:var(--accent);animation:spin .9s linear infinite;margin:40px auto 18px}
+#wiz .langs{display:flex;gap:8px;justify-content:center;margin-top:14px}
+#wiz>.card-w{width:min(520px,100%);margin:auto;display:flex;flex-direction:column;min-height:min(640px,calc(100vh - 80px))}
+#wiz .pane{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+#wiz .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#wiz .btn.wide{display:flex;justify-content:center;width:100%;padding:12px}
+#wiz .btn.go{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+#wiz input:not([type=checkbox]){width:100%;padding:11px 13px;font-size:15px}
+#wiz .field{display:block;margin-top:14px}#wiz .field>span{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+#wiz .chip.on{background:var(--accent);color:var(--accent-ink)} #wiz .langs .chip{cursor:pointer;border:0;padding:6px 14px;font-size:13px}
+#wiz .ltr{direction:ltr;text-align:left} #wiz .small{font-size:12.5px} #wiz .muted{color:var(--muted)}
+#wiz .foot{text-align:center;font-size:12.5px} #wiz .foot .ded{color:var(--amber)} #wiz .empty{padding:16px;text-align:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+:root{--exp:var(--panel);--exp2:var(--panel2);--exl:var(--line);--exm:var(--muted);--exi:var(--ink2);--ex-hot:var(--coral);--ex-warm:var(--amber);--ex-calm:var(--accent);--ex-good:var(--green);--exhs:var(--red-bg)}
+/* exams & grades */
+.ex-head{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 10px}
+.ex-h{font-size:13px;font-weight:600;color:var(--exm);margin:24px 2px 10px}.ex-head .ex-h{margin:0}
+.ex-card{background:var(--exp);border:1px solid var(--exl);border-radius:18px;padding:4px 16px}
+.ex-card+.ex-card{margin-top:12px}
+.ex-empty{padding:18px 16px;color:var(--exm);text-align:center}
+.ex-item{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--exl)}.ex-item:first-child{border-top:0}
+.ex-count{min-width:56px;text-align:center}.ex-count b{display:block;font-size:30px;font-weight:800;line-height:1}.ex-count span{font-size:12px;font-weight:600}
+.ex-main{flex:1;min-width:0}.ex-t{font-weight:600;font-size:15px}
+.ex-m{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--exm);margin-top:2px}.ex-course{color:var(--exi);font-weight:600}
+.ex-tag{background:var(--exp2);border-radius:999px;padding:0 8px;font-size:11.5px}
+.ex-form{padding:14px 16px}.ex-f{display:block;margin-bottom:12px}.ex-f>span{display:block;font-size:12.5px;font-weight:600;color:var(--exm);margin-bottom:6px}
+.ex-f input{width:100%}.ex-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gr-top{display:flex;justify-content:space-between;align-items:center;padding:12px 0 6px}.gr-sum{color:var(--exm);font-size:13px;font-weight:600}
+.gr-row{display:grid;grid-template-columns:minmax(0,1fr) 90px 64px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--exl);font-size:13.5px}
+.gr-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gr-bar{height:6px;border-radius:3px;background:var(--exp2);overflow:hidden}.gr-bar i{display:block;height:100%;border-radius:3px}
+.gr-val{font-weight:800;text-align:end}.gr-val small{color:var(--exm);font-weight:400}
+.gpa-big{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 0 6px}.gpa-big span{display:block;font-size:12.5px;color:var(--exm);font-weight:600}
+.gpa-big b{display:block;font-size:44px;font-weight:800;line-height:1.15}.gpa-big small{color:var(--exm);font-size:12px}
+.gpa-warn{background:var(--exhs);color:var(--ex-hot);border-radius:12px;padding:8px 12px;font-size:13px;margin:6px 0}
+.gpa-hint{font-size:12.5px;color:var(--exm);margin:6px 0 10px}
+.gpa-r{display:grid;grid-template-columns:minmax(0,1fr) 64px 84px;gap:8px;margin-bottom:8px}.gpa-r input{width:100%;padding:9px 10px;font-size:14px;text-align:center}.gpa-r input:first-child{text-align:start}
+.gpa-hd{font-size:12px;color:var(--exm);font-weight:600;margin-bottom:6px}.gpa-hd span:not(:first-child){text-align:center}
+.gpa-prev{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 10px;padding-top:14px;border-top:1px solid var(--exl)}
+.btn.ghost{background:transparent}
+:root{--intro-bg:radial-gradient(90% 55% at 90% -12%,var(--glow-top) 0%,transparent 60%),var(--bg)}
+:root{--tp-card:var(--panel);--tp-line:var(--line2);--tp-acc:var(--accent);--tp-acc-ink:var(--accent-ink);--tp-ink:var(--ink);--tp-muted:var(--muted)}
+:root{--cal-due:var(--amber);--cal-exam:var(--coral);--cal-cls:var(--accent);--cal-g:var(--blue);--cal-vc:var(--violet)}/* calendar */
+.cal-wrap{display:grid;gap:16px}
+.cal-card{background:var(--exp);border:1px solid var(--exl);border-radius:18px;padding:14px}
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.cal-title{flex:1;text-align:center;font-size:18px;font-weight:800}
+.cal-nav{all:unset;cursor:pointer;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--exp2);color:var(--exi)}
+.cal-todaybtn{all:unset;cursor:pointer;padding:6px 12px;border-radius:10px;background:var(--exp2);font-size:12.5px;font-weight:600;color:var(--cal-cls)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-wk span{text-align:center;font-size:11.5px;font-weight:600;color:var(--exm);padding:4px 0}
+.cal-c{all:unset;cursor:pointer;box-sizing:border-box;aspect-ratio:1/1;min-height:40px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px}
+.cal-c b{font-weight:600}.cal-x{cursor:default}
+.cal-fri b{color:var(--ex-hot)}
+.cal-c:not(.cal-x):hover{background:var(--exp2)}
+.cal-today b{color:var(--cal-cls);font-weight:800}
+.cal-sel{background:var(--exp2);box-shadow:inset 0 0 0 1px var(--cal-cls)}
+.cal-dots{display:flex;gap:3px;height:6px}.cal-dots i,.cal-legend i{width:6px;height:6px;border-radius:50%;display:inline-block}
+.cal-cls-dot{background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--cal-cls)}
+.cal-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:11.5px;color:var(--exm)}.cal-legend span{display:flex;align-items:center;gap:5px}
+.cal-dayh{font-size:13px;font-weight:600;color:var(--exm);margin:0 4px 8px}
+.cal-agenda{padding:4px 14px}
+.cal-ev{display:flex;gap:10px;align-items:stretch;padding:12px 0;border-top:1px solid var(--exl);cursor:default}.cal-ev:first-child{border-top:0}
+.cal-ev[onclick]{cursor:pointer}
+.cal-time{min-width:46px;font-weight:800;font-size:14px;padding-top:1px}
+.cal-bar{width:3px;border-radius:2px;flex:none}
+.cal-main{flex:1;min-width:0}.cal-t{font-weight:600}.cal-t small{color:var(--exm);font-weight:400}
+.cal-s{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12.5px;color:var(--exm);margin-top:2px}.cal-k{font-weight:600}
+.cal-none{padding:18px 0;text-align:center;color:var(--exm)}
+.gc{margin-top:14px}.gc h4{margin:0 0 4px;font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+.gc p{margin:4px 0 12px;font-size:13px;color:var(--exm);line-height:1.7}
+.gc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gc-cal{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--exl);border-radius:12px;margin-top:8px;cursor:pointer}
+.gc-cal i{width:12px;height:12px;border-radius:4px;flex:none}.gc-cal small{display:block;color:var(--exm);font-size:12px}
+.gc-ok{color:var(--ex-good);font-weight:600}
+.jpick{display:grid;grid-template-columns:64px 1fr 84px 96px;gap:6px}.jpick select,.jpick input{width:100%;min-width:0}
+.seg2{display:flex;background:var(--exp);border:1px solid var(--exl);border-radius:14px;padding:4px;margin-bottom:14px}
+.seg2 button{all:unset;cursor:pointer;flex:1;text-align:center;padding:8px;border-radius:10px;font-weight:600;font-size:13.5px;color:var(--exm)}
+.seg2 button.on{background:var(--exp2);color:var(--exi)}
+@media (min-width:1100px){.cal-wrap{grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);align-items:start}}
+.cal-c{min-height:52px}
+.btn.go{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.wide{display:flex;justify-content:center;width:100%}
+.gc input{width:100%}
+.gc ol{margin:6px 0 12px;padding-inline-start:20px;font-size:13px;color:var(--muted);line-height:1.9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <nav>
-  <h1>VC Tracker</h1>
-  <button data-view="today" class="on"><span data-t="today"></span></button>
-  <button data-view="assign"><span data-t="assignments"></span> <span class="badge" id="b-assign" hidden></span></button>
-  <button data-view="classes"><span data-t="classes"></span></button>
-  <button data-view="groups"><span data-t="groups"></span> <span class="badge" id="b-groups" hidden></span></button>
-  <button data-view="news"><span data-t="news"></span></button>
-  <button data-view="feedback"><span data-t="feedback"></span></button>
-  <button data-view="settings"><span data-t="settings"></span></button>
+  <div class="brand"><svg viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="mb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2150"/><stop offset="1" stop-color="#0a0d1f"/></linearGradient><linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ff2e2"/><stop offset="1" stop-color="#1fb8aa"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="url(#mb)"/><g transform="translate(256 262) scale(1.24) translate(-256 -238)"><path d="M150 238v62c0 34 48 58 106 58s106-24 106-58v-62l-106 46z" fill="#13786f"/><path d="M256 118 436 196 256 274 76 196Z" fill="url(#mt)"/><circle cx="256" cy="196" r="11" fill="#ffb020"/><path d="M256 196 372 246v54" fill="none" stroke="#ffb020" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M344 318l22 24 44-52" fill="none" stroke="#ffb020" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></g></svg><div><h1 id="appname">هم‌کلاسی</h1><small id="appsub"></small></div></div>
+  <button data-view="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg><span data-t="today"></span></button>
+  <button data-view="assign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8.5 12 2.2 2.2L15.5 9.5"/></svg><span data-t="assignments"></span> <span class="badge" id="b-assign" hidden></span></button>
+  <button data-view="classes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 8.5 12 13l9.5-4.5Z"/><path d="M6 10.6V15c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.4"/></svg><span data-t="classes"></span></button>
+  <button data-view="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.4" fill="currentColor"/></svg><span data-t="cal_tab"></span></button>
+  <button data-view="groups"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4Z"/></svg><span data-t="groups"></span> <span class="badge" id="b-groups" hidden></span></button>
+  <button data-view="exams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4"/><path d="M9 11h6M9 15h4"/></svg><span data-t="exams_tab"></span></button>
+  <button data-view="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span data-t="news"></span></button>
+  <button data-view="feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4Z"/></svg><span data-t="feedback"></span></button>
+  <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span data-t="settings"></span></button>
   <div class="foot" id="foot"></div>
 </nav>
 <main id="main"></main>
 
+<script src="intro.js"></script>
+<script src="universities.js"></script>
+<script src="exams.js"></script>
+<script src="calendar.js"></script>
+<script src="theme.js"></script>
 <script>
 // ------------------------------------------------------------- strings
 const T = {
- en:{feedback:'Bugs & ideas',fb_intro:'Found a bug or want something added? Tell me here. Reports go to the app\'s GitHub page, where everyone can see what is planned.',fb_bug:'🐞 Bug',fb_idea:'💡 Idea / feature',fb_title:'Short title',fb_title_ph:'e.g. Login fails on my university VC',fb_body:'Details',fb_body_bug:'What did you do, what did you expect, what happened instead?',fb_body_idea:'What should the app do, and why would it help?',fb_diag:'Attach app version, Windows version and the last sync errors (no username or password)',fb_send:'Send on GitHub',fb_copy:'Copy text',fb_copied:'Copied. You can paste it in Telegram/Bale.',fb_need:'Write a title first',fb_gh_note:'Sending needs a free GitHub account. No account? Use Copy text and send it to the developer.',today:'Today',assignments:'Assignments',classes:'Classes',groups:'Groups',news:'VC news',settings:'Settings',
+ en:{cal_tab:'Calendar',exams_tab:'Exams & grades',next_up:'Next up',all_clear:'All clear',days_w:'days',today_w:'Today',tomorrow:'Tomorrow',only_one:'Nothing else due this week.',ded:'Dedicated to all the students of the land of lions',feedback:'Bugs & ideas',fb_intro:'Found a bug or want something added? Tell me here. Reports go to the app\'s GitHub page, where everyone can see what is planned.',fb_bug:'🐞 Bug',fb_idea:'💡 Idea / feature',fb_title:'Short title',fb_title_ph:'e.g. Login fails on my university VC',fb_body:'Details',fb_body_bug:'What did you do, what did you expect, what happened instead?',fb_body_idea:'What should the app do, and why would it help?',fb_diag:'Attach app version, Windows version and the last sync errors (no username or password)',fb_send:'Send on GitHub',fb_copy:'Copy text',fb_copied:'Copied. You can paste it in Telegram/Bale.',fb_need:'Write a title first',fb_gh_note:'Sending needs a free GitHub account. No account? Use Copy text and send it to the developer.',today:'Today',assignments:'Assignments',classes:'Classes',groups:'Groups',news:'VC news',settings:'Settings',
    sync_now:'Sync now',syncing:'Syncing…',last_sync:'Last sync',never:'never',synced:'Synced',not_synced:'Not synced yet',
    due_week:'Due in the next 7 days',nothing_week:'Nothing due this week.',later:'later',overdue_open:'Overdue but still open',none_nice:'None. Nice.',
    classes_today:'Classes today',no_classes:'No classes today.',join_now:'Join now',imp_groups:'Important in groups (4 days)',nothing_flag:'Nothing flagged.',
@@ -142,7 +326,7 @@ const T = {
    all_chats:'All chats',manage_groups:'Manage groups',msgs_n:'messages',imp_only:'Important only',search:'Search',no_msgs:'No messages yet. Log in, check chat titles, then Sync.',
    ok:'ok',not_read:'not read yet',edit:'Edit',vc_notifs:'VC notifications',files_links:'Course files & links',new:'new',none:'None.',
    setup_banner:'First set up your VC site and login in',go_settings:'Settings',last_problem:'Last sync problem',
-   st_lang:'Language',st_site:'VC site address',st_login_mode:'Login method',lm_auto:'Automatic',lm_sso:'University account page (SSO)',lm_moodle:'Normal Moodle form',
+   st_lang:'Language',sum_off_note:'AI summary is off right now (Claude is signed out and no local model answered), so this shows your VC deadlines only.',sum_fix:'Set up AI',theme:'Appearance',th_sys:'Automatic (follow Windows)',th_dark:'Dark',th_light:'Light',st_site:'VC site address',st_login_mode:'Login method',lm_auto:'Automatic',lm_sso:'University account page (SSO)',lm_moodle:'Normal Moodle form',
    st_user:'Username',st_pass:'Password',save_login:'Save login',test_login:'Test login',testing:'Testing…',login_ok:'Login works. Courses found',
    st_student:'Your name',st_id:'Student ID',st_courses:'Course names',st_courses_hint:'Short names shown in the app (leave empty to use the VC name).',
    ai_g_key:'With an API key (phone too)',ai_g_free:'Without a key (this computer only)',ai_getkey:'Get a key',ai_key:'API key',ai_model:'Model',ai_load:'Load models',ai_base:'Service address',ai_test:'Test',ai_ok:'Works! The summary will use this service.',ai_found:'models found',ai_privacy:'Your key stays in this computer\'s password store. Only your deadlines, VC notices and group messages from the last few days are sent to the service you pick.',st_ai:'AI summary',ai_auto:'Claude if signed in, else local model',ai_claude:'Claude only',ai_local:'Local model only (Ollama)',ai_off:'Off',st_model:'Local model',
@@ -150,7 +334,7 @@ const T = {
    site_hint:'Your university Moodle address, e.g. https://vc.kntu.ac.ir',pass_hint:'Stored only in this computer\'s password store (Windows Credential Manager / macOS Keychain).',
    confirm_join:'Join now?',chat_title_q:'Chat title as shown in',label_q:'Label (e.g. course name)',which_app:'telegram or bale?',remove_q:'(blank = remove this chat)',
    days_label:'Days',pick_room:'Pick a detected room',manual:'or enter activity id',upd:'New version available',upd_btn:'Download'},
- fa:{feedback:'باگ و پیشنهاد',fb_intro:'باگ دیدی یا دوست داری چیزی اضافه بشه؟ همین‌جا بنویس. گزارش‌ها می‌رن به صفحه گیت‌هاب برنامه و همه می‌بینن چی در دست انجامه.',fb_bug:'🐞 باگ',fb_idea:'💡 ایده / امکان جدید',fb_title:'عنوان کوتاه',fb_title_ph:'مثلاً: ورود به VC دانشگاهم کار نمی‌کنه',fb_body:'توضیح',fb_body_bug:'چی کار کردی، انتظار چی داشتی و چی شد؟',fb_body_idea:'برنامه چه کاری بکنه و چه کمکی بهت می‌کنه؟',fb_diag:'نسخه برنامه، نسخه ویندوز و آخرین خطاهای همگام‌سازی ضمیمه بشه (بدون نام کاربری و رمز)',fb_send:'ارسال در گیت‌هاب',fb_copy:'کپی متن',fb_copied:'کپی شد. می‌تونی توی تلگرام یا بله بفرستی.',fb_need:'اول یه عنوان بنویس',fb_gh_note:'ارسال در گیت‌هاب یه حساب رایگان گیت‌هاب می‌خواد. حساب نداری؟ «کپی متن» رو بزن و برای سازنده بفرست.',today:'امروز',assignments:'تکالیف',classes:'کلاس‌ها',groups:'گروه‌ها',news:'اخبار VC',settings:'تنظیمات',
+ fa:{cal_tab:'تقویم',exams_tab:'امتحان و نمره',next_up:'نزدیک‌ترین مهلت',all_clear:'همه‌چی مرتبه',days_w:'روز',today_w:'امروز',tomorrow:'فردا',only_one:'این هفته مهلت دیگه‌ای نداری.',ded:'تقدیم به تمامی دانشجویان سرزمین شیران',feedback:'باگ و پیشنهاد',fb_intro:'باگ دیدی یا دوست داری چیزی اضافه بشه؟ همین‌جا بنویس. گزارش‌ها می‌رن به صفحه گیت‌هاب برنامه و همه می‌بینن چی در دست انجامه.',fb_bug:'🐞 باگ',fb_idea:'💡 ایده / امکان جدید',fb_title:'عنوان کوتاه',fb_title_ph:'مثلاً: ورود به VC دانشگاهم کار نمی‌کنه',fb_body:'توضیح',fb_body_bug:'چی کار کردی، انتظار چی داشتی و چی شد؟',fb_body_idea:'برنامه چه کاری بکنه و چه کمکی بهت می‌کنه؟',fb_diag:'نسخه برنامه، نسخه ویندوز و آخرین خطاهای همگام‌سازی ضمیمه بشه (بدون نام کاربری و رمز)',fb_send:'ارسال در گیت‌هاب',fb_copy:'کپی متن',fb_copied:'کپی شد. می‌تونی توی تلگرام یا بله بفرستی.',fb_need:'اول یه عنوان بنویس',fb_gh_note:'ارسال در گیت‌هاب یه حساب رایگان گیت‌هاب می‌خواد. حساب نداری؟ «کپی متن» رو بزن و برای سازنده بفرست.',today:'امروز',assignments:'تکالیف',classes:'کلاس‌ها',groups:'گروه‌ها',news:'اخبار VC',settings:'تنظیمات',
    sync_now:'همگام‌سازی',syncing:'در حال همگام‌سازی…',last_sync:'آخرین همگام‌سازی',never:'هنوز نه',synced:'همگام‌شده',not_synced:'هنوز همگام نشده',
    due_week:'مهلت در ۷ روز آینده',nothing_week:'این هفته چیزی مهلت ندارد.',later:'بعداً',overdue_open:'گذشته ولی هنوز باز',none_nice:'هیچ. عالی.',
    classes_today:'کلاس‌های امروز',no_classes:'امروز کلاسی نیست.',join_now:'ورود',imp_groups:'مهم در گروه‌ها (۴ روز)',nothing_flag:'چیز مهمی نیست.',
@@ -169,7 +353,7 @@ const T = {
    all_chats:'همه گفت‌وگوها',manage_groups:'مدیریت گروه‌ها',msgs_n:'پیام',imp_only:'فقط مهم‌ها',search:'جست‌وجو',no_msgs:'هنوز پیامی نیست. وارد شو، عنوان گروه‌ها را چک کن، بعد همگام‌سازی کن.',
    ok:'خوب',not_read:'هنوز خوانده نشده',edit:'ویرایش',vc_notifs:'اعلان‌های VC',files_links:'فایل‌ها و لینک‌های درس',new:'جدید',none:'هیچ.',
    setup_banner:'اول آدرس VC و نام کاربری خود را تنظیم کن در',go_settings:'تنظیمات',last_problem:'مشکل آخرین همگام‌سازی',
-   st_lang:'زبان',st_site:'آدرس سامانه VC',st_login_mode:'روش ورود',lm_auto:'خودکار',lm_sso:'صفحه حساب دانشگاهی (SSO)',lm_moodle:'فرم معمولی Moodle',
+   st_lang:'زبان',sum_off_note:'خلاصه هوشمند فعلاً در دسترس نیست (Claude خارج شده و مدل محلی جواب نداد)؛ فقط مهلت‌های VC نمایش داده می‌شود.',sum_fix:'تنظیم هوش مصنوعی',theme:'ظاهر',th_sys:'خودکار (مثل ویندوز)',th_dark:'تیره',th_light:'روشن',st_site:'آدرس سامانه VC',st_login_mode:'روش ورود',lm_auto:'خودکار',lm_sso:'صفحه حساب دانشگاهی (SSO)',lm_moodle:'فرم معمولی Moodle',
    st_user:'نام کاربری',st_pass:'رمز عبور',save_login:'ذخیره ورود',test_login:'آزمایش ورود',testing:'در حال آزمایش…',login_ok:'ورود موفق بود. تعداد درس‌ها',
    st_student:'نام شما',st_id:'شماره دانشجویی',st_courses:'نام درس‌ها',st_courses_hint:'نام کوتاهی که در برنامه نمایش داده شود (خالی = نام VC).',
    ai_g_key:'با کلید API (روی گوشی هم)',ai_g_free:'بدون کلید (فقط همین کامپیوتر)',ai_getkey:'گرفتن کلید',ai_key:'کلید API',ai_model:'مدل',ai_load:'دریافت مدل‌ها',ai_base:'آدرس سرویس',ai_test:'آزمایش',ai_ok:'کار می‌کند! خلاصه با همین سرویس ساخته می‌شود.',ai_found:'مدل پیدا شد',ai_privacy:'کلیدت فقط در انبار امن رمزهای همین کامپیوتر می‌ماند. فقط مهلت‌ها، اطلاعیه‌های VC و پیام‌های چند روز اخیر گروه‌ها برای سرویسی که انتخاب کردی فرستاده می‌شود.',st_ai:'خلاصه هوشمند',ai_auto:'Claude اگر وارد شده باشی، وگرنه مدل محلی',ai_claude:'فقط Claude',ai_local:'فقط مدل محلی (Ollama)',ai_off:'خاموش',st_model:'مدل محلی',
@@ -233,39 +417,58 @@ function assignRow(it){
 // ------------------------------------------------------------- views
 function vToday(){
   const A = S.items.filter(i=>i.mod==='assign');
-  const week = A.filter(i=>bucket(i)==='todo' && i.due && i.due-S.now < 7*86400);
+  const week = A.filter(i=>bucket(i)==='todo' && i.due && i.due-S.now < 7*86400).sort((a,b)=>a.due-b.due);
   const late = A.filter(i=>bucket(i)==='late');
   const later = A.filter(i=>bucket(i)==='todo' && (!i.due || i.due-S.now >= 7*86400));
   const today = DAYS[(new Date().getDay()+1)%7];
   const cls = Object.entries(S.schedule).filter(([k,c])=>(c.days||[]).includes(today)).sort((a,b)=>a[1].start.localeCompare(b[1].start));
   const imp = S.messages.filter(m=>m.important && S.now-m.ts < 4*86400).slice(0,8);
   const fresh = S.items.filter(i=>i.new).slice(0,8);
-  return `${banner()}${summaryCard()}
-  <div class="grid">
-    <div class="card"><h3>${t('due_week')} <span>${week.length}</span></h3>${week.map(assignRow).join('')||`<div class="empty">${t('nothing_week')}</div>`}
+  const di=DAYS.indexOf(today); let tl='';
+  for(let off=0;off<7;off++){ const d=DAYS[(di+off)%7]; const st=new Date(); st.setHours(0,0,0,0); const t0=st/1000+off*86400, t1=t0+86400;
+    const due=week.filter(i=>i.due>=t0&&i.due<t1&&i!==week[0]);
+    if(!due.length) continue;
+    tl+=`<div class="tl-day"><div class="rail ${off===0?'today':''}">${off===0?t('today_w'):off===1?t('tomorrow'):dayName(d)}<span>${off>1?'':dayName(d)}</span></div><div class="items">${due.map(assignRow).join('')}</div></div>`; }
+  return `${banner()}${heroHtml(week[0])}
+  <div class="cols"><div class="stack">
+    <div class="card"><h3>${t('due_week')} <span class="pill grey">${week.length}</span></h3>${tl||`<div class="empty">${week.length?t('only_one'):t('nothing_week')}</div>`}
       ${later.length?`<div class="sub" style="margin-top:8px">+ ${later.length} ${t('later')}</div>`:''}</div>
-    <div class="card"><h3>${t('overdue_open')} <span>${late.length}</span></h3>${late.map(assignRow).join('')||`<div class="empty">${t('none_nice')}</div>`}</div>
-    <div class="card"><h3>${t('classes_today')} · ${dayName(today)}</h3>${cls.map(([k,c])=>`<div class="row"><div class="main"><div class="title" dir="auto">${esc(c.name)}</div><div class="sub">${c.start} · ${c.minutes} ${t('minutes')}</div></div>
-        <button class="btn small" onclick="joinNow('${k}')">${t('join_now')}</button></div>`).join('')||`<div class="empty">${t('no_classes')}</div>`}</div>
+    ${late.length?`<div class="card"><h3>${t('overdue_open')} <span class="pill red">${late.length}</span></h3>${late.map(assignRow).join('')}</div>`:''}
+    ${summaryCard()}
+  </div><div class="stack">
+    <div class="card"><h3>${t('classes_today')} · ${dayName(today)}</h3>${cls.map(([k,c])=>`<div class="row"><div class="main"><div class="title" dir="auto">${esc(c.name)}</div><div class="sub"><span class="chip" style="color:var(--accent)">${c.start}</span>${c.minutes} ${t('minutes')}</div></div>
+        <button class="btn small primary" onclick="joinNow('${k}')">${t('join_now')}</button></div>`).join('')||`<div class="empty">${t('no_classes')}</div>`}</div>
     <div class="card"><h3>${t('imp_groups')}</h3>${imp.map(msgHtml).join('')||`<div class="empty">${t('nothing_flag')}</div>`}</div>
     <div class="card"><h3>${t('new_vc')}</h3>${fresh.map(i=>`<div class="row"><div class="main"><div class="title" dir="auto">${esc(i.name)}</div><div class="sub"><span class="chip">${esc(i.course)}</span>${esc(i.mod)}</div></div><button class="btn small" onclick="api().open_url('${i.url}')">${t('open')}</button></div>`).join('')||`<div class="empty">${t('nothing_new')}</div>`}</div>
-  </div>`;
+  </div></div>`;
 }
+const pad2=n=>String(n).padStart(2,'0');
+function clockHtml(left){ left=Math.max(0,left); const d=Math.floor(left/86400),h=Math.floor(left%86400/3600),m=Math.floor(left%3600/60),s=left%60;
+  return d>0?`<span class="big">${d}</span><span class="unit">${t('days_w')}</span><span class="hms">${pad2(h)}:${pad2(m)}:${pad2(s)}</span>`:`<span class="big">${pad2(h)}:${pad2(m)}</span><span class="hms">:${pad2(s)}</span>`; }
+function heroHtml(it){
+  if(!it) return `<section class="hero free calm"><div><div class="kick"><i></i>${t('next_up')}</div><div class="ttl">${t('all_clear')}</div><div class="sub">${t('nothing_week')}</div></div></section>`;
+  const left=it.due-Math.floor(Date.now()/1000);
+  return `<section class="hero ${left<86400?'hot':left<3*86400?'':'calm'}" id="hero" data-due="${it.due}"><div style="position:relative;z-index:1"><div class="kick"><i></i>${t('next_up')} · ${esc(it.course)}</div>
+    <div class="ttl" dir="auto">${esc(it.name)}</div><div class="sub">${t('due')}: ${esc(it.due_fa||'')}</div>
+    <div class="acts"><button class="btn primary" onclick="api().open_url('${it.url}')">${t('vc')}</button><button class="btn" onclick="startClaude(${it.cmid})">${t('start_claude')}</button><button class="btn" onclick="setStatus(${it.cmid},'done')">${t('st_done')}</button></div></div>
+    <div class="clock ${left<86400?'tight':''}" id="hclock">${clockHtml(left)}</div></section>`; }
+setInterval(()=>{ const h=document.getElementById('hero'); if(h) document.getElementById('hclock').innerHTML=clockHtml(+h.dataset.due-Math.floor(Date.now()/1000)); },1000);
 
 const SUM_SECTIONS = [['urgent','s_urgent','red'],['deadlines','s_deadlines','amber'],['exams','s_exams','amber'],['classes','s_classes','grey'],['other','s_other','grey']];
-let summarizing = false;
+let summarizing = false, sumErr = '';
 function summaryCard(){
   if(S.config.summary_ai==='off') return '';
   const s = S.summary, d = s && s.digest || {};
   const body = s ? SUM_SECTIONS.filter(([k])=>(d[k]||[]).length).map(([k,tk,c])=>`
       <div class="sumsec"><div class="sumh"><span class="pill ${c}">${t(tk)}</span></div>
       ${(d[k]).map(i=>`<div class="sumi"><span class="chip">${esc(i.course)}</span><span dir="auto">${esc(i.text)}</span>${i.source==='student'?` <span class="sub">${t('unconfirmed')}</span>`:''}</div>`).join('')}</div>`).join('')
-      + `<div class="sub" style="margin-top:8px">${t('ai_note')}${s.model?' · '+esc(s.model):''}</div>`
+      + (s.model&&s.model!=='none'?`<div class="sub" style="margin-top:8px">${t('ai_note')} · ${esc(s.model)}</div>`:'')
+      + (s.note||sumErr?`<div class="sub" style="margin-top:8px" title="${esc(sumErr||s.note)}">${t('sum_off_note')} <a href="#" onclick="go('settings');return false">${t('sum_fix')}</a></div>`:'')
     : `<div class="empty">${t('no_summary')}</div>`;
   return `<div class="card" style="margin-bottom:16px"><h3>${t('summary')} <span>${s?t('updated')+' '+esc(s.at_fa):''}
     <button class="btn small" style="margin-inline-start:8px" ${summarizing?'disabled':''} onclick="refreshSummary()">${summarizing?t('summarizing'):t('summarize')}</button></span></h3>${body}</div>`;
 }
-async function refreshSummary(){ summarizing=true; render(); const r=await api().refresh_summary(); summarizing=false; if(r!=='ok') alert(r); load(); }
+async function refreshSummary(){ summarizing=true; sumErr=''; render(); const r=await api().refresh_summary(); summarizing=false; if(r!=='ok') sumErr=String(r); load(); }
 
 function vAssign(){
   const courses = [...new Set(S.items.filter(i=>i.mod==='assign').map(i=>i.course))].sort();
@@ -276,10 +479,9 @@ function vAssign(){
     if(!rows.length) continue;
     if(b==='todo') rows.sort((x,y)=>(x.due||9e9)-(y.due||9e9));
     html += `<section class="group-title">${t('b_'+b)}<span class="count">${rows.length}</span></section>
-    <table><tr><th>${t('course')}</th><th>${t('assignment')}</th><th>${t('due')}</th><th>${t('status')}</th><th>${t('my_status')}</th><th></th></tr>
+    <table class="asg"><tr><th>${t('assignment')}</th><th>${t('due')}</th><th>${t('status')}</th><th>${t('my_status')}</th><th></th></tr>
     ${rows.map(it=>`<tr class="${b==='missed'||b==='ignored'?'dim':''}">
-      <td><span class="chip">${esc(it.course)}</span></td>
-      <td dir="auto">${esc(it.name)}${it.note?`<div class="sub">${esc(it.note)}</div>`:''}</td>
+      <td><div dir="auto" style="font-weight:600">${esc(it.name)}</div><div class="sub"><span class="chip">${esc(it.course)}</span>${it.note?esc(it.note):''}</div></td>
       <td>${esc(it.due_fa)}</td>
       <td>${statusPill(it)}</td>
       <td><select onchange="setStatus(${it.cmid},this.value)">
@@ -304,17 +506,17 @@ function vClasses(){
     ${Object.entries(S.schedule).filter(([k,c])=>(c.days||[]).includes(d)).sort((a,b)=>a[1].start.localeCompare(b[1].start))
       .map(([k,c])=>`<div class="slot"><b>${c.start}</b><span dir="auto">${esc(c.name)}</span></div>`).join('')}</div>`).join('')}</div>
   <section class="group-title">${t('classes')} · ${t('autojoin')}</section>
-  <div class="tblwrap"><table><tr><th>${t('class_name')}</th><th>${t('room')}</th><th>${t('days_label')}</th><th>${t('start')}</th><th>${t('length')}</th><th>${t('autojoin')}</th><th></th></tr>
-  ${Object.entries(C).map(([k,c])=>`<tr>
-    <td><input type="text" value="${esc(c.name)}" onchange="classDraft['${k}'].name=this.value" dir="auto"></td>
-    <td><select class="roomsel" onchange="pickRoom('${k}',this.value)"><option value="">${t('pick_room')}</option>
+  <div class="ce-list">${Object.entries(C).map(([k,c])=>`<div class="ce">
+    <div class="ce-f ce-name"><span>${t('class_name')}</span><input type="text" value="${esc(c.name)}" onchange="classDraft['${k}'].name=this.value" dir="auto"></div>
+    <div class="ce-f ce-room"><span>${t('room')}</span><select onchange="pickRoom('${k}',this.value)"><option value="">${t('pick_room')}</option>
         ${rooms.map(r=>`<option value="${r.cmid}|${r.mod}" ${String(r.cmid)===String(c.cmid)?'selected':''}>${esc(r.course)} · ${esc(r.name)}</option>`).join('')}</select>
-        <div class="sub">${t('manual')}: <input type="number" style="width:90px" value="${c.cmid||''}" onchange="classDraft['${k}'].cmid=+this.value"> ${esc(c.mod||'adobeconnect')}</div></td>
-    <td><div class="days">${DAYS.map(d=>`<label class="switch"><input type="checkbox" ${(c.days||[]).includes(d)?'checked':''} onchange="toggleDay('${k}','${d}',this.checked)">${dayName(d)}</label>`).join('')}</div></td>
-    <td><input type="time" value="${c.start||'08:00'}" onchange="classDraft['${k}'].start=this.value"></td>
-    <td><input type="number" style="width:70px" value="${c.minutes||90}" onchange="classDraft['${k}'].minutes=+this.value"></td>
-    <td><label class="switch"><input type="checkbox" ${autojoin[k]!==false?'checked':''} onchange="setAutojoin('${k}',this.checked)"> ${autojoin[k]===undefined?t('not_installed'):(autojoin[k]?t('on'):t('off'))}</label></td>
-    <td><div class="actions"><button class="btn small" onclick="joinNow('${k}')">${t('join_now')}</button><button class="btn small" onclick="delete classDraft['${k}'];render()">${t('remove')}</button></div></td></tr>`).join('')}</table></div>
+      <div class="sub">${t('manual')}: <input type="number" style="width:84px" value="${c.cmid||''}" onchange="classDraft['${k}'].cmid=+this.value"> <span class="chip">${esc(c.mod||'adobeconnect')}</span></div></div>
+    <div class="ce-f ce-days"><span>${t('days_label')}</span><div class="daypick">${DAYS.map(d=>`<button class="${(c.days||[]).includes(d)?'on':''}" onclick="toggleDay('${k}','${d}',!this.classList.contains('on'));this.classList.toggle('on')">${dayName(d)}</button>`).join('')}</div></div>
+    <div class="ce-f"><span>${t('start')}</span><input type="time" value="${c.start||'08:00'}" onchange="classDraft['${k}'].start=this.value"></div>
+    <div class="ce-f"><span>${t('length')}</span><input type="number" style="width:80px" value="${c.minutes||90}" onchange="classDraft['${k}'].minutes=+this.value"></div>
+    <div class="ce-f"><span>${t('autojoin')}</span><label class="switch"><input type="checkbox" ${autojoin[k]!==false?'checked':''} onchange="setAutojoin('${k}',this.checked)"> ${autojoin[k]===undefined?t('not_installed'):(autojoin[k]?t('on'):t('off'))}</label></div>
+    <div class="ce-acts"><button class="btn small primary" onclick="joinNow('${k}')">${t('join_now')}</button><button class="btn small" onclick="delete classDraft['${k}'];render()">${t('remove')}</button></div>
+  </div>`).join('')}</div>
   <div class="toolbar" style="margin-top:12px"><button class="btn small" onclick="addClass()">${t('add_class')}</button>
     <button class="btn small primary" onclick="saveClasses()">${t('save_classes')}</button><span id="cls-msg" class="sub"></span></div>`;
 }
@@ -426,7 +628,7 @@ function vFeedback(){
 function fbText(){
   let b=fb.body.trim();
   if(fb.diag){ let host=''; try{host=new URL(S.config.site_url).host}catch(e){}
-    b+=`\n\n---\nVC Tracker ${S.version} · ${S.device}\nVC: ${host||'-'}${(S.errors||[]).length?'\nLast sync errors: '+S.errors.join(' | '):''}`; }
+    b+=`\n\n---\nHamkelasi ${S.version} · ${S.device}\nVC: ${host||'-'}${(S.errors||[]).length?'\nLast sync errors: '+S.errors.join(' | '):''}`; }
   return b; }
 function fbTitle(){ return (fb.kind==='bug'?'[باگ] ':'[ایده] ')+fb.title.trim(); }
 function fbSend(){ if(!fb.title.trim()){alert(t('fb_need'));return;}
@@ -438,6 +640,8 @@ function vSettings(){
   return `<div class="grid">
   <div class="card"><h3>${t('sec_site')}</h3><div class="form">
     <label>${t('st_lang')}</label><select id="f-lang"><option value="fa" ${c.lang==='fa'?'selected':''}>فارسی</option><option value="en" ${c.lang==='en'?'selected':''}>English</option></select>
+    <label>${tpt('sw')}</label><div style="display:flex;align-items:center;gap:12px">${themeSwitch()}<span class="sub">${tpt('sw_s')}</span></div>
+    ${tpCur()!=='light'?`<label>${tpt('sw2')}</label><div style="display:flex;align-items:center;gap:12px">${blackSwitch()}<span class="sub">${tpt('sw2_s')}</span></div>`:''}
     <label>${t('st_site')}</label><div><input id="f-site" type="url" class="wide" dir="ltr" value="${esc(c.site_url)}" placeholder="https://vc.example.ac.ir"><div class="sub">${t('site_hint')}</div></div>
     <label>${t('st_login_mode')}</label><select id="f-mode">${[['auto','lm_auto'],['sso','lm_sso'],['moodle','lm_moodle']].map(([v,k])=>`<option value="${v}" ${c.login===v?'selected':''}>${t(k)}</option>`).join('')}</select>
     <label>${t('st_user')}</label><input id="f-user" type="text" dir="ltr" autocomplete="off">
@@ -509,12 +713,99 @@ function banner(){
   if(u) h += `<div class="banner" style="background:var(--green-bg);color:var(--green)"><b>${t('upd')}: ${esc(u.version)}</b>
     ${u[LANG==='fa'?'notes_fa':'notes_en']?` · <span dir="auto">${esc(u[LANG==='fa'?'notes_fa':'notes_en'])}</span>`:''}
     <button class="btn small primary" style="margin-inline-start:10px" onclick="api().open_url('${esc(u.zip)}')">${t('upd_btn')}</button></div>`;
-  if(S.setup_needed) h += `<div class="banner">${t('setup_banner')} <a onclick="go('settings')">${t('go_settings')}</a>.</div>`;
+  if(S.setup_needed) h += `<div class="banner">${t('setup_banner')} <a onclick="wizard()">${t('go_settings')}</a>.</div>`;
   for(const e of S.errors||[]) h += `<div class="banner">${t('last_problem')}: ${esc(e)}</div>`;
   return h;
 }
 
-const VIEWS = {today:['today',vToday], assign:['assignments',vAssign], classes:['classes',vClasses], groups:['groups',vGroups], news:['news',vNews], feedback:['feedback',vFeedback], settings:['settings',vSettings]};
+/* ---- first-run wizard: welcome → university → login → done */
+let wz=null;
+const W={fa:{w_tag:'مهلت‌ها، کلاس‌ها و گروه‌های درسی‌ات، یک‌جا.',w_f1:'هیچ مهلتی از دستت نمی‌ره',w_f1s:'شمارش معکوس و یادآوری قبل از هر مهلت',w_f2:'کلاس‌ها خودشون پیدا می‌شن',w_f2s:'ساعت کلاس‌ها از VC خونده می‌شه و سر وقت خبرت می‌کنیم',w_f3:'گروه‌های درسی کنار هم',w_f3s:'پیام‌های مهم تلگرام، بله و واتساپ',w_start:'شروع',
+  w_uni:'دانشگاهت کدومه؟',w_uni_s:'از لیست پیداش کن تا آدرس VC خودش پر بشه.',w_search:'جستجوی دانشگاه…',w_notlisted:'دانشگاهم توی لیست نیست',w_addr:'آدرس سامانه VC (همون سایتی که توش تکلیف می‌بینی)',w_next:'ادامه',w_back:'برگشت',
+  w_login:'ورود به VC',w_login_s:'همون نام کاربری و رمزی که باهاش وارد VC می‌شی. فقط روی همین کامپیوتر می‌مونه و جایی فرستاده نمی‌شه.',w_go:'ورود',w_checking:'دارم وارد VC می‌شم…',
+  w_fail:'ورود نشد. نام کاربری و رمز رو دوباره نگاه کن؛ معمولاً همون شماره دانشجویی و رمز سامانه دانشگاهه.',w_done:'همه‌چی آماده‌ست!',w_done_s:'دارم تکالیف و کلاس‌هات رو از VC میارم. چند ثانیه طول می‌کشه.',w_courses:'درس پیدا شد',w_enter:'بریم'},
+ en:{w_tag:'Your deadlines, classes and course groups in one place.',w_f1:'Never miss a deadline',w_f1s:'A live countdown and a reminder before every due date',w_f2:'Classes find themselves',w_f2s:'Class times are read from VC and you get a nudge on time',w_f3:'Course chats side by side',w_f3s:'Important Telegram, Bale and WhatsApp messages',w_start:'Get started',
+  w_uni:'Which university?',w_uni_s:'Pick it from the list and the VC address fills itself in.',w_search:'Search universities…',w_notlisted:'My university is not listed',w_addr:'VC address (the site where you see assignments)',w_next:'Continue',w_back:'Back',
+  w_login:'Sign in to VC',w_login_s:'The same username and password you use on VC. They stay on this computer only.',w_go:'Sign in',w_checking:'Signing in to VC…',
+  w_fail:'Could not sign in. Check the username and password; it is usually your student number and university password.',w_done:'All set!',w_done_s:'Fetching your assignments and classes from VC. This takes a few seconds.',w_courses:'courses found',w_enter:'Let\'s go'}};
+const w=k=>(W[LANG]||W.en)[k];
+const MARK=()=>document.querySelector('nav .brand svg').outerHTML.replace('<svg ','<svg class="hero-mark" ');
+function TP_set(k){ S.config.theme=k; applyTheme(); api().save_settings({theme:k}); if(!wz) render(); }
+function wizard(){ wz={step:0,q:'',uni:null,site:S.config.site_url||'',manual:false,user:'',err:'',busy:false}; drawWiz(); }
+function drawWiz(){
+  let el=$('#wiz'); if(!wz){ el&&el.remove(); return; }
+  if(!el){ el=document.createElement('div'); el.id='wiz'; document.body.appendChild(el); }
+  const dots=`<div class="dots">${[0,1,2,3].map(i=>`<i class="${i===wz.step?'on':''}"></i>`).join('')}</div>`;
+  let h='';
+  if(wz.step===0) h=`${MARK()}<h2 style="text-align:center">${LANG==='fa'?'هم‌کلاسی':'Hamkelasi'}</h2><p class="lead" style="text-align:center">${w('w_tag')}</p>
+    <div class="pane">${[['⏱','var(--amber)','w_f1'],['🎓','var(--accent)','w_f2'],['💬','var(--violet)','w_f3']].map(([e,c,k])=>`<div class="feat"><div class="fi" style="background:color-mix(in srgb,${c} 15%,transparent)">${e}</div><div><b>${w(k)}</b><span>${w(k+'s')}</span></div></div>`).join('')}</div>
+    <div class="grow"></div><div style="margin:14px 0 12px">${themeCards('wiz')}</div><div class="langs"><button class="chip ${LANG==='fa'?'on':''}" onclick="wizLang('fa')">فارسی</button><button class="chip ${LANG==='en'?'on':''}" onclick="wizLang('en')">English</button></div>
+    <button class="btn go wide" style="margin-top:16px;padding:14px" onclick="if(!S.config.theme)TP_set(tpCur());wz.step=1;drawWiz()">${w('w_start')}</button>
+    <div class="foot" style="margin-top:14px"><span class="ded">${t('ded')}</span></div>`;
+  else if(wz.step===1){
+    const q=wz.q.trim().toLowerCase();
+    const L=(window.UNIS||[]).filter(u=>!q||u.name.includes(wz.q.trim())||u.vc.toLowerCase().includes(q)||u.domain.includes(q));
+    h=`${dots}<h2>${w('w_uni')}</h2><p class="lead">${w('w_uni_s')}</p>
+      ${wz.manual?`<label class="field"><span>${w('w_addr')}</span><input id="wz-site" class="ltr" type="url" inputmode="url" placeholder="https://vc.example.ac.ir" value="${esc(wz.site)}" oninput="wz.site=this.value"></label>`
+      :`<input id="wz-q" placeholder="${w('w_search')}" value="${esc(wz.q)}" oninput="wz.q=this.value;wizList()">
+        <div class="unis" id="wz-list">${uniRows(L)}</div>`}
+      <button class="linkbtn" onclick="wz.manual=!wz.manual;drawWiz()">${wz.manual?'‹ '+w('w_search'):w('w_notlisted')}</button>
+      <div class="grow"></div><div class="two" style="margin-top:18px"><button class="btn wide" onclick="wz.step=0;drawWiz()">${w('w_back')}</button>
+      <button class="btn go wide" ${wz.site.trim()?'':'disabled'} onclick="wizSite()">${w('w_next')}</button></div>`;
+  } else if(wz.step===2) h=`${dots}<h2>${w('w_login')}</h2><p class="lead">${w('w_login_s')}</p>
+      <div class="pane" style="display:flex;gap:10px;align-items:center;padding:12px 14px"><span class="muted small">VC</span><b class="ltr" style="flex:1;font-size:13px">${esc(wz.site.replace(/^https?:\/\//,''))}</b><button class="linkbtn" style="margin:0" onclick="wz.step=1;drawWiz()">✎</button></div>
+      <label class="field"><span>${t('st_user')}</span><input id="wz-user" class="ltr" autocomplete="username" autocapitalize="off" value="${esc(wz.user)}" oninput="wz.user=this.value"></label>
+      <label class="field"><span>${t('st_pass')}</span><input id="wz-pass" class="ltr" type="password" autocomplete="current-password"></label>
+      ${wz.busy?`<div class="spin"></div><p class="lead" style="text-align:center">${w('w_checking')}</p>`:''}
+      ${wz.err?`<div class="err">${w('w_fail')}<div class="small" style="opacity:.75;margin-top:6px" dir="auto">${esc(wz.err)}</div></div>`:''}
+      <div class="grow"></div><div class="two" style="margin-top:18px"><button class="btn wide" onclick="wz.step=1;wz.err='';drawWiz()">${w('w_back')}</button>
+      <button class="btn go wide" ${wz.busy?'disabled':''} onclick="wizLogin()">${w('w_go')}</button></div>`;
+  else h=`${dots}${MARK()}<h2 style="text-align:center">${w('w_done')}</h2><p class="lead" style="text-align:center">${w('w_done_s')}</p>
+      ${wz.courses?`<p style="text-align:center;font-size:40px;font-weight:800;color:var(--teal);margin:0">${wz.courses}</p><p class="lead" style="text-align:center">${w('w_courses')}</p>`:''}
+      <div class="grow"></div><button class="btn go wide" style="padding:14px" onclick="wz=null;drawWiz();go('today')">${w('w_enter')}</button>`;
+  el.innerHTML=`<div class="card-w">${h}</div>`;
+}
+function uniRows(L){ return L.map(u=>`<div class="uni ${wz.site===u.vc?'on':''}" onclick="wz.site='${u.vc}';wizSite()"><div class="av">${esc(u.name.replace(/^دانشگاه\s*(صنعتی\s*)?/,'')[0]||'؟')}</div><div style="min-width:0"><b dir="auto">${esc(u.name)}</b><small>${esc(u.vc.replace(/^https?:\/\//,''))}</small></div></div>`).join('')||`<div class="empty">—</div>`; }
+function wizList(){ const q=wz.q.trim().toLowerCase(); $('#wz-list').innerHTML=uniRows((window.UNIS||[]).filter(u=>!q||u.name.includes(wz.q.trim())||u.vc.toLowerCase().includes(q)||u.domain.includes(q))); }
+async function wizLang(l){ await api().save_settings({lang:l}); await load(); drawWiz(); }
+function wizSite(){ let v=wz.site.trim(); if(!v) return; if(!/^https?:\/\//.test(v)) v='https://'+v; wz.site=v.replace(/\/+$/,''); wz.step=2; drawWiz(); }
+function wizLogin(){ const u=$('#wz-user').value.trim(), p=$('#wz-pass').value; if(!u||!p) return;
+  wz.user=u; wz.err=''; wz.busy=true; drawWiz();
+  wizRun(u,p); }
+async function wizRun(u,p){ await api().save_settings({site_url:wz.site,login:'auto'}); await api().set_login(u,p);
+  const r=await api().test_login(); wz.busy=false;
+  if(r.startsWith('ok:')){ wz.step=3; wz.courses=parseInt(r.slice(3))||0; await load(); syncNow(); } else wz.err=r; drawWiz(); }
+
+const EX_save=p=>api().save_settings(p), EX_open=c=>{ const it=S.items.find(i=>i.cmid===c); if(it) api().open_url(it.url); };
+/* ---- calendar: Google Calendar link for the desktop (secret iCal address to read, .ics file to send) */
+let gcMsg='', gcBusy=false;
+const GCT={fa:{h:'تقویم گوگل',read:'نمایش قرارهای تقویم گوگلت در اینجا',steps:['<a href="#" onclick="api().open_url(\'https://calendar.google.com/calendar/r/settings\');return false">تنظیمات تقویم گوگل</a> را باز کن.','از ستون کنار، تقویمت را انتخاب کن و برو پایین تا «ادغام تقویم».','«نشانی مخفی در قالب iCal» را کپی کن و اینجا بچسبان.'],
+  ph:'https://calendar.google.com/calendar/ical/…/basic.ics',link:'وصل کن',linked:'وصله',ev:'رویداد',upd:'آخرین دریافت',refresh:'به‌روزرسانی',unlink:'قطع',bad:'این نشانی iCal نیست. نشانی‌ای را بچسبان که با https شروع می‌شه و به .ics ختم می‌شه.',
+  send:'فرستادن مهلت‌ها و کلاس‌ها به تقویم گوگل',send_p:'یک فایل .ics در پوشه Downloads ساخته می‌شه و صفحه «وارد کردن» گوگل باز می‌شه. فایل Hamkelasi.ics را انتخاب کن و «Import» را بزن. هر بار دوباره بفرستی، رویدادها به‌روز می‌شن و تکراری نمی‌شن.',
+  send_b:'ساخت فایل و باز کردن گوگل',sent:'فایل ساخته شد:',phone:'روی گوشی، همگام‌سازی با تقویم گوگل خودکار و دوطرفه است.'},
+ en:{h:'Google Calendar',read:'Show your Google Calendar events here',steps:['Open <a href="#" onclick="api().open_url(\'https://calendar.google.com/calendar/r/settings\');return false">Google Calendar settings</a>.','Pick your calendar on the left and scroll to "Integrate calendar".','Copy the "Secret address in iCal format" and paste it here.'],
+  ph:'https://calendar.google.com/calendar/ical/…/basic.ics',link:'Link',linked:'Linked',ev:'events',upd:'Last fetched',refresh:'Refresh',unlink:'Unlink',bad:'That is not an iCal address. Paste the one that starts with https and ends in .ics.',
+  send:'Send deadlines and classes to Google Calendar',send_p:'An .ics file is saved in Downloads and Google\'s Import page opens. Choose Hamkelasi.ics and press Import. Sending again updates the same events instead of duplicating them.',
+  send_b:'Make the file and open Google',sent:'Saved:',phone:'On the phone, Google Calendar sync is automatic and two-way.'}};
+const gt=k=>(GCT[LANG]||GCT.en)[k];
+function CAL_open(url){ api().open_url(url); }
+function CAL_connect(){
+  const linked=!!S.config.gcal_ics;
+  return `<div class="cal-card gc"><h4>${gt('h')} ${linked?'<span class="gc-ok">✓</span>':''}</h4>
+    ${linked?`<p>${gt('linked')} · ${(S.gcal||[]).length} ${gt('ev')}${S.gcal_fetched?' · '+gt('upd')+' '+esc(S.gcal_fetched):''}</p>
+      <div class="gc-row"><button class="btn small" ${gcBusy?'disabled':''} onclick="gcLink(S.config.gcal_ics)">${gt('refresh')}</button><button class="btn small" onclick="gcLink('')">${gt('unlink')}</button></div>`
+    :`<p>${gt('read')}</p><ol>${gt('steps').map(x=>`<li>${x}</li>`).join('')}</ol>
+      <div class="gc-row" style="flex-wrap:nowrap"><input id="gc-url" dir="ltr" placeholder="${gt('ph')}" style="flex:1"><button class="btn primary" ${gcBusy?'disabled':''} onclick="gcLink($('#gc-url').value)">${gt('link')}</button></div>`}
+    ${gcMsg?`<p style="margin-top:10px">${gcMsg}</p>`:''}
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    <h4>${gt('send')}</h4><p>${gt('send_p')}</p><button class="btn" onclick="gcExport()">${gt('send_b')}</button>
+    <p class="sub" style="margin-top:12px">${gt('phone')}</p></div>`;
+}
+async function gcLink(url){ gcBusy=true; gcMsg='…'; render(); const r=await api().gcal_set(url); gcBusy=false;
+  gcMsg = r==='bad'?`<span class="bad">${gt('bad')}</span>`:r.startsWith('err:')?`<span class="bad">${esc(r.slice(4))}</span>`:r.startsWith('ok:')&&url?`<span class="gc-ok">✓ ${r.slice(3)} ${gt('ev')}</span>`:''; await load(); }
+async function gcExport(){ const r=await api().export_ics(); gcMsg=`${gt('sent')} <span dir="ltr">${esc(r)}</span>`; render(); }
+
+const VIEWS = {calendar:['cal_tab',vCalendar],exams:['exams_tab',()=>`<div style="max-width:820px">${vExams()}</div>`],today:['today',vToday], assign:['assignments',vAssign], classes:['classes',vClasses], groups:['groups',vGroups], news:['news',vNews], feedback:['feedback',vFeedback], settings:['settings',vSettings]};
 function render(){
   if(!S) return;
   const [tk, fn] = VIEWS[view];
@@ -525,9 +816,12 @@ function render(){
   $('#b-assign').hidden = !n; $('#b-assign').textContent = n;
   const u = S.messages.filter(m=>!m.read && m.important).length;
   $('#b-groups').hidden = !u; $('#b-groups').textContent = u;
-  $('#foot').textContent = S.last_sync ? t('synced')+' '+S.last_sync : t('not_synced');
+  $('#foot').innerHTML = (S.last_sync ? t('synced')+' '+esc(S.last_sync) : t('not_synced'))+`<br>v${esc(S.version)}<br><span class="ded">${t('ded')}</span>`; $('#appname').textContent=LANG==='fa'?'هم‌کلاسی':'Hamkelasi'; $('#appsub').textContent=LANG==='fa'?'Hamkelasi':'هم‌کلاسی';
 }
-async function load(){ S = await api().get_state(); LANG = S.config.lang||'fa'; applyLang(); render(); }
+const _mq=matchMedia('(prefers-color-scheme: light)');
+function applyTheme(){ let th=(S&&S.config&&S.config.theme)||'dark'; if(th==='system') th=_mq.matches?'light':'dark'; document.documentElement.dataset.theme=th; }
+_mq.addEventListener&&_mq.addEventListener('change',applyTheme);
+async function load(){ S = await api().get_state(); LANG = S.config.lang||'fa'; applyTheme(); applyLang(); render(); }
 async function syncNow(){ await api().sync_now('all'); S.syncing = true; render(); poll(); }
 async function poll(){ while(await api().is_syncing()) await new Promise(r=>setTimeout(r,2000)); load(); }
 async function setStatus(c,v){ await api().set_status(c,v); load(); }
@@ -548,11 +842,12 @@ async function go(v){
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on', x.dataset.view===v)); view=v;
   if(view==='classes'){ classDraft=null; autojoin = await api().get_autojoin(); }
   if(view==='groups' && chatSel){ api().mark_messages_read(chatSel); }
-  render();
+  render(); viewEnter($('#main'));
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.view));
 applyLang();
-window.addEventListener('pywebviewready', async ()=>{ await load(); if(S.setup_needed) go('settings'); setInterval(()=>{ if(!['settings','classes','feedback'].includes(view)) load(); }, 60000); });
+window.addEventListener('pywebviewready', async ()=>{ await load(); const _first=!S.config.intro_seen; introPlay(_first, LANG==='fa'?'هم‌کلاسی':'Hamkelasi', t('ded')); if(_first) api().save_settings({intro_seen:true});
+  if(S.setup_needed) wizard(); else setTimeout(themeAsk, _first?3100:1100); setInterval(()=>{ if(!wz && !['settings','classes','feedback','exams','calendar'].includes(view)) load(); }, 60000); });
 </script>
 </body>
 </html>

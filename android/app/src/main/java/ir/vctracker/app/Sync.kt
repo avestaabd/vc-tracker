@@ -58,17 +58,30 @@ object Sync {
             for (r in vc.rooms) {
                 val c = courses.firstOrNull { it.getInt("id") == r.getInt("course_id") }
                 r.put("course", if (c != null) courseName(cfg, c.getInt("id"), c.optString("fullname")) else "")
+                try {   // weekly time, worked out from the room's past sessions
+                    ScheduleGuess.guess(ScheduleGuess.sessions(vc.http.get("${vc.base}/mod/${r.optString("mod")}/view.php?id=${r.optInt("cmid")}").body))
+                        ?.let { r.put("guess", it) }
+                } catch (e: Exception) { }
                 rooms.put(r)
             }
+            val added = ScheduleGuess.fill(ctx, rooms)
+            if (added.isNotEmpty()) news.add((if (fa) "کلاس‌ها اضافه شد" else "Classes added") to added.joinToString("، ") +
+                (if (fa) " (از VC؛ ساعت‌ها را در «کلاس‌ها» چک کن)" else " (from VC; check times in Classes)"))
             val notifs = JSONArray()
             try {
                 for (n in vc.notifications()) notifs.put(JSONObject().put("subject", n.optString("subject"))
                     .put("ts", n.optLong("timecreated")).put("url", n.optString("contexturl")))
             } catch (e: Exception) { st.optJSONArray("notifs")?.let { for (i in 0 until it.length()) notifs.put(it.get(i)) } }
             st.put("notifs", notifs)
+            try {
+                val byId = HashMap<Int, String>(); for (i in 0 until names.length()) names.getJSONObject(i).let { byId[it.optInt("course_id")] = it.optString("course") }
+                val ev = vc.calendarEvents(); for (i in 0 until ev.length()) ev.getJSONObject(i).let { it.put("course", byId[it.optInt("course_id")] ?: "") }
+                st.put("vc_events", ev)
+            } catch (e: Exception) { }
             st.put("items", items).put("rooms", rooms).put("courses", names).put("synced_once", true)
                 .put("last_sync", now).put("error", "")
             Store.saveState(ctx, st)
+            try { GCal.push(ctx) } catch (e: Exception) { }
             return news
         } catch (e: Exception) {
             st.put("error", e.message ?: e.toString()); Store.saveState(ctx, st)

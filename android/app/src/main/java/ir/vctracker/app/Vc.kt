@@ -147,6 +147,43 @@ class Vc(base0: String) {
             .put("late_ok", lateOk && !submitted)
     }
 
+    /** Every VC calendar event from last month to a few months ahead. Moodle reads year/month in the
+     *  user's calendar type (Jalali on most Iranian sites), so Jalali is tried first. */
+    fun calendarEvents(back: Int = 1, ahead: Int = 3): JSONArray {
+        val now = System.currentTimeMillis() / 1000
+        val c = java.util.Calendar.getInstance()
+        val (jy, jm, _) = Jalali.fromGregorian(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
+        fun month(y: Int, m: Int): Pair<List<JSONObject>, List<JSONObject>> {
+            val r = ajax("core_calendar_get_calendar_monthly_view", JSONObject().put("year", y).put("month", m).put("courseid", 1)
+                .put("categoryid", 0).put("includenavigation", false).put("mini", true).put("day", 1)) as JSONObject
+            val days = ArrayList<JSONObject>(); val evs = ArrayList<JSONObject>()
+            val weeks = r.getJSONArray("weeks")
+            for (i in 0 until weeks.length()) { val ds = weeks.getJSONObject(i).getJSONArray("days")
+                for (j in 0 until ds.length()) { val d = ds.getJSONObject(j); days.add(d)
+                    d.optJSONArray("events")?.let { for (k in 0 until it.length()) evs.add(it.getJSONObject(k)) } } }
+            return days to evs
+        }
+        var start: Pair<Int, Int>? = null
+        for ((y, m) in listOf(jy to jm, c.get(java.util.Calendar.YEAR) to c.get(java.util.Calendar.MONTH) + 1)) {
+            val days = try { month(y, m).first } catch (e: Exception) { emptyList() }
+            if (days.isNotEmpty() && days.first().optLong("timestamp") - 40 * 86400 < now && now < days.last().optLong("timestamp") + 40 * 86400) { start = y to m; break }
+        }
+        val out = LinkedHashMap<Int, JSONObject>()
+        val s0 = start ?: return JSONArray()
+        for (k in -back..ahead) {
+            var y = s0.first; var m = s0.second + k
+            while (m < 1) { y--; m += 12 }; while (m > 12) { y++; m -= 12 }
+            val evs = try { month(y, m).second } catch (e: Exception) { continue }
+            for (e in evs) {
+                val cm = Regex("[?&]id=(\\d+)").find(e.optString("url"))?.groupValues?.get(1)?.toIntOrNull()
+                out[e.optInt("id")] = JSONObject().put("id", e.optInt("id")).put("name", e.optString("name")).put("type", e.optString("eventtype"))
+                    .put("mod", e.optString("modulename")).put("start", e.optLong("timestart")).put("dur", e.optLong("timeduration"))
+                    .put("course_id", e.optJSONObject("course")?.optInt("id") ?: 0).put("url", e.optString("url")).put("cmid", cm ?: 0)
+            }
+        }
+        return JSONArray(out.values.sortedBy { it.optLong("start") })
+    }
+
     fun dueTimes(since: Long): Map<Int, Long> {
         val ev = (ajax("core_calendar_get_action_events_by_timesort",
             JSONObject().put("timesortfrom", since).put("limitnum", 50)) as JSONObject).getJSONArray("events")
