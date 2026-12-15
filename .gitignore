@@ -1,0 +1,16 @@
+# private / per-user
+config.json
+groups.json
+schedule.json
+data/
+logs/
+assignments/
+dist/
+android/local.properties
+android/keystore.properties
+android/app/*.jks
+# build output
+__pycache__/
+android/.gradle/
+android/build/
+android/app/build/

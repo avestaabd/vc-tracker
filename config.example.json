@@ -1,0 +1,15 @@
+{
+  "lang": "fa",
+  "site_url": "",
+  "login": "auto",
+  "student": {
+    "name": "",
+    "id": ""
+  },
+  "course_names": {},
+  "join_early_min": 2,
+  "stay_after_min": 15,
+  "classes": {},
+  "summary_ai": "auto",
+  "local_model": "qwen3.5:9b"
+}

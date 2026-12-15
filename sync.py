@@ -1,0 +1,83 @@
+"""Background sync: VC + course groups -> data/tracker.db, with Windows notifications.
+
+Run by the 'VC Tracker - sync' scheduled task every 30 minutes, or from the app's Sync button.
+  python sync.py            # everything
+  python sync.py vc         # VC only
+  python sync.py msgs       # Telegram/Bale only
+"""
+import logging
+import sys
+import time
+
+from kntu.common import db, file_lock, meta_set, notify, fa_date
+
+log = logging.getLogger("sync")
+
+
+def deadline_reminders(con):
+    """Notify once when unsubmitted work is due within 24 h, and again within 3 h."""
+    now = int(time.time())
+    out = []
+    for r in con.execute("SELECT * FROM items WHERE mod='assign' AND submitted=0 AND due>? AND due<?", (now, now + 86400)):
+        level = "3h" if r["due"] - now < 3 * 3600 else "24h"
+        key = f"remind:{r['cmid']}:{level}"
+        if not con.execute("SELECT 1 FROM meta WHERE key=?", (key,)).fetchone():
+            meta_set(con, key, now)
+            out.append((f"Due {'in under 3 hours' if level == '3h' else 'within 24 hours'}: {r['course']}",
+                        f"{r['name']} ({fa_date(r['due'])})", r["url"]))
+    con.commit()
+    return out
+
+
+def main(what="all"):
+    with file_lock("sync", wait=0) as ok:
+        if not ok:
+            log.info("another sync is running")
+            return 0
+        con = db()
+        news, errors = [], []
+        if what in ("all", "vc"):
+            try:
+                from kntu import vc
+                news += vc.sync(con)
+            except Exception as e:
+                log.exception("VC sync failed")
+                errors.append(f"VC: {e}")
+        if what in ("all", "msgs"):
+            try:
+                from kntu import msgs
+                news += msgs.sync(con)
+            except Exception as e:
+                log.exception("messages sync failed")
+                errors.append(f"Groups: {e}")
+        news += deadline_reminders(con)
+        if what in ("all", "msgs"):
+            try:
+                from kntu import summary
+                s = summary.build()  # only re-runs when new messages arrived and 2 h have passed
+                urgent = s.get("digest", {}).get("urgent", []) if s else []
+                if s and s.get("at", 0) > time.time() - 60 and urgent:
+                    news.insert(0, ("Needs attention", " • ".join(f"{u['course']}: {u['text']}" for u in urgent[:3]), None))
+            except Exception as e:
+                log.warning("summary failed: %s", e)
+                errors.append(f"Summary: {e}")
+        try:
+            from kntu import update, common
+            u = update.ping(con, common.CONFIG.get("lang", "fa"))
+            if u:
+                news.insert(0, u)
+        except Exception as e:
+            log.warning("update check failed: %s", e)
+        meta_set(con, "last_sync", int(time.time()))
+        meta_set(con, "last_errors", errors)
+        con.commit()
+        for title, body, url in news[:8]:
+            notify(title, body, url)
+        if len(news) > 8:
+            notify("VC Tracker", f"{len(news) - 8} more updates; open the app")
+        log.info("sync finished: %d updates, errors=%s", len(news), errors)
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "all"))

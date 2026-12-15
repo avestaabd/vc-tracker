@@ -1,0 +1,104 @@
+package ir.vctracker.app
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+object Sync {
+    @Volatile var running = false
+
+    /** Clean up a VC course name: drop "[4051-12-…]" codes and use Persian ی/ک. */
+    fun tidy(s: String) = s.replace(Regex("\\s*\\[[^\\]]*]"), "").replace('ي', 'ی').replace('ك', 'ک').trim()
+
+    fun courseName(cfg: JSONObject, id: Int, full: String) =
+        cfg.optJSONObject("course_names")?.optString(id.toString())?.takeIf { it.isNotBlank() } ?: tidy(full)
+
+    /** Pull everything from VC. Returns (title, body) pairs worth a notification. */
+    @Synchronized fun run(ctx: Context): List<Pair<String, String>> {
+        running = true
+        val st = Store.state(ctx)
+        val cfg = Store.config(ctx)
+        val fa = cfg.optString("lang") == "fa"
+        try {
+            val vc = Session.get(ctx, fresh = true)
+            val now = System.currentTimeMillis() / 1000
+            val news = mutableListOf<Pair<String, String>>()
+            val old = st.optJSONObject("items") ?: JSONObject()
+            val firstRun = !st.optBoolean("synced_once")
+            val courses = vc.courses()
+            val dues = vc.dueTimes(courses.minOfOrNull { it.optLong("startdate") } ?: (now - 200 * 86400))
+            val items = JSONObject()
+            val names = JSONArray()
+            for (c in courses) {
+                val cid = c.getInt("id")
+                val cname = courseName(cfg, cid, c.optString("fullname"))
+                names.put(JSONObject().put("course_id", cid).put("course", cname).put("full", tidy(c.optString("fullname"))))
+                for (act in vc.activities(cid)) {
+                    val cmid = act.getInt("cmid")
+                    val prev = old.optJSONObject(cmid.toString())
+                    act.put("course_id", cid).put("course", cname)
+                    dues[cmid]?.let { act.put("due", it) }
+                    if (act.optString("mod") == "assign") {
+                        val d = vc.assignDetail(cmid)
+                        for (k in d.keys()) act.put(k, d.get(k))
+                        if (prev != null && d.optString("grade").isNotEmpty() && d.optString("grade") != prev.optString("grade"))
+                            news.add((if (fa) "نمره آمد: $cname" else "Grade posted: $cname") to "${act.optString("name")}: ${d.optString("grade")}")
+                        if (prev != null && prev.optLong("due") > 0 && act.optLong("due") > 0 && prev.optLong("due") != act.optLong("due"))
+                            news.add((if (fa) "مهلت تغییر کرد: $cname" else "Deadline changed: $cname") to act.optString("name") + " → " + Jalali.format(act.optLong("due"), cfg.optString("lang")))
+                    }
+                    act.put("first_seen", prev?.optLong("first_seen") ?: now)
+                    act.put("my_status", prev?.optString("my_status") ?: "")
+                    act.put("note", prev?.optString("note") ?: "")
+                    if (act.optBoolean("submitted") && act.optString("my_status") == "doing") act.put("my_status", "done")
+                    if (prev == null && !firstRun) news.add((if (fa) "جدید در VC: $cname" else "New on VC: $cname") to act.optString("name"))
+                    items.put(cmid.toString(), act)
+                }
+            }
+            val rooms = JSONArray()
+            for (r in vc.rooms) {
+                val c = courses.firstOrNull { it.getInt("id") == r.getInt("course_id") }
+                r.put("course", if (c != null) courseName(cfg, c.getInt("id"), c.optString("fullname")) else "")
+                rooms.put(r)
+            }
+            st.put("items", items).put("rooms", rooms).put("courses", names).put("synced_once", true)
+                .put("last_sync", now).put("error", "")
+            Store.saveState(ctx, st)
+            return news
+        } catch (e: Exception) {
+            st.put("error", e.message ?: e.toString()); Store.saveState(ctx, st)
+            throw e
+        } finally {
+            running = false
+        }
+    }
+
+    /** Deadline reminders: once at <= remind_hours and once at <= 3 h, for unsubmitted work. */
+    fun reminders(ctx: Context): List<Pair<String, String>> {
+        val st = Store.state(ctx); val cfg = Store.config(ctx)
+        val lang = cfg.optString("lang"); val fa = lang == "fa"
+        val hours = cfg.optInt("remind_hours", 24)
+        if (hours <= 0) return emptyList()
+        val warned = st.optJSONObject("warned") ?: JSONObject()
+        val items = st.optJSONObject("items") ?: return emptyList()
+        val now = System.currentTimeMillis() / 1000
+        val out = mutableListOf<Pair<String, String>>()
+        for (k in items.keys()) {
+            val it = items.getJSONObject(k)
+            if (it.optString("mod") != "assign" || it.optBoolean("submitted") || it.optString("my_status") in listOf("done", "ignore")) continue
+            val left = it.optLong("due") - now
+            if (left <= 0) continue
+            for ((tag, limit) in listOf("a" to hours * 3600L, "b" to 3 * 3600L)) {
+                val key = "$tag:$k:${it.optLong("due")}"
+                if (left <= limit && !warned.has(key)) {
+                    warned.put(key, now)
+                    val h = (left + 1800) / 3600
+                    out.add((if (fa) "مهلت ${it.optString("course")}: $h ساعت مانده" else "${it.optString("course")} due in ${h}h") to
+                        it.optString("name") + " · " + Jalali.format(it.optLong("due"), lang))
+                    break
+                }
+            }
+        }
+        st.put("warned", warned); Store.saveState(ctx, st)
+        return out
+    }
+}

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VC Tracker</title>
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f23;--muted:#6b6f76;--line:#e6e3dd;--accent:#2f5d8a;--accent-ink:#fff;
+  --red:#b4402f;--red-bg:#fbeae6;--amber:#9a6500;--amber-bg:#fdf3dc;--green:#2f7a4a;--green-bg:#e5f3ea;--chip:#efece6}
+@media (prefers-color-scheme: dark){:root{--bg:#17181b;--panel:#1f2125;--ink:#e7e7e4;--muted:#9a9ea6;--line:#2e3036;
+  --accent:#7aa7d6;--accent-ink:#0f1216;--red:#ef8b78;--red-bg:#3a221e;--amber:#e8b45a;--amber-bg:#352a17;--green:#7cc79a;--green-bg:#1c3226;--chip:#2a2c31}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Vazirmatn","Noto Sans Arabic",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--accent);color:var(--accent-ink);padding:12px 16px 10px;display:flex;align-items:center;gap:10px}
+header h1{margin:0;font-size:18px;flex:1}
+header .sub{font-size:11.5px;opacity:.85}
+header button{all:unset;background:rgba(255,255,255,.18);padding:7px 12px;border-radius:9px;font-size:13.5px;font-weight:600}
+main{padding:12px 12px 90px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{all:unset;flex:1;text-align:center;padding:9px 0 10px;font-size:12.5px;color:var(--muted);position:relative}
+nav button .ic{display:block;font-size:19px;line-height:1.2}
+nav button.on{color:var(--accent);font-weight:700}
+nav .badge{position:absolute;top:4px;margin-inline-start:4px;background:var(--red);color:#fff;border-radius:9px;font-size:10.5px;padding:0 5px;font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.item{padding:10px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.item .t{font-weight:600;font-size:14.5px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px}
+.chip{background:var(--chip);border-radius:6px;padding:1px 8px;font-size:12px;color:var(--muted)}
+.pill{font-size:12px;border-radius:6px;padding:2px 8px;font-weight:600;white-space:nowrap}
+.red{background:var(--red-bg);color:var(--red)} .amber{background:var(--amber-bg);color:var(--amber)}
+.green{background:var(--green-bg);color:var(--green)} .grey{background:var(--chip);color:var(--muted)}
+.btn{all:unset;padding:6px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-size:13px;text-align:center}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn.block{display:block;padding:10px}
+.spacer{flex:1}
+.empty{color:var(--muted);font-size:13.5px;padding:4px 0}
+.banner{border-radius:12px;padding:10px 12px;margin-bottom:12px;background:var(--amber-bg);color:var(--amber);font-size:13.5px}
+.banner.err{background:var(--red-bg);color:var(--red)}
+.gt{margin:16px 4px 8px;font-weight:700;display:flex;gap:6px;align-items:center}
+.gt .n{color:var(--muted);font-weight:400}
+select,input{font:inherit;font-size:15px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%}
+input[type=checkbox]{width:auto}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 4px}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.days{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.days label{display:flex;align-items:center;gap:4px;background:var(--chip);border-radius:8px;padding:4px 8px;font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ok{color:var(--green)} .bad{color:var(--red)}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:20px;font-size:13.5px;z-index:9;max-width:90%;text-align:center}
+[dir=auto]{unicode-bidi:plaintext}
+.ltr{direction:ltr;text-align:left}
+details summary{cursor:pointer;color:var(--muted);font-size:13.5px;margin:12px 4px}
+</style>
+</head>
+<body>
+<header><div style="flex:1"><h1>VC Tracker</h1><div class="sub" id="last"></div></div><button id="syncbtn" onclick="syncNow()"></button></header>
+<main id="main"></main>
+<nav>
+  <button data-v="today" class="on"><span class="ic">◉</span><span data-t="today"></span></button>
+  <button data-v="assign"><span class="ic">✎</span><span data-t="assignments"></span><span class="badge" id="b-assign" hidden></span></button>
+  <button data-v="classes"><span class="ic">▦</span><span data-t="classes"></span></button>
+  <button data-v="settings"><span class="ic">⚙</span><span data-t="settings"></span></button>
+</nav>
+<script>
+const T={
+ en:{today:'Today',assignments:'Assignments',classes:'Classes',settings:'Settings',sync:'Sync',syncing:'Syncing…',last_sync:'Last sync',never:'never',
+  due_week:'Due in the next 7 days',nothing_week:'Nothing due this week.',later:'more later',overdue_open:'Overdue but still open',none_nice:'None. Nice.',
+  classes_today:'Classes today',no_classes:'No classes today.',join:'Join',new_vc:'New on VC (3 days)',nothing_new:'Nothing new.',open:'Open',vc:'VC',due:'Due',
+  b_late:'Overdue, still accepting',b_todo:'To do',b_missed:'Missed (closed)',b_done:'Submitted',b_ignored:'Ignored',other:'Files, quizzes & other',
+  all_courses:'All courses',st_doing:'In progress',st_done:'Done',st_ignore:'Ignore',my_status:'My status',no_assign:'No assignments yet. Press Sync.',
+  in:'in',ago:'ago',late:'late · open',missed:'missed',submitted:'submitted',in_progress:'in progress',note:'Note',
+  setup:'Set up your VC address and login first.',go_settings:'Open Settings',problem:'Sync problem',
+  st_lang:'Language',st_site:'VC site address',site_hint:'Your university Moodle address, e.g. vc.kntu.ac.ir',st_mode:'Login method',
+  lm_auto:'Automatic',lm_sso:'University account page (SSO)',lm_moodle:'Normal Moodle form',st_user:'Username',st_pass:'Password',
+  pass_hint:'Stored encrypted on this phone only.',save:'Save',test:'Test login',testing:'Testing…',login_ok:'Login works. Courses',saved:'Saved',
+  sec_site:'VC site & login',sec_courses:'Course names',courses_hint:'Short names shown in the app (empty = VC name).',sec_notif:'Notifications',
+  remind:'Deadline reminder',off:'Off',h_before:'hours before',early:'Class reminder',min_before:'minutes before',logged_as:'Saved login',
+  add_class:'+ Add class',save_classes:'Save schedule',remove:'Remove',class_name:'Name',room:'Online room',pick_room:'Pick a detected room',
+  days:'Days',start:'Start',length:'Minutes',remind_on:'Remind me',classes_hint:'Rooms are detected after the first sync. You get a notification at class time; tap it to join.',
+  week:'This week',upd:'New version available',upd_btn:'Download'},
+ fa:{today:'امروز',assignments:'تکالیف',classes:'کلاس‌ها',settings:'تنظیمات',sync:'همگام‌سازی',syncing:'در حال همگام‌سازی…',last_sync:'آخرین همگام‌سازی',never:'هنوز نه',
+  due_week:'مهلت در ۷ روز آینده',nothing_week:'این هفته چیزی مهلت ندارد.',later:'مورد دیگر بعداً',overdue_open:'گذشته ولی هنوز باز',none_nice:'هیچ. عالی.',
+  classes_today:'کلاس‌های امروز',no_classes:'امروز کلاسی نیست.',join:'ورود',new_vc:'جدید در VC (۳ روز)',nothing_new:'چیز جدیدی نیست.',open:'باز کن',vc:'VC',due:'مهلت',
+  b_late:'گذشته، هنوز تحویل می‌گیرد',b_todo:'برای انجام',b_missed:'از دست رفته (بسته)',b_done:'تحویل داده شده',b_ignored:'نادیده',other:'فایل‌ها، آزمون‌ها و سایر',
+  all_courses:'همه درس‌ها',st_doing:'در حال انجام',st_done:'انجام شده',st_ignore:'نادیده',my_status:'وضعیت من',no_assign:'هنوز تکلیفی نیست. همگام‌سازی کن.',
+  in:'',ago:'پیش',late:'تأخیر · باز',missed:'از دست رفته',submitted:'تحویل شده',in_progress:'در حال انجام',note:'یادداشت',
+  setup:'اول آدرس VC و نام کاربری خود را تنظیم کن.',go_settings:'رفتن به تنظیمات',problem:'مشکل همگام‌سازی',
+  st_lang:'زبان',st_site:'آدرس سامانه VC',site_hint:'آدرس Moodle دانشگاه، مثلاً vc.kntu.ac.ir',st_mode:'روش ورود',
+  lm_auto:'خودکار',lm_sso:'صفحه حساب دانشگاهی (SSO)',lm_moodle:'فرم معمولی Moodle',st_user:'نام کاربری',st_pass:'رمز عبور',
+  pass_hint:'فقط روی همین گوشی و به‌صورت رمزشده ذخیره می‌شود.',save:'ذخیره',test:'آزمایش ورود',testing:'در حال آزمایش…',login_ok:'ورود موفق بود. تعداد درس‌ها',saved:'ذخیره شد',
+  sec_site:'سامانه VC و ورود',sec_courses:'نام درس‌ها',courses_hint:'نام کوتاهی که در برنامه نمایش داده شود (خالی = نام VC).',sec_notif:'اعلان‌ها',
+  remind:'یادآوری مهلت',off:'خاموش',h_before:'ساعت قبل',early:'یادآوری کلاس',min_before:'دقیقه قبل',logged_as:'ورود ذخیره‌شده',
+  add_class:'+ افزودن کلاس',save_classes:'ذخیره برنامه',remove:'حذف',class_name:'نام',room:'کلاس آنلاین',pick_room:'یک کلاس پیدا‌شده انتخاب کن',
+  days:'روزها',start:'شروع',length:'دقیقه',remind_on:'یادآوری کن',classes_hint:'کلاس‌های آنلاین بعد از اولین همگام‌سازی پیدا می‌شوند. سر ساعت کلاس اعلان می‌آید؛ رویش بزن تا وارد شوی.',
+  week:'این هفته',upd:'نسخه جدید آماده است',upd_btn:'دانلود'}};
+const DAYS=['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
+const DAY_FA={Saturday:'شنبه',Sunday:'یکشنبه',Monday:'دوشنبه',Tuesday:'سه‌شنبه',Wednesday:'چهارشنبه',Thursday:'پنجشنبه',Friday:'جمعه'};
+const DAY_EN={Saturday:'Sat',Sunday:'Sun',Monday:'Mon',Tuesday:'Tue',Wednesday:'Wed',Thursday:'Thu',Friday:'Fri'};
+let LANG='fa',S=null,view='today',filt='',draft=null,loginMsg='',showOther=false;
+const t=k=>(T[LANG]||T.en)[k]??T.en[k]??k;
+const dn=d=>LANG==='fa'?DAY_FA[d]:DAY_EN[d];
+const $=s=>document.querySelector(s);
+const esc=s=>(s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fd=s=>LANG==='fa'?String(s).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]):String(s);
+const A=window.Android;
+
+function load(){ S=JSON.parse(A.state()); LANG=S.config.lang||'fa';
+  document.documentElement.lang=LANG; document.documentElement.dir=LANG==='fa'?'rtl':'ltr';
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t)); render(); }
+function rel(ts){ let d=ts-S.now,a=Math.abs(d),s;
+  const m=LANG==='fa'?' دقیقه':'m',h=LANG==='fa'?' ساعت':'h',dd=LANG==='fa'?' روز':'d';
+  if(a<3600)s=Math.round(a/60)+m; else if(a<86400)s=Math.round(a/3600)+h; else s=Math.floor(a/86400)+dd+(LANG==='fa'?' و ':' ')+Math.round((a%86400)/3600)+h;
+  s=fd(s); return d>=0?(t('in')?t('in')+' ':'')+s:s+' '+t('ago'); }
+function bucket(it){
+  if(it.mod!=='assign')return 'other';
+  if(it.my_status==='ignore')return 'ignored';
+  if(it.submitted||it.my_status==='done')return 'done';
+  if(!it.due)return it.late_ok?'todo':'other';
+  if(it.due>=S.now)return 'todo';
+  return it.late_ok?'late':'missed'; }
+function pill(it){ const b=bucket(it);
+  if(b==='todo')return it.due?`<span class="pill ${it.due-S.now<86400?'red':'amber'}">${rel(it.due)}</span>`:'';
+  if(b==='late')return `<span class="pill red">${t('late')}</span>`;
+  if(b==='missed')return `<span class="pill grey">${t('missed')}</span>`;
+  if(b==='done')return `<span class="pill green">${it.grade?esc(it.grade):t('submitted')}</span>`;
+  return it.grade?`<span class="pill green">${esc(it.grade)}</span>`:''; }
+function itemHtml(it,full){
+  return `<div class="item"><div class="t" dir="auto">${esc(it.name)}${it.my_status==='doing'&&!it.submitted?` <span class="chip">${t('in_progress')}</span>`:''}</div>
+  <div class="row"><span class="chip">${esc(it.course)}</span>${it.due_fa?`<span style="font-size:12.5px;color:var(--muted)">${t('due')} ${esc(it.due_fa)}</span>`:''}<span class="spacer"></span>${pill(it)}</div>
+  ${it.note?`<div class="hint" dir="auto">📝 ${esc(it.note)}</div>`:''}
+  ${full&&it.mod==='assign'?`<div class="row"><select style="width:auto;flex:1;padding:5px 8px;font-size:13px" onchange="setItem(${it.cmid},'my_status',this.value)">
+     ${[['',t('my_status')+': —'],['doing',t('st_doing')],['done',t('st_done')],['ignore',t('st_ignore')]].map(([v,l])=>`<option value="${v}" ${it.my_status===v?'selected':''}>${l}</option>`).join('')}</select>
+     <button class="btn" onclick="note(${it.cmid})">${t('note')}</button><button class="btn primary" onclick="openUrl(${it.cmid})">${t('vc')}</button></div>`
+   :`<div class="row"><span class="spacer"></span><button class="btn" onclick="openUrl(${it.cmid})">${t('vc')}</button></div>`}
+  </div>`; }
+const todayKey=()=>DAYS[(new Date().getDay()+1)%7];
+function classesOn(d){ return Object.entries(S.config.classes||{}).filter(([k,c])=>(c.days||[]).includes(d)).sort((a,b)=>(a[1].start||'').localeCompare(b[1].start||'')); }
+
+function vToday(){
+  const As=S.items.filter(i=>i.mod==='assign');
+  const week=As.filter(i=>bucket(i)==='todo'&&i.due&&i.due-S.now<7*86400).sort((a,b)=>a.due-b.due);
+  const later=As.filter(i=>bucket(i)==='todo'&&(!i.due||i.due-S.now>=7*86400));
+  const late=As.filter(i=>bucket(i)==='late');
+  const fresh=S.items.filter(i=>S.now-i.first_seen<3*86400&&S.last_sync&&i.first_seen>S.items.reduce((m,x)=>Math.min(m,x.first_seen),9e12)).slice(0,8);
+  const cls=classesOn(todayKey());
+  return `${banners()}
+  <div class="card"><h3>${t('classes_today')} · ${dn(todayKey())}</h3>${cls.map(([k,c])=>`<div class="item"><div class="row" style="margin:0"><div style="flex:1"><div class="t" dir="auto">${esc(c.name)}</div><div class="hint">${fd(c.start)} · ${fd(c.minutes||90)} ${t('length')}</div></div><button class="btn primary" onclick="A.joinClass('${k}')">${t('join')}</button></div></div>`).join('')||`<div class="empty">${t('no_classes')}</div>`}</div>
+  <div class="card"><h3>${t('due_week')} <span>${fd(week.length)}</span></h3>${week.map(i=>itemHtml(i)).join('')||`<div class="empty">${t('nothing_week')}</div>`}
+    ${later.length?`<div class="hint">+ ${fd(later.length)} ${t('later')}</div>`:''}</div>
+  ${late.length?`<div class="card"><h3>${t('overdue_open')} <span>${fd(late.length)}</span></h3>${late.map(i=>itemHtml(i)).join('')}</div>`:''}
+  <div class="card"><h3>${t('new_vc')}</h3>${fresh.map(i=>itemHtml(i)).join('')||`<div class="empty">${t('nothing_new')}</div>`}</div>`;
+}
+function vAssign(){
+  const courses=[...new Set(S.items.map(i=>i.course))].sort();
+  const L=S.items.filter(i=>!filt||i.course===filt);
+  let h=`<select onchange="filt=this.value;render()"><option value="">${t('all_courses')}</option>${courses.map(c=>`<option ${c===filt?'selected':''}>${esc(c)}</option>`).join('')}</select>`;
+  let any=false;
+  for(const b of ['late','todo','missed','done','ignored']){
+    const rows=L.filter(i=>bucket(i)===b); if(!rows.length)continue; any=true;
+    rows.sort((x,y)=>b==='todo'?(x.due||9e12)-(y.due||9e12):(y.due||0)-(x.due||0));
+    h+=`<div class="gt">${t('b_'+b)}<span class="n">${fd(rows.length)}</span></div><div class="card">${rows.map(i=>itemHtml(i,true)).join('')}</div>`;
+  }
+  const other=L.filter(i=>bucket(i)==='other');
+  if(other.length) h+=`<details ${showOther?'open':''} ontoggle="showOther=this.open"><summary>${t('other')} (${fd(other.length)})</summary><div class="card">${other.map(i=>itemHtml(i)).join('')}</div></details>`;
+  return any||other.length?h:h+`<div class="empty" style="margin-top:12px">${t('no_assign')}</div>`;
+}
+function vClasses(){
+  if(!draft) draft=JSON.parse(JSON.stringify(S.config.classes||{}));
+  const rooms=S.rooms||[];
+  let h=`<div class="card"><h3>${t('week')}</h3>${DAYS.map(d=>{const c=Object.entries(draft).filter(([k,c])=>(c.days||[]).includes(d)).sort((a,b)=>(a[1].start||'').localeCompare(b[1].start||''));
+     return c.length?`<div class="item"><b style="${d===todayKey()?'color:var(--accent)':''}">${dn(d)}</b> <span class="hint">${c.map(([k,x])=>fd(x.start)+' '+esc(x.name)).join(' · ')}</span></div>`:''}).join('')||`<div class="empty">—</div>`}</div>
+  <div class="hint" style="margin:0 4px 10px">${t('classes_hint')}</div>`;
+  for(const [k,c] of Object.entries(draft)){
+    h+=`<div class="card">
+      <label class="f">${t('class_name')}</label><input value="${esc(c.name)}" dir="auto" onchange="draft['${k}'].name=this.value">
+      <label class="f">${t('room')}</label><select onchange="pickRoom('${k}',this.value)"><option value="">${t('pick_room')}</option>
+        ${rooms.map(r=>`<option value="${r.cmid}|${r.mod}" ${String(r.cmid)===String(c.cmid)?'selected':''}>${esc(r.course)} · ${esc(r.name)}</option>`).join('')}</select>
+      <label class="f">${t('days')}</label><div class="days">${DAYS.map(d=>`<label><input type="checkbox" ${(c.days||[]).includes(d)?'checked':''} onchange="toggleDay('${k}','${d}',this.checked)">${dn(d)}</label>`).join('')}</div>
+      <div class="grid2"><div><label class="f">${t('start')}</label><input type="time" value="${c.start||'08:00'}" onchange="draft['${k}'].start=this.value"></div>
+        <div><label class="f">${t('length')}</label><input type="number" value="${c.minutes||90}" onchange="draft['${k}'].minutes=+this.value"></div></div>
+      <div class="row" style="margin-top:10px"><label style="display:flex;gap:6px;align-items:center;font-size:13.5px"><input type="checkbox" ${c.remind!==false?'checked':''} onchange="draft['${k}'].remind=this.checked">${t('remind_on')}</label>
+        <span class="spacer"></span><button class="btn" onclick="delete draft['${k}'];render()">${t('remove')}</button>
+        ${c.cmid?`<button class="btn primary" onclick="A.joinClass('${k}')">${t('join')}</button>`:''}</div></div>`;
+  }
+  return h+`<div class="grid2"><button class="btn block" onclick="addClass()">${t('add_class')}</button><button class="btn primary block" onclick="saveClasses()">${t('save_classes')}</button></div>`;
+}
+function pickRoom(k,v){ if(!v)return; const [cmid,mod]=v.split('|'); draft[k].cmid=+cmid; draft[k].mod=mod;
+  const r=(S.rooms||[]).find(x=>String(x.cmid)===cmid); if(r&&!draft[k].name) draft[k].name=r.course; render(); }
+function toggleDay(k,d,on){ const s=new Set(draft[k].days||[]); on?s.add(d):s.delete(d); draft[k].days=DAYS.filter(x=>s.has(x)); render(); }
+function addClass(){ draft['c'+Date.now().toString(36)]={name:'',cmid:0,mod:'adobeconnect',days:[],start:'08:00',minutes:90,remind:true}; render(); window.scrollTo(0,1e6); }
+function saveClasses(){ A.saveSettings(JSON.stringify({classes:draft})); draft=null; toast(t('saved')); load(); }
+
+function vSettings(){
+  const c=S.config,n=c.course_names||{};
+  return `<div class="card"><h3>${t('sec_site')}</h3>
+    <label class="f">${t('st_lang')}</label><select id="f-lang" onchange="A.saveSettings(JSON.stringify({lang:this.value}));load()"><option value="fa" ${LANG==='fa'?'selected':''}>فارسی</option><option value="en" ${LANG==='en'?'selected':''}>English</option></select>
+    <label class="f">${t('st_site')}</label><input id="f-site" type="url" class="ltr" value="${esc(c.site_url)}" placeholder="https://vc.example.ac.ir"><div class="hint">${t('site_hint')}</div>
+    <label class="f">${t('st_mode')}</label><select id="f-mode">${[['auto','lm_auto'],['sso','lm_sso'],['moodle','lm_moodle']].map(([v,k])=>`<option value="${v}" ${c.login===v?'selected':''}>${t(k)}</option>`).join('')}</select>
+    <label class="f">${t('st_user')}</label><input id="f-user" class="ltr" autocomplete="off" placeholder="${esc(S.user)}">
+    <label class="f">${t('st_pass')}</label><input id="f-pass" type="password" class="ltr" autocomplete="off" placeholder="${S.user?'••••••':''}"><div class="hint">${t('pass_hint')}${S.user?' · '+t('logged_as')+': '+esc(S.user):''}</div>
+    <div class="grid2" style="margin-top:12px"><button class="btn primary block" onclick="saveSite()">${t('save')}</button><button class="btn block" onclick="testLogin()">${t('test')}</button></div>
+    <div class="hint" id="login-msg" style="margin-top:8px">${loginMsg}</div></div>
+  <div class="card"><h3>${t('sec_notif')}</h3>
+    <label class="f">${t('remind')}</label><select onchange="A.saveSettings(JSON.stringify({remind_hours:+this.value}))">${[0,6,12,24,48].map(v=>`<option value="${v}" ${c.remind_hours==v?'selected':''}>${v?fd(v)+' '+t('h_before'):t('off')}</option>`).join('')}</select>
+    <label class="f">${t('early')}</label><select onchange="A.saveSettings(JSON.stringify({class_early_min:+this.value}))">${[0,2,5,10,15].map(v=>`<option value="${v}" ${c.class_early_min==v?'selected':''}>${fd(v)} ${t('min_before')}</option>`).join('')}</select></div>
+  ${(S.courses||[]).length?`<div class="card"><h3>${t('sec_courses')}</h3><div class="hint">${t('courses_hint')}</div>
+    ${S.courses.map(x=>`<label class="f" dir="auto">${esc(x.full)}</label><input data-cid="${x.course_id}" value="${esc(n[x.course_id]||'')}" dir="auto" placeholder="${esc(x.full)}">`).join('')}
+    <button class="btn primary block" style="margin-top:12px" onclick="saveCourses()">${t('save')}</button></div>`:''}
+  <div class="hint" style="text-align:center;margin:16px">VC Tracker ${esc(S.version)}</div>`;
+}
+function saveSite(){ const u=$('#f-user').value.trim(),p=$('#f-pass').value;
+  A.saveSettings(JSON.stringify({site_url:$('#f-site').value.trim(),login:$('#f-mode').value}));
+  if(u&&p) A.setLogin(u,p);
+  loginMsg=t('saved'); load(); if(u&&p) testLogin(); }
+function testLogin(){ loginMsg=t('testing'); render(); A.testLogin(); }
+function saveCourses(){ const n={}; document.querySelectorAll('[data-cid]').forEach(i=>{if(i.value.trim())n[i.dataset.cid]=i.value.trim()});
+  A.saveSettings(JSON.stringify({course_names:n})); toast(t('saved')); load(); }
+
+function banners(){ let h='';
+  if(S.update) h+=`<div class="banner" style="background:var(--green-bg);color:var(--green)"><b>${t('upd')}: ${esc(S.update.version)}</b>
+    ${S.update[LANG==='fa'?'notes_fa':'notes_en']?`<div dir="auto" style="margin-top:4px;white-space:pre-wrap">${esc(S.update[LANG==='fa'?'notes_fa':'notes_en'])}</div>`:''}
+    <div style="margin-top:8px"><button class="btn primary" onclick="A.open(S.update.apk)">${t('upd_btn')}</button></div></div>`;
+  if(S.setup_needed) h+=`<div class="banner">${t('setup')}<div style="margin-top:8px"><button class="btn primary" onclick="go('settings')">${t('go_settings')}</button></div></div>`;
+  else if(S.error) h+=`<div class="banner err">${t('problem')}: ${esc(S.error)}</div>`;
+  return h; }
+function setItem(c,f,v){ A.setItem(c,f,v); load(); }
+function note(c){ const it=S.items.find(i=>i.cmid===c); const v=prompt(t('note'),it.note||''); if(v!==null){A.setItem(c,'note',v); load();} }
+function openUrl(c){ const it=S.items.find(i=>i.cmid===c); toast('…'); A.open(it.url); }
+function toast(m){ const d=document.createElement('div'); d.className='toast'; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
+function syncNow(){ if(S.syncing)return; S.syncing=true; render(); A.sync(); }
+
+window.onNative=(ev,data)=>{
+  if(ev==='synced'){ load(); toast(data==='ok'?'✓':data); }
+  else if(ev==='login'){ loginMsg=data.startsWith('ok:')?`<span class="ok">${t('login_ok')}: ${fd(data.slice(3))}</span>`:`<span class="bad">${esc(data)}</span>`;
+    load(); if(data.startsWith('ok:')&&!S.last_sync) syncNow(); }
+  else if(ev==='update') load();
+  else if(ev==='error') toast(data);
+  else if(ev==='toast') toast('… '+data);
+};
+const VIEWS={today:vToday,assign:vAssign,classes:vClasses,settings:vSettings};
+function render(){ if(!S)return;
+  $('#main').innerHTML=VIEWS[view]();
+  $('#syncbtn').textContent=S.syncing?t('syncing'):t('sync');
+  $('#last').textContent=t('last_sync')+': '+(S.last_sync_fa||t('never'));
+  const n=S.items.filter(i=>bucket(i)==='late'||(bucket(i)==='todo'&&i.due&&i.due-S.now<2*86400)).length;
+  $('#b-assign').hidden=!n; $('#b-assign').textContent=fd(n); }
+function go(v){ if(v!=='classes') draft=null; view=v; document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); render(); window.scrollTo(0,0); }
+window.goBack=()=>{ if(view!=='today'){ go('today'); return true; } return false; };
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+load(); if(S.setup_needed) go('settings'); A.ready();
+setInterval(()=>{ if(view==='today'||view==='assign') load(); else if(S.syncing){ const s=JSON.parse(A.state()); if(!s.syncing) load(); } },20000);
+</script>
+</body>
+</html>

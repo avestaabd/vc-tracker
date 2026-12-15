@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>VC Tracker</title>
+<style>
+:root{
+  --bg:#f6f5f2; --panel:#fff; --ink:#1d1f23; --muted:#6b6f76; --line:#e6e3dd;
+  --accent:#2f5d8a; --accent-ink:#fff; --red:#b4402f; --red-bg:#fbeae6; --amber:#9a6500; --amber-bg:#fdf3dc;
+  --green:#2f7a4a; --green-bg:#e5f3ea; --chip:#efece6;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#17181b; --panel:#1f2125; --ink:#e7e7e4; --muted:#9a9ea6; --line:#2e3036;
+  --accent:#7aa7d6; --accent-ink:#0f1216; --red:#ef8b78; --red-bg:#3a221e; --amber:#e8b45a; --amber-bg:#352a17;
+  --green:#7cc79a; --green-bg:#1c3226; --chip:#2a2c31;
+}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 "Segoe UI","Vazirmatn","B Nazanin",Tahoma,sans-serif;background:var(--bg);color:var(--ink);display:flex;height:100vh;overflow:hidden}
+html[lang=fa] body{font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif;font-size:14.5px}
+nav{width:210px;flex:none;padding:18px 12px;border-inline-end:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+nav h1{font-size:15px;margin:0 8px 16px;letter-spacing:.2px}
+nav button{all:unset;cursor:pointer;padding:8px 10px;border-radius:7px;color:var(--muted);display:flex;justify-content:space-between}
+nav button:hover{background:var(--chip);color:var(--ink)}
+nav button.on{background:var(--chip);color:var(--ink);font-weight:600}
+nav .badge{background:var(--red);color:#fff;border-radius:9px;font-size:11px;padding:0 6px;font-weight:600}
+nav .foot{margin-top:auto;font-size:12px;color:var(--muted);padding:8px}
+main{flex:1;overflow:auto;padding:22px 28px 40px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header h2{margin:0;font-size:20px;flex:1}
+.btn{all:unset;cursor:pointer;padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{padding:3px 8px;font-size:12px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 10px;font-size:13px;letter-spacing:.4px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
+html[lang=en] .card h3{text-transform:uppercase}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .main{flex:1;min-width:0}
+.row .title{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:12px;color:var(--muted)}
+.chip{display:inline-block;background:var(--chip);border-radius:5px;padding:1px 7px;font-size:11.5px;color:var(--muted);margin-inline-end:6px;white-space:nowrap}
+.pill{font-size:12px;border-radius:5px;padding:2px 8px;white-space:nowrap;font-weight:500}
+.pill.red{background:var(--red-bg);color:var(--red)} .pill.amber{background:var(--amber-bg);color:var(--amber)}
+.pill.green{background:var(--green-bg);color:var(--green)} .pill.grey{background:var(--chip);color:var(--muted)}
+.empty{color:var(--muted);font-size:13px;padding:6px 0}
+.banner{border-radius:8px;padding:10px 14px;margin-bottom:16px;background:var(--amber-bg);color:var(--amber);font-size:13px}
+.banner a{color:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+section.group-title{margin:22px 0 8px;font-weight:600;display:flex;gap:8px;align-items:center}
+section.group-title .count{color:var(--muted);font-weight:400}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+td,th{padding:9px 12px;border-top:1px solid var(--line);text-align:start;vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600;border-top:0;background:var(--chip)}
+tr.dim td{opacity:.55}
+[dir=auto]{unicode-bidi:plaintext}
+select,input[type=text],input[type=password],input[type=number],input[type=time],input[type=url]{font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+input.wide{width:100%}
+.actions{display:flex;gap:6px;justify-content:flex-end}
+.msg{padding:10px 0;border-top:1px solid var(--line)}
+.msg .meta{font-size:12px;color:var(--muted);margin-bottom:3px}
+.msg .text{white-space:pre-wrap}
+.msg.imp .text{border-inline-start:3px solid var(--amber);padding-inline-start:8px}
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:150px}
+.day.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.day h4{margin:0 0 8px;font-size:13px}
+.slot{background:var(--chip);border-radius:7px;padding:6px 8px;margin-bottom:6px;font-size:12.5px}
+.slot b{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.switch{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.sumsec{margin-top:10px}.sumsec:first-of-type{margin-top:0}
+.sumh{margin-bottom:4px}
+.sumi{display:flex;gap:4px;align-items:baseline;padding:4px 0}
+.sumi .chip{flex:none}
+.form{display:grid;grid-template-columns:170px 1fr;gap:10px 14px;align-items:center}
+.form label{color:var(--muted);font-size:13px}
+.days{display:grid;grid-template-columns:repeat(4,auto);gap:2px 10px;font-size:12px}
+.tblwrap{overflow-x:auto}
+.roomsel{max-width:260px}
+.ok{color:var(--green)} .bad{color:var(--red)}
+</style>
+</head>
+<body>
+<nav>
+  <h1>VC Tracker</h1>
+  <button data-view="today" class="on"><span data-t="today"></span></button>
+  <button data-view="assign"><span data-t="assignments"></span> <span class="badge" id="b-assign" hidden></span></button>
+  <button data-view="classes"><span data-t="classes"></span></button>
+  <button data-view="groups"><span data-t="groups"></span> <span class="badge" id="b-groups" hidden></span></button>
+  <button data-view="news"><span data-t="news"></span></button>
+  <button data-view="settings"><span data-t="settings"></span></button>
+  <div class="foot" id="foot"></div>
+</nav>
+<main id="main"></main>
+
+<script>
+// ------------------------------------------------------------- strings
+const T = {
+ en:{today:'Today',assignments:'Assignments',classes:'Classes',groups:'Groups',news:'VC news',settings:'Settings',
+   sync_now:'Sync now',syncing:'Syncing…',last_sync:'Last sync',never:'never',synced:'Synced',not_synced:'Not synced yet',
+   due_week:'Due in the next 7 days',nothing_week:'Nothing due this week.',later:'later',overdue_open:'Overdue but still open',none_nice:'None. Nice.',
+   classes_today:'Classes today',no_classes:'No classes today.',join_now:'Join now',imp_groups:'Important in groups (4 days)',nothing_flag:'Nothing flagged.',
+   new_vc:'New on VC (3 days)',nothing_new:'Nothing new.',open:'Open',in_progress:'in progress',due:'Due',start_claude:'Start with Claude',vc:'VC',
+   summary:'Summary',updated:'updated',summarize:'Summarize',summarizing:'Summarizing…',no_summary:'No summary yet. Press Summarize.',
+   ai_note:'AI summary: deadlines come straight from VC; check exam and class details in the group.',unconfirmed:'(student, unconfirmed)',
+   s_urgent:'Needs attention now',s_deadlines:'Deadlines',s_exams:'Exams & quizzes',s_classes:'Classes',s_other:'Other',
+   b_late:'Overdue, still accepting submissions',b_todo:'To do',b_missed:'Missed (closed)',b_done:'Submitted',b_other:'Grade entries & other',b_ignored:'Ignored',
+   all_courses:'All courses',course:'Course',assignment:'Assignment',status:'Status',my_status:'My status',folder:'Folder',note:'Note',
+   st_doing:'In progress',st_done:'Done (offline)',st_ignore:'Ignore',no_assign:'No assignments yet. Press Sync.',
+   in:'in',ago:'ago',late:'late · open',missed:'missed',submitted:'submitted',
+   autojoin:'Auto-join',when:'When',minutes:'min',room:'Online room',add_class:'Add class',save_classes:'Save schedule',remove:'Remove',
+   not_installed:'not installed',on:'on',off:'off',class_name:'Name',start:'Start',length:'Minutes',saved:'Saved',
+   tracked:'Tracked chats',add_chat:'Add chat',tg_login:'Log in to Telegram',bale_login:'Log in to Bale',
+   chat_hint:'Title = text the chat name contains, exactly as it shows in Telegram/Bale. Telegram may need a VPN.',
+   all_chats:'All chats',imp_only:'Important only',search:'Search',no_msgs:'No messages yet. Log in, check chat titles, then Sync.',
+   ok:'ok',not_read:'not read yet',edit:'Edit',vc_notifs:'VC notifications',files_links:'Course files & links',new:'new',none:'None.',
+   setup_banner:'First set up your VC site and login in',go_settings:'Settings',last_problem:'Last sync problem',
+   st_lang:'Language',st_site:'VC site address',st_login_mode:'Login method',lm_auto:'Automatic',lm_sso:'University account page (SSO)',lm_moodle:'Normal Moodle form',
+   st_user:'Username',st_pass:'Password',save_login:'Save login',test_login:'Test login',testing:'Testing…',login_ok:'Login works. Courses found',
+   st_student:'Your name',st_id:'Student ID',st_courses:'Course names',st_courses_hint:'Short names shown in the app (leave empty to use the VC name).',
+   st_ai:'AI summary',ai_auto:'Claude if signed in, else local model',ai_claude:'Claude only',ai_local:'Local model only (Ollama)',ai_off:'Off',st_model:'Local model',
+   st_tasks:'Background sync & desktop shortcut',install:'Install / refresh',save:'Save',sec_site:'1. VC site & login',sec_me:'2. About you',sec_courses:'3. Courses',sec_ai:'4. Summary',sec_more:'5. Background jobs',
+   site_hint:'Your university Moodle address, e.g. https://vc.kntu.ac.ir',pass_hint:'Stored only in Windows Credential Manager on this PC.',
+   confirm_join:'Join now?',chat_title_q:'Chat title as shown in',label_q:'Label (e.g. course name)',which_app:'telegram or bale?',remove_q:'(blank = remove this chat)',
+   days_label:'Days',pick_room:'Pick a detected room',manual:'or enter activity id',upd:'New version available',upd_btn:'Download'},
+ fa:{today:'امروز',assignments:'تکالیف',classes:'کلاس‌ها',groups:'گروه‌ها',news:'اخبار VC',settings:'تنظیمات',
+   sync_now:'همگام‌سازی',syncing:'در حال همگام‌سازی…',last_sync:'آخرین همگام‌سازی',never:'هنوز نه',synced:'همگام‌شده',not_synced:'هنوز همگام نشده',
+   due_week:'مهلت در ۷ روز آینده',nothing_week:'این هفته چیزی مهلت ندارد.',later:'بعداً',overdue_open:'گذشته ولی هنوز باز',none_nice:'هیچ. عالی.',
+   classes_today:'کلاس‌های امروز',no_classes:'امروز کلاسی نیست.',join_now:'ورود',imp_groups:'مهم در گروه‌ها (۴ روز)',nothing_flag:'چیز مهمی نیست.',
+   new_vc:'جدید در VC (۳ روز)',nothing_new:'چیز جدیدی نیست.',open:'باز کن',in_progress:'در حال انجام',due:'مهلت',start_claude:'شروع با Claude',vc:'VC',
+   summary:'خلاصه',updated:'به‌روز شده',summarize:'خلاصه کن',summarizing:'در حال خلاصه‌سازی…',no_summary:'هنوز خلاصه‌ای نیست. «خلاصه کن» را بزن.',
+   ai_note:'خلاصه هوش مصنوعی: مهلت‌ها مستقیم از VC می‌آیند؛ جزئیات امتحان و کلاس را در گروه چک کن.',unconfirmed:'(دانشجو، تأیید نشده)',
+   s_urgent:'نیاز به اقدام فوری',s_deadlines:'مهلت‌ها',s_exams:'امتحان و کوییز',s_classes:'کلاس‌ها',s_other:'سایر',
+   b_late:'گذشته، هنوز تحویل می‌گیرد',b_todo:'برای انجام',b_missed:'از دست رفته (بسته)',b_done:'تحویل داده شده',b_other:'نمره‌ها و سایر',b_ignored:'نادیده',
+   all_courses:'همه درس‌ها',course:'درس',assignment:'تکلیف',status:'وضعیت',my_status:'وضعیت من',folder:'پوشه',note:'یادداشت',
+   st_doing:'در حال انجام',st_done:'انجام شده (خارج از VC)',st_ignore:'نادیده',no_assign:'هنوز تکلیفی نیست. همگام‌سازی کن.',
+   in:'',ago:'پیش',late:'تأخیر · باز',missed:'از دست رفته',submitted:'تحویل شده',
+   autojoin:'ورود خودکار',when:'زمان',minutes:'دقیقه',room:'کلاس آنلاین',add_class:'افزودن کلاس',save_classes:'ذخیره برنامه',remove:'حذف',
+   not_installed:'نصب نشده',on:'روشن',off:'خاموش',class_name:'نام',start:'شروع',length:'دقیقه',saved:'ذخیره شد',
+   tracked:'گفت‌وگوهای دنبال‌شده',add_chat:'افزودن گفت‌وگو',tg_login:'ورود به تلگرام',bale_login:'ورود به بله',
+   chat_hint:'عنوان = بخشی از نام گروه دقیقاً همان‌طور که در تلگرام/بله دیده می‌شود. تلگرام ممکن است VPN بخواهد.',
+   all_chats:'همه گفت‌وگوها',imp_only:'فقط مهم‌ها',search:'جست‌وجو',no_msgs:'هنوز پیامی نیست. وارد شو، عنوان گروه‌ها را چک کن، بعد همگام‌سازی کن.',
+   ok:'خوب',not_read:'هنوز خوانده نشده',edit:'ویرایش',vc_notifs:'اعلان‌های VC',files_links:'فایل‌ها و لینک‌های درس',new:'جدید',none:'هیچ.',
+   setup_banner:'اول آدرس VC و نام کاربری خود را تنظیم کن در',go_settings:'تنظیمات',last_problem:'مشکل آخرین همگام‌سازی',
+   st_lang:'زبان',st_site:'آدرس سامانه VC',st_login_mode:'روش ورود',lm_auto:'خودکار',lm_sso:'صفحه حساب دانشگاهی (SSO)',lm_moodle:'فرم معمولی Moodle',
+   st_user:'نام کاربری',st_pass:'رمز عبور',save_login:'ذخیره ورود',test_login:'آزمایش ورود',testing:'در حال آزمایش…',login_ok:'ورود موفق بود. تعداد درس‌ها',
+   st_student:'نام شما',st_id:'شماره دانشجویی',st_courses:'نام درس‌ها',st_courses_hint:'نام کوتاهی که در برنامه نمایش داده شود (خالی = نام VC).',
+   st_ai:'خلاصه هوشمند',ai_auto:'Claude اگر وارد شده باشی، وگرنه مدل محلی',ai_claude:'فقط Claude',ai_local:'فقط مدل محلی (Ollama)',ai_off:'خاموش',st_model:'مدل محلی',
+   st_tasks:'همگام‌سازی در پس‌زمینه و میان‌بر دسکتاپ',install:'نصب / به‌روزرسانی',save:'ذخیره',sec_site:'۱. سامانه VC و ورود',sec_me:'۲. مشخصات شما',sec_courses:'۳. درس‌ها',sec_ai:'۴. خلاصه',sec_more:'۵. کارهای پس‌زمینه',
+   site_hint:'آدرس Moodle دانشگاه، مثلاً https://vc.kntu.ac.ir',pass_hint:'فقط در Windows Credential Manager همین کامپیوتر ذخیره می‌شود.',
+   confirm_join:'الان وارد کلاس شوم؟',chat_title_q:'عنوان گفت‌وگو همان‌طور که در این برنامه است:',label_q:'برچسب (مثلاً نام درس)',which_app:'telegram یا bale؟',remove_q:'(خالی = حذف این گفت‌وگو)',
+   days_label:'روزها',pick_room:'یک کلاس پیدا‌شده انتخاب کن',manual:'یا شناسه فعالیت را وارد کن',upd:'نسخه جدید آماده است',upd_btn:'دانلود'}
+};
+const DAY_FA = {Saturday:'شنبه',Sunday:'یکشنبه',Monday:'دوشنبه',Tuesday:'سه‌شنبه',Wednesday:'چهارشنبه',Thursday:'پنجشنبه',Friday:'جمعه'};
+let LANG = 'fa';
+const t = k => (T[LANG]||T.en)[k] ?? T.en[k] ?? k;
+const dayName = d => LANG==='fa' ? (DAY_FA[d]||d) : d;
+function applyLang(){
+  document.documentElement.lang = LANG; document.documentElement.dir = LANG==='fa'?'rtl':'ltr';
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+}
+
+let S = null, view = 'today', autojoin = {}, filt = {course:'', important:false, group:'', q:''}, loginMsg = '', classDraft = null;
+const $ = s => document.querySelector(s);
+const esc = s => (s ?? '').toString().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DAYS = ['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
+const api = () => window.pywebview.api;
+
+function rel(ts){
+  if(!ts) return '';
+  let d = ts - S.now, a = Math.abs(d), s;
+  const m = LANG==='fa'?'د':'m', h = LANG==='fa'?'س':'h', dd = LANG==='fa'?'ر':'d';
+  if(a < 3600) s = Math.round(a/60)+m; else if(a < 86400) s = Math.round(a/3600)+h;
+  else s = Math.floor(a/86400)+dd+' '+Math.round((a%86400)/3600)+h;
+  return d >= 0 ? (t('in')?t('in')+' ':'')+s : s+' '+t('ago');
+}
+function bucket(it){
+  if(it.mod !== 'assign') return 'other';
+  if(it.my_status === 'ignore') return 'ignored';
+  if(it.submitted || it.my_status === 'done') return 'done';
+  if(!it.due) return it.late_ok ? 'todo' : 'other';
+  if(it.due >= S.now) return 'todo';
+  return it.late_ok ? 'late' : 'missed';
+}
+const BUCKETS = {late:'red', todo:'amber', missed:'grey', done:'green', other:'grey', ignored:'grey'};
+function statusPill(it){
+  const b = bucket(it);
+  if(b==='todo') return `<span class="pill ${it.due-S.now<86400?'red':'amber'}">${t('due')} ${rel(it.due)}</span>`;
+  if(b==='late') return `<span class="pill red">${rel(it.due).replace(' '+t('ago'),'')} ${t('late')}</span>`;
+  if(b==='missed') return `<span class="pill grey">${t('missed')}</span>`;
+  if(b==='done') return `<span class="pill green">${it.grade?esc(it.grade):t('submitted')}</span>`;
+  return it.grade ? `<span class="pill green">${esc(it.grade)}</span>` : '';
+}
+function assignRow(it){
+  return `<div class="row">
+    <div class="main">
+      <div class="title" dir="auto">${esc(it.name)} ${it.my_status==='doing'&&!it.submitted?`<span class="chip">${t('in_progress')}</span>`:''}</div>
+      <div class="sub"><span class="chip">${esc(it.course)}</span>${it.due_fa?t('due')+' '+esc(it.due_fa):''}</div>
+    </div>
+    ${statusPill(it)}
+    <button class="btn small primary" onclick="startClaude(${it.cmid})">${t('start_claude')}</button>
+    <button class="btn small" onclick="api().open_url('${it.url}')">${t('vc')}</button>
+  </div>`;
+}
+
+// ------------------------------------------------------------- views
+function vToday(){
+  const A = S.items.filter(i=>i.mod==='assign');
+  const week = A.filter(i=>bucket(i)==='todo' && i.due && i.due-S.now < 7*86400);
+  const late = A.filter(i=>bucket(i)==='late');
+  const later = A.filter(i=>bucket(i)==='todo' && (!i.due || i.due-S.now >= 7*86400));
+  const today = DAYS[(new Date().getDay()+1)%7];
+  const cls = Object.entries(S.schedule).filter(([k,c])=>(c.days||[]).includes(today)).sort((a,b)=>a[1].start.localeCompare(b[1].start));
+  const imp = S.messages.filter(m=>m.important && S.now-m.ts < 4*86400).slice(0,8);
+  const fresh = S.items.filter(i=>i.new).slice(0,8);
+  return `${banner()}${summaryCard()}
+  <div class="grid">
+    <div class="card"><h3>${t('due_week')} <span>${week.length}</span></h3>${week.map(assignRow).join('')||`<div class="empty">${t('nothing_week')}</div>`}
+      ${later.length?`<div class="sub" style="margin-top:8px">+ ${later.length} ${t('later')}</div>`:''}</div>
+    <div class="card"><h3>${t('overdue_open')} <span>${late.length}</span></h3>${late.map(assignRow).join('')||`<div class="empty">${t('none_nice')}</div>`}</div>
+    <div class="card"><h3>${t('classes_today')} · ${dayName(today)}</h3>${cls.map(([k,c])=>`<div class="row"><div class="main"><div class="title" dir="auto">${esc(c.name)}</div><div class="sub">${c.start} · ${c.minutes} ${t('minutes')}</div></div>
+        <button class="btn small" onclick="joinNow('${k}')">${t('join_now')}</button></div>`).join('')||`<div class="empty">${t('no_classes')}</div>`}</div>
+    <div class="card"><h3>${t('imp_groups')}</h3>${imp.map(msgHtml).join('')||`<div class="empty">${t('nothing_flag')}</div>`}</div>
+    <div class="card"><h3>${t('new_vc')}</h3>${fresh.map(i=>`<div class="row"><div class="main"><div class="title" dir="auto">${esc(i.name)}</div><div class="sub"><span class="chip">${esc(i.course)}</span>${esc(i.mod)}</div></div><button class="btn small" onclick="api().open_url('${i.url}')">${t('open')}</button></div>`).join('')||`<div class="empty">${t('nothing_new')}</div>`}</div>
+  </div>`;
+}
+
+const SUM_SECTIONS = [['urgent','s_urgent','red'],['deadlines','s_deadlines','amber'],['exams','s_exams','amber'],['classes','s_classes','grey'],['other','s_other','grey']];
+let summarizing = false;
+function summaryCard(){
+  if(S.config.summary_ai==='off') return '';
+  const s = S.summary, d = s && s.digest || {};
+  const body = s ? SUM_SECTIONS.filter(([k])=>(d[k]||[]).length).map(([k,tk,c])=>`
+      <div class="sumsec"><div class="sumh"><span class="pill ${c}">${t(tk)}</span></div>
+      ${(d[k]).map(i=>`<div class="sumi"><span class="chip">${esc(i.course)}</span><span dir="auto">${esc(i.text)}</span>${i.source==='student'?` <span class="sub">${t('unconfirmed')}</span>`:''}</div>`).join('')}</div>`).join('')
+      + `<div class="sub" style="margin-top:8px">${t('ai_note')}${s.model?' · '+esc(s.model):''}</div>`
+    : `<div class="empty">${t('no_summary')}</div>`;
+  return `<div class="card" style="margin-bottom:16px"><h3>${t('summary')} <span>${s?t('updated')+' '+esc(s.at_fa):''}
+    <button class="btn small" style="margin-inline-start:8px" ${summarizing?'disabled':''} onclick="refreshSummary()">${summarizing?t('summarizing'):t('summarize')}</button></span></h3>${body}</div>`;
+}
+async function refreshSummary(){ summarizing=true; render(); const r=await api().refresh_summary(); summarizing=false; if(r!=='ok') alert(r); load(); }
+
+function vAssign(){
+  const courses = [...new Set(S.items.filter(i=>i.mod==='assign').map(i=>i.course))].sort();
+  const A = S.items.filter(i=>i.mod==='assign' && (!filt.course || i.course===filt.course));
+  let html = `<div class="toolbar"><select onchange="filt.course=this.value;render()"><option value="">${t('all_courses')}</option>${courses.map(c=>`<option ${c===filt.course?'selected':''}>${esc(c)}</option>`).join('')}</select></div>`;
+  for(const [b,pill] of Object.entries(BUCKETS)){
+    const rows = A.filter(i=>bucket(i)===b);
+    if(!rows.length) continue;
+    if(b==='todo') rows.sort((x,y)=>(x.due||9e9)-(y.due||9e9));
+    html += `<section class="group-title">${t('b_'+b)}<span class="count">${rows.length}</span></section>
+    <table><tr><th>${t('course')}</th><th>${t('assignment')}</th><th>${t('due')}</th><th>${t('status')}</th><th>${t('my_status')}</th><th></th></tr>
+    ${rows.map(it=>`<tr class="${b==='missed'||b==='ignored'?'dim':''}">
+      <td><span class="chip">${esc(it.course)}</span></td>
+      <td dir="auto">${esc(it.name)}${it.note?`<div class="sub">${esc(it.note)}</div>`:''}</td>
+      <td>${esc(it.due_fa)}</td>
+      <td>${statusPill(it)}</td>
+      <td><select onchange="setStatus(${it.cmid},this.value)">
+        ${[['','—'],['doing',t('st_doing')],['done',t('st_done')],['ignore',t('st_ignore')]].map(([v,l])=>`<option value="${v}" ${it.my_status===v?'selected':''}>${l}</option>`).join('')}
+      </select></td>
+      <td><div class="actions">
+        <button class="btn small primary" onclick="startClaude(${it.cmid})">${t('start_claude')}</button>
+        <button class="btn small" onclick="api().open_folder(${it.cmid})">${t('folder')}</button>
+        <button class="btn small" onclick="note(${it.cmid})">${t('note')}</button>
+        <button class="btn small" onclick="api().open_url('${it.url}')">${t('vc')}</button>
+      </div></td></tr>`).join('')}</table>`;
+  }
+  return html || `<div class="empty">${t('no_assign')}</div>`;
+}
+
+function vClasses(){
+  const today = DAYS[(new Date().getDay()+1)%7];
+  const C = classDraft || JSON.parse(JSON.stringify(S.schedule));
+  classDraft = C;
+  const rooms = S.rooms||[];
+  return `<div class="week">${DAYS.map(d=>`<div class="day ${d===today?'today':''}"><h4>${dayName(d)}</h4>
+    ${Object.entries(S.schedule).filter(([k,c])=>(c.days||[]).includes(d)).sort((a,b)=>a[1].start.localeCompare(b[1].start))
+      .map(([k,c])=>`<div class="slot"><b>${c.start}</b><span dir="auto">${esc(c.name)}</span></div>`).join('')}</div>`).join('')}</div>
+  <section class="group-title">${t('classes')} · ${t('autojoin')}</section>
+  <div class="tblwrap"><table><tr><th>${t('class_name')}</th><th>${t('room')}</th><th>${t('days_label')}</th><th>${t('start')}</th><th>${t('length')}</th><th>${t('autojoin')}</th><th></th></tr>
+  ${Object.entries(C).map(([k,c])=>`<tr>
+    <td><input type="text" value="${esc(c.name)}" onchange="classDraft['${k}'].name=this.value" dir="auto"></td>
+    <td><select class="roomsel" onchange="pickRoom('${k}',this.value)"><option value="">${t('pick_room')}</option>
+        ${rooms.map(r=>`<option value="${r.cmid}|${r.mod}" ${String(r.cmid)===String(c.cmid)?'selected':''}>${esc(r.course)} · ${esc(r.name)}</option>`).join('')}</select>
+        <div class="sub">${t('manual')}: <input type="number" style="width:90px" value="${c.cmid||''}" onchange="classDraft['${k}'].cmid=+this.value"> ${esc(c.mod||'adobeconnect')}</div></td>
+    <td><div class="days">${DAYS.map(d=>`<label class="switch"><input type="checkbox" ${(c.days||[]).includes(d)?'checked':''} onchange="toggleDay('${k}','${d}',this.checked)">${dayName(d)}</label>`).join('')}</div></td>
+    <td><input type="time" value="${c.start||'08:00'}" onchange="classDraft['${k}'].start=this.value"></td>
+    <td><input type="number" style="width:70px" value="${c.minutes||90}" onchange="classDraft['${k}'].minutes=+this.value"></td>
+    <td><label class="switch"><input type="checkbox" ${autojoin[k]!==false?'checked':''} onchange="setAutojoin('${k}',this.checked)"> ${autojoin[k]===undefined?t('not_installed'):(autojoin[k]?t('on'):t('off'))}</label></td>
+    <td><div class="actions"><button class="btn small" onclick="joinNow('${k}')">${t('join_now')}</button><button class="btn small" onclick="delete classDraft['${k}'];render()">${t('remove')}</button></div></td></tr>`).join('')}</table></div>
+  <div class="toolbar" style="margin-top:12px"><button class="btn small" onclick="addClass()">${t('add_class')}</button>
+    <button class="btn small primary" onclick="saveClasses()">${t('save_classes')}</button><span id="cls-msg" class="sub"></span></div>`;
+}
+function pickRoom(k,v){ if(!v) return; const [cmid,mod]=v.split('|'); classDraft[k].cmid=+cmid; classDraft[k].mod=mod;
+  const r=(S.rooms||[]).find(x=>String(x.cmid)===cmid); if(r && !classDraft[k].name) classDraft[k].name=r.course; render(); }
+function toggleDay(k,d,on){ const ds=new Set(classDraft[k].days||[]); on?ds.add(d):ds.delete(d); classDraft[k].days=DAYS.filter(x=>ds.has(x)); }
+function addClass(){ const k='class'+Date.now().toString(36).slice(-4); classDraft[k]={name:'',cmid:0,mod:'adobeconnect',days:[],start:'08:00',minutes:90}; render(); }
+async function saveClasses(){ const r = await api().save_classes(classDraft); classDraft=null; autojoin = await api().get_autojoin(); await load();
+  const m=$('#cls-msg'); if(m) m.textContent = r==='ok'?t('saved'):r; }
+
+function msgHtml(m){
+  return `<div class="msg ${m.important?'imp':''}"><div class="meta"><span class="chip">${esc(m.chat)}</span>${esc(m.sender)} · ${esc(m.ts_fa)}</div><div class="text" dir="auto">${esc(m.text)}</div></div>`;
+}
+function vGroups(){
+  const chats = [...new Set(S.messages.map(m=>m.chat))];
+  let ms = S.messages.filter(m=>(!filt.important||m.important)&&(!filt.group||m.chat===filt.group)&&(!filt.q||m.text.includes(filt.q)));
+  return `<div class="grid" style="grid-template-columns:minmax(320px,380px) 1fr;align-items:start">
+    <div class="card"><h3>${t('tracked')}</h3>
+      ${S.groups.map((g,i)=>`<div class="row"><div class="main">
+        <div class="title" dir="auto">${esc(g.label||g.title)}</div>
+        <div class="sub"><span class="chip">${g.source}</span><span dir="auto">“${esc(g.title)}”</span>
+          ${g.error?`<div class="bad">${esc(g.error)}</div>`:g.last_ok?`<div>${t('ok')}</div>`:`<div>${t('not_read')}</div>`}</div></div>
+        <label class="switch"><input type="checkbox" ${g.enabled!==false?'checked':''} onchange="toggleGroup(${i},this.checked)"></label>
+        <button class="btn small" onclick="editGroup(${i})">${t('edit')}</button></div>`).join('')}
+      <div class="toolbar" style="margin-top:12px">
+        <button class="btn small" onclick="addGroup()">${t('add_chat')}</button>
+        <button class="btn small" onclick="api().messenger_login('telegram')">${t('tg_login')}</button>
+        <button class="btn small" onclick="api().messenger_login('bale')">${t('bale_login')}</button>
+      </div>
+      <div class="sub">${t('chat_hint')}</div>
+    </div>
+    <div class="card"><div class="toolbar">
+      <select onchange="filt.group=this.value;render()"><option value="">${t('all_chats')}</option>${chats.map(c=>`<option ${c===filt.group?'selected':''}>${esc(c)}</option>`).join('')}</select>
+      <label class="switch"><input type="checkbox" ${filt.important?'checked':''} onchange="filt.important=this.checked;render()"> ${t('imp_only')}</label>
+      <input type="text" placeholder="${t('search')}" value="${esc(filt.q)}" onchange="filt.q=this.value;render()">
+    </div>${ms.map(msgHtml).join('')||`<div class="empty">${t('no_msgs')}</div>`}</div>
+  </div>`;
+}
+
+function vNews(){
+  const res = S.items.filter(i=>i.mod!=='assign').sort((a,b)=>b.first_seen-a.first_seen).slice(0,40);
+  return `<div class="grid">
+    <div class="card"><h3>${t('vc_notifs')}</h3>${S.notifs.map(n=>`<div class="msg"><div class="meta">${esc(n.ts_fa)}</div><div class="text" dir="auto">${esc(n.subject)}</div></div>`).join('')||`<div class="empty">${t('none')}</div>`}</div>
+    <div class="card"><h3>${t('files_links')}</h3>${res.map(i=>`<div class="row"><div class="main"><div class="title" dir="auto">${esc(i.name)}</div><div class="sub"><span class="chip">${esc(i.course)}</span>${esc(i.mod)}${i.new?' · <b>'+t('new')+'</b>':''}</div></div><button class="btn small" onclick="api().open_url('${i.url}')">${t('open')}</button></div>`).join('')}</div>
+  </div>`;
+}
+
+function vSettings(){
+  const c = S.config, names = c.course_names||{};
+  return `<div class="grid">
+  <div class="card"><h3>${t('sec_site')}</h3><div class="form">
+    <label>${t('st_lang')}</label><select id="f-lang"><option value="fa" ${c.lang==='fa'?'selected':''}>فارسی</option><option value="en" ${c.lang==='en'?'selected':''}>English</option></select>
+    <label>${t('st_site')}</label><div><input id="f-site" type="url" class="wide" dir="ltr" value="${esc(c.site_url)}" placeholder="https://vc.example.ac.ir"><div class="sub">${t('site_hint')}</div></div>
+    <label>${t('st_login_mode')}</label><select id="f-mode">${[['auto','lm_auto'],['sso','lm_sso'],['moodle','lm_moodle']].map(([v,k])=>`<option value="${v}" ${c.login===v?'selected':''}>${t(k)}</option>`).join('')}</select>
+    <label>${t('st_user')}</label><input id="f-user" type="text" dir="ltr" autocomplete="off">
+    <label>${t('st_pass')}</label><div><input id="f-pass" type="password" dir="ltr" autocomplete="off"><div class="sub">${t('pass_hint')}</div></div>
+    <span></span><div class="toolbar" style="margin:0"><button class="btn primary" onclick="saveSite()">${t('save')}</button><button class="btn" onclick="testLogin()">${t('test_login')}</button><span id="login-msg" class="sub">${loginMsg}</span></div>
+  </div></div>
+  <div class="card"><h3>${t('sec_me')}</h3><div class="form">
+    <label>${t('st_student')}</label><input id="f-name" type="text" value="${esc(c.student?.name)}" dir="auto">
+    <label>${t('st_id')}</label><input id="f-id" type="text" dir="ltr" value="${esc(c.student?.id)}">
+    <span></span><div><button class="btn primary" onclick="saveMe()">${t('save')}</button></div>
+  </div></div>
+  <div class="card"><h3>${t('sec_courses')}</h3><div class="sub" style="margin-bottom:8px">${t('st_courses_hint')}</div><div class="form">
+    ${(S.courses||[]).map(x=>`<label dir="auto">${esc(x.course)}</label><input type="text" data-cid="${x.course_id}" value="${esc(names[x.course_id]||'')}" dir="auto">`).join('')||`<span class="sub">${t('no_assign')}</span>`}
+    <span></span><div><button class="btn primary" onclick="saveCourses()">${t('save')}</button></div>
+  </div></div>
+  <div class="card"><h3>${t('sec_ai')}</h3><div class="form">
+    <label>${t('st_ai')}</label><select id="f-ai">${[['auto','ai_auto'],['claude','ai_claude'],['local','ai_local'],['off','ai_off']].map(([v,k])=>`<option value="${v}" ${c.summary_ai===v?'selected':''}>${t(k)}</option>`).join('')}</select>
+    <label>${t('st_model')}</label><input id="f-model" type="text" dir="ltr" value="${esc(c.local_model||'')}">
+    <span></span><div><button class="btn primary" onclick="saveAi()">${t('save')}</button></div>
+  </div></div>
+  <div class="card"><h3>${t('sec_more')} <span>v${esc(S.version)}</span></h3><div class="row"><div class="main">${t('st_tasks')}</div><button class="btn" onclick="installTasks(this)">${t('install')}</button></div></div>
+  </div>`;
+}
+async function saveSite(){
+  const lang=$('#f-lang').value, site=$('#f-site').value, mode=$('#f-mode').value, u=$('#f-user').value, p=$('#f-pass').value;
+  await api().save_settings({lang, site_url:site, login:mode});
+  if(u && p){ await api().set_login(u,p); }
+  LANG = lang; applyLang(); loginMsg = t('saved'); await load();
+}
+async function testLogin(){ loginMsg = t('testing'); render(); const r = await api().test_login();
+  loginMsg = r.startsWith('ok:') ? `<span class="ok">${t('login_ok')}: ${r.slice(3)}</span>` : `<span class="bad">${esc(r)}</span>`; await load(); }
+async function saveMe(){ await api().save_settings({student:{name:$('#f-name').value, id:$('#f-id').value}}); load(); }
+async function saveCourses(){ const n={}; document.querySelectorAll('[data-cid]').forEach(i=>{ if(i.value.trim()) n[i.dataset.cid]=i.value.trim(); });
+  await api().save_settings({course_names:n}); load(); }
+async function saveAi(){ await api().save_settings({summary_ai:$('#f-ai').value, local_model:$('#f-model').value}); load(); }
+async function installTasks(b){ b.disabled=true; const r = await api().install_tasks(); b.disabled=false; alert(r==='ok'?t('saved'):r); }
+
+function banner(){
+  let h = '';
+  const u = S.update;
+  if(u) h += `<div class="banner" style="background:var(--green-bg);color:var(--green)"><b>${t('upd')}: ${esc(u.version)}</b>
+    ${u[LANG==='fa'?'notes_fa':'notes_en']?` · <span dir="auto">${esc(u[LANG==='fa'?'notes_fa':'notes_en'])}</span>`:''}
+    <button class="btn small primary" style="margin-inline-start:10px" onclick="api().open_url('${esc(u.zip)}')">${t('upd_btn')}</button></div>`;
+  if(S.setup_needed) h += `<div class="banner">${t('setup_banner')} <a onclick="go('settings')">${t('go_settings')}</a>.</div>`;
+  for(const e of S.errors||[]) h += `<div class="banner">${t('last_problem')}: ${esc(e)}</div>`;
+  return h;
+}
+
+const VIEWS = {today:['today',vToday], assign:['assignments',vAssign], classes:['classes',vClasses], groups:['groups',vGroups], news:['news',vNews], settings:['settings',vSettings]};
+function render(){
+  if(!S) return;
+  const [tk, fn] = VIEWS[view];
+  $('#main').innerHTML = `<header><h2>${t(tk)}</h2>
+    <span class="sub">${S.syncing?t('syncing'):t('last_sync')+' '+(S.last_sync||t('never'))}</span>
+    <button class="btn primary" ${S.syncing?'disabled':''} onclick="syncNow()">${t('sync_now')}</button></header>` + fn();
+  const n = S.items.filter(i=>['late'].includes(bucket(i)) || (bucket(i)==='todo' && i.due && i.due-S.now<2*86400)).length;
+  $('#b-assign').hidden = !n; $('#b-assign').textContent = n;
+  const u = S.messages.filter(m=>!m.read && m.important).length;
+  $('#b-groups').hidden = !u; $('#b-groups').textContent = u;
+  $('#foot').textContent = S.last_sync ? t('synced')+' '+S.last_sync : t('not_synced');
+}
+async function load(){ S = await api().get_state(); LANG = S.config.lang||'fa'; applyLang(); render(); }
+async function syncNow(){ await api().sync_now('all'); S.syncing = true; render(); poll(); }
+async function poll(){ while(await api().is_syncing()) await new Promise(r=>setTimeout(r,2000)); load(); }
+async function setStatus(c,v){ await api().set_status(c,v); load(); }
+async function note(c){ const it=S.items.find(i=>i.cmid===c); const v=prompt(t('note'), it.note||''); if(v!==null){await api().set_note(c,v); load();} }
+async function startClaude(c){ const r = await api().start_claude(c); if(r!=='ok') alert(r); else load(); }
+async function joinNow(k){ if(confirm(t('confirm_join')+' '+(S.schedule[k]||{}).name)) api().join_now(k); }
+async function setAutojoin(k,on){ autojoin = await api().set_autojoin(k,on); render(); }
+async function toggleGroup(i,on){ S.groups[i].enabled=on; S.groups = await api().save_groups(S.groups); render(); }
+async function editGroup(i){ const g=S.groups[i];
+  const v=prompt(t('chat_title_q')+' '+g.source+' '+t('remove_q'), g.title); if(v===null) return;
+  if(!v.trim()) S.groups.splice(i,1); else { if(v!==g.title) delete g.peer; g.title=v.trim(); g.label=prompt(t('label_q'), g.label||v)||v; }
+  S.groups = await api().save_groups(S.groups); render(); }
+async function addGroup(){ const src=prompt(t('which_app'),'telegram'); if(!src) return;
+  const v=prompt(t('chat_title_q')+' '+src); if(!v) return; const l=prompt(t('label_q'), v)||v;
+  S.groups.push({source:src.trim().toLowerCase(), title:v.trim(), label:l, enabled:true});
+  S.groups = await api().save_groups(S.groups); render(); }
+async function go(v){
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on', x.dataset.view===v)); view=v;
+  if(view==='classes'){ classDraft=null; autojoin = await api().get_autojoin(); }
+  if(view==='groups'){ api().mark_messages_read(); }
+  render();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.view));
+applyLang();
+window.addEventListener('pywebviewready', async ()=>{ await load(); if(S.setup_needed) go('settings'); setInterval(()=>{ if(view!=='settings' && view!=='classes') load(); }, 60000); });
+</script>
+</body>
+</html>

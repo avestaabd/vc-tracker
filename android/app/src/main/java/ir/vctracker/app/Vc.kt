@@ -1,0 +1,158 @@
+package ir.vctracker.app
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import java.io.IOException
+import java.net.URI
+import java.net.URL
+
+/** Moodle "VC" client: generic login (Moodle form or university SSO page) + scraping. Port of kntu/login.py and kntu/vc.py. */
+class Vc(base0: String) {
+    val base = base0.trimEnd('/')
+    val http = Http()
+    var sesskey = ""
+    val rooms = mutableListOf<JSONObject>()
+
+    private fun host(u: String) = try { URI(u).host ?: "" } catch (e: Exception) { "" }
+    fun loggedIn(url: String) = host(url) == host(base) && !(URI(url).path ?: "").contains("/login/")
+
+    fun login(user: String, pw: String, mode: String) {
+        var r = http.get("$base/login/index.php")
+        if (!loggedIn(r.url)) {
+            val sso = Jsoup.parse(r.body, r.url).selectFirst(SSO_SEL)
+            val order = when {
+                mode == "moodle" || sso == null -> listOf("moodle")
+                mode == "sso" -> listOf("sso")
+                else -> listOf("sso", "moodle")
+            }
+            val tried = mutableListOf<String>()
+            var ok = false
+            for (way in order) {
+                var r2: Http.Resp
+                if (way == "sso") {
+                    r2 = http.get(sso!!.absUrl("href"))
+                    val form = Jsoup.parse(r2.body, r2.url).select("form").firstOrNull { it.selectFirst("input[type=password]") != null }
+                    if (form == null) { tried.add("university-account page has no password form"); continue }
+                    val (action, data) = fillForm(form, r2.url, user, pw)
+                    r2 = autosubmit(http.postForm(action, data))
+                } else {
+                    val page = http.get("$base/login/index.php")
+                    val token = Jsoup.parse(page.body).selectFirst("input[name=logintoken]")?.attr("value") ?: ""
+                    r2 = http.postForm("$base/login/index.php", mapOf("username" to user, "password" to pw, "logintoken" to token))
+                }
+                if (loggedIn(r2.url)) { r = r2; ok = true; break }
+                tried.add(if (way == "sso") "university account rejected the username/password" else "Moodle form rejected the username/password")
+            }
+            if (!ok) throw IOException("VC login failed: " + tried.joinToString("; "))
+        }
+        val html = if (r.body.contains("sesskey")) r.body else http.get("$base/my/").body
+        sesskey = Regex("\"sesskey\":\"([^\"]+)\"").find(html)?.groupValues?.get(1) ?: throw IOException("logged in but no sesskey")
+    }
+
+    private fun fillForm(form: Element, pageUrl: String, user: String, pw: String): Pair<String, Map<String, String>> {
+        val data = LinkedHashMap<String, String>()
+        for (inp in form.select("input")) {
+            val name = inp.attr("name"); if (name.isEmpty()) continue
+            val t = inp.attr("type").ifEmpty { "text" }.lowercase()
+            val known = name.lowercase() in USER_NAMES
+            when {
+                t == "password" -> data[name] = pw
+                (t == "text" || t == "email") && (known || USER_NAMES.none { it in data }) -> data[name] = if (known || t == "email") user else inp.attr("value")
+                t == "checkbox" -> {}
+                t == "hidden" || t == "submit" || inp.hasAttr("value") -> data[name] = inp.attr("value")
+            }
+        }
+        if (data.values.none { it == user }) {
+            form.select("input").firstOrNull { it.attr("type").lowercase() in listOf("", "text", "email") && it.attr("name").isNotEmpty() }
+                ?.let { data[it.attr("name")] = user }
+        }
+        val action = form.attr("action").let { if (it.isEmpty()) pageUrl else URL(URL(pageUrl), it).toString() }
+        return action to data
+    }
+
+    /** Follow SAML-style pages that only hold hidden fields (off the VC host). */
+    private fun autosubmit(r0: Http.Resp): Http.Resp {
+        var r = r0
+        repeat(3) {
+            if (host(r.url) == host(base)) return r
+            val form = Jsoup.parse(r.body, r.url).selectFirst("form") ?: return r
+            if (form.selectFirst("input[type=password]") != null || form.selectFirst("input[type=hidden]") == null) return r
+            r = http.postForm(form.absUrl("action").ifEmpty { r.url }, form.select("input[name]").associate { it.attr("name") to it.attr("value") })
+        }
+        return r
+    }
+
+    fun ajax(method: String, args: JSONObject): Any {
+        val body = JSONArray().put(JSONObject().put("index", 0).put("methodname", method).put("args", args)).toString()
+        val r = http.postJson("$base/lib/ajax/service.php?sesskey=$sesskey&info=$method", body)
+        val res = JSONArray(r.body).getJSONObject(0)
+        if (res.optBoolean("error")) throw IOException("$method: " + (res.optJSONObject("exception")?.optString("errorcode") ?: "error"))
+        return res.get("data")
+    }
+
+    fun courses(): List<JSONObject> {
+        val arr = (ajax("core_course_get_enrolled_courses_by_timeline_classification",
+            JSONObject().put("classification", "all").put("limit", 0).put("offset", 0).put("sort", "fullname")) as JSONObject).getJSONArray("courses")
+        val all = (0 until arr.length()).map { arr.getJSONObject(it) }
+        val latest = all.maxOfOrNull { it.optLong("startdate") } ?: return emptyList()
+        return all.filter { it.optLong("startdate") == latest }        // current semester only
+    }
+
+    fun activities(courseId: Int): List<JSONObject> {
+        val doc = Jsoup.parse(http.get("$base/course/view.php?id=$courseId").body, base)
+        val out = mutableListOf<JSONObject>()
+        for (li in doc.select("li.activity")) {
+            val mod = li.classNames().firstOrNull { it.startsWith("modtype_") }?.substring(8) ?: continue
+            if (mod == "label") continue
+            val a = li.selectFirst(".activityname a, a.aalink")
+            val inst = li.selectFirst(".instancename")
+            inst?.select(".accesshide")?.remove()
+            val name = (inst?.text() ?: a?.text() ?: "").trim()
+            val cmid = li.attr("data-id").toIntOrNull()
+                ?: a?.attr("href")?.let { Regex("id=(\\d+)").find(it)?.groupValues?.get(1)?.toInt() } ?: continue
+            if (mod in ONLINE_MODS) {
+                rooms.add(JSONObject().put("course_id", courseId).put("cmid", cmid).put("mod", mod).put("name", name)); continue
+            }
+            val (opens, due) = Jalali.activityDates(li.selectFirst("[data-region=activity-dates]")?.text() ?: "")
+            out.add(JSONObject().put("cmid", cmid).put("mod", mod).put("name", name)
+                .put("url", a?.absUrl("href")?.ifEmpty { null } ?: "$base/mod/$mod/view.php?id=$cmid")
+                .put("opens", opens ?: 0).put("due", due ?: 0))
+        }
+        return out
+    }
+
+    fun assignDetail(cmid: Int): JSONObject {
+        val doc = Jsoup.parse(http.get("$base/mod/assign/view.php?id=$cmid").body, base)
+        val rows = HashMap<String, String>()
+        for (tr in doc.select(".submissionstatustable tr, .feedback tr")) {
+            val th = tr.selectFirst("th"); val td = tr.selectFirst("td")
+            if (th != null && td != null) rows[th.text().trim()] = td.text().trim()
+        }
+        val status = rows["وضعیت تحویل"] ?: rows["Submission status"] ?: ""
+        val submitted = listOf("تحویل داده شده", "Submitted", "submitted for grading").any { it in status }
+        val buttons = doc.select("#region-main .btn, #region-main input[type=submit]").joinToString(" ") { it.text() + " " + it.attr("value") }
+        val lateOk = listOf("تحویل تکلیف", "ویرایش", "Add submission", "Edit submission").any { it in buttons }
+        return JSONObject().put("submitted", submitted)
+            .put("grade", rows["نمره"] ?: rows["Grade"] ?: "")
+            .put("late_ok", lateOk && !submitted)
+    }
+
+    fun dueTimes(since: Long): Map<Int, Long> {
+        val ev = (ajax("core_calendar_get_action_events_by_timesort",
+            JSONObject().put("timesortfrom", since).put("limitnum", 50)) as JSONObject).getJSONArray("events")
+        val out = HashMap<Int, Long>()
+        for (i in 0 until ev.length()) {
+            val e = ev.getJSONObject(i)
+            Regex("id=(\\d+)").find(e.optString("url"))?.let { out[it.groupValues[1].toInt()] = e.optLong("timesort") }
+        }
+        return out
+    }
+
+    companion object {
+        const val SSO_SEL = "a[href*=auth/oauth2/login.php], a[href*=auth/cas], a[href*=auth/shibboleth], a[href*=auth/saml2]"
+        val USER_NAMES = listOf("username", "user", "email", "login", "j_username", "uname", "userid")
+        val ONLINE_MODS = setOf("adobeconnect", "bigbluebuttonbn", "skyroom", "zoom", "jitsi", "webinar")
+    }
+}
