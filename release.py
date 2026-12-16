@@ -29,7 +29,10 @@ GRADLE = str(Path.home() / ".gradle-dist/gradle-8.11.1/bin/gradle.bat")
 
 
 def set_repo(repo):
-    (ROOT / "release_config.json").write_text(json.dumps({"repo": repo}) + "\n", encoding="utf-8")
+    f = ROOT / "release_config.json"
+    cfg = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    cfg["repo"] = repo
+    f.write_text(json.dumps(cfg) + "\n", encoding="utf-8")
     (ROOT / "android/app/src/main/assets/update_repo.txt").write_text(repo, encoding="utf-8")
 
 
