@@ -20,8 +20,9 @@ icon = str(ROOT / "packaging" / ("icon.icns" if IS_MAC else "icon.ico" if IS_WIN
 a = Analysis([str(ROOT / "hamkelasi.py")], pathex=[str(ROOT)], datas=datas, hiddenimports=hidden,
              excludes=["tkinter", "matplotlib", "numpy", "pandas"], noarchive=False)
 pyz = PYZ(a.pure)
+import os
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="Hamkelasi", console=False, icon=icon,
-          )
+          target_arch=os.environ.get("HK_TARGET_ARCH") or None)   # macOS: "arm64" cross-builds on an Intel Mac
 coll = COLLECT(exe, a.binaries, a.datas, name="Hamkelasi")
 if IS_MAC:
     app = BUNDLE(coll, name="Hamkelasi.app", icon=icon, bundle_identifier="ir.vctracker.desktop",

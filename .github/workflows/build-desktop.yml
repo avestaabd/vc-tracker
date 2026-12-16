@@ -48,7 +48,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-latest, arch: arm64}
           - {os: macos-15-intel, arch: intel}
     runs-on: ${{ matrix.os }}
     steps:
@@ -68,6 +67,45 @@ jobs:
           hdiutil create -volname Hamkelasi -srcfolder dmg -ov -format UDZO "Hamkelasi-mac-${{ matrix.arch }}.dmg"
       - uses: actions/upload-artifact@v4
         with: {name: "mac-${{ matrix.arch }}", path: "Hamkelasi-mac-${{ matrix.arch }}.dmg"}
+
+  # GitHub's Apple-chip Macs never pick up this repo's jobs, so the Apple-chip app is cross-built on an Intel Mac:
+  # python.org's universal Python + universal/arm64 wheels, and PyInstaller told to output arm64 only.
+  mac-arm64:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Universal Python from python.org
+        run: |
+          curl -sSLo py.pkg https://www.python.org/ftp/python/3.12.10/python-3.12.10-macos11.pkg
+          sudo installer -pkg py.pkg -target /
+          PY=/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12
+          lipo -archs "$PY"
+          $PY -m venv v && v/bin/pip install -q pyinstaller
+      - name: Apple-chip libraries
+        run: |
+          v/bin/pip install -q --target deps --only-binary=:all: --python-version 3.12 --implementation cp \
+            --platform macosx_11_0_universal2 --platform macosx_11_0_arm64 -r requirements.txt
+          ls deps
+      - name: Build for arm64
+        run: PYTHONPATH="$PWD/deps" HK_TARGET_ARCH=arm64 v/bin/pyinstaller packaging/hamkelasi.spec --noconfirm
+      - name: Check every program file is arm64
+        run: |
+          bad=0
+          while IFS= read -r f; do
+            if file "$f" | grep -q "Mach-O"; then
+              archs=$(lipo -archs "$f" 2>/dev/null || echo "?")
+              case " $archs " in *" arm64 "*) ;; *) echo "NOT arm64: $f ($archs)"; bad=1;; esac
+            fi
+          done < <(find dist/Hamkelasi.app -type f)
+          file dist/Hamkelasi.app/Contents/MacOS/Hamkelasi
+          exit $bad
+      - name: Make the .dmg
+        run: |
+          codesign --force --deep -s - dist/Hamkelasi.app
+          mkdir dmg && cp -R dist/Hamkelasi.app dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname Hamkelasi -srcfolder dmg -ov -format UDZO Hamkelasi-mac-arm64.dmg
+      - uses: actions/upload-artifact@v4
+        with: {name: mac-arm64, path: Hamkelasi-mac-arm64.dmg}
 
   linux:
     runs-on: ubuntu-22.04          # older glibc, so the AppImage runs on more distros
@@ -110,7 +148,7 @@ jobs:
 
   attach:
     if: ${{ !cancelled() && inputs.release_tag != '' }}
-    needs: [windows, mac, linux]
+    needs: [windows, mac, mac-arm64, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
