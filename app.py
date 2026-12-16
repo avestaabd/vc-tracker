@@ -267,6 +267,35 @@ class Api:
         common.set_credentials(user, pw)
         return f"ok:{n}"
 
+    def browser_signin(self, site):
+        """Sign in in a Chrome window the student controls (captcha, unusual login pages), then check it like try_login."""
+        from kntu import login
+        from kntu.vc import VC
+        site = self._site(site)
+        if not site:
+            return "empty"
+        r = osutil.run(osutil.self_cmd("vc-login", site, window=True), cwd=ROOT, timeout=1000)
+        if r.returncode != 0:
+            return "cancel"
+        old = common.BASE
+        common.BASE = site
+        try:
+            v = VC()
+            v.login(mode="browser")
+            n = len(v.courses())
+        except Exception as e:
+            common.BASE = old
+            landing = ""
+            try:
+                landing = json.loads((common.DATA / "vc_cookies.json").read_text(encoding="utf-8")).get("landing", "")
+            except Exception:
+                pass
+            return f"notmoodle: {landing} {str(e)[:200]}"
+        cfg = dict(common.fresh())
+        cfg["site_url"], cfg["login"], cfg["login_way"] = site, "browser", "browser"
+        common.save_config(cfg)
+        return f"ok:{n}"
+
     def link_iphone(self):
         """Key for the iPhone web app (university-account users have no password it could use)."""
         from kntu.vc import VC

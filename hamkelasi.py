@@ -4,6 +4,7 @@
   Hamkelasi --sync [all|vc|msgs] background sync (scheduled task / launchd)
   Hamkelasi --join <class> [--now] join an online class
   Hamkelasi --msgs-login <telegram|bale> sign in to a messenger's web page
+  Hamkelasi --vc-login <site>   sign in to VC in a Chrome window (sites with a captcha or an unusual login)
   Hamkelasi --selftest          check the bundle loads (used by the build workflow), then exit
 """
 import os
@@ -29,6 +30,9 @@ def main():
         from kntu import msgs
         msgs.login(a[1])
         return
+    if a[:1] == ["--vc-login"]:
+        from kntu import login
+        sys.exit(0 if login.browser_signin(a[1].rstrip("/")) else 1)
     if a[:1] == ["--selftest"]:
         import app, sync, vc_join                      # noqa: F401  (all three must import from the bundle)
         from kntu import common, osutil, login, gcal   # noqa: F401

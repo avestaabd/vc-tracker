@@ -10,7 +10,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from . import common
-from .login import requests_login
+from .login import browser_signin, load_cookies, logged_in, requests_login
 from .common import (ASSIGN_DIR, course_name, get_credentials, meta_get, meta_set,
                      parse_activity_dates)
 
@@ -29,15 +29,31 @@ class VC:
 
     # ------------------------------------------------------------ auth
     def login(self, user=None, pw=None, mode=None):
+        cfg = common.fresh() if common.BASE == common.CONFIG.get("site_url", "").rstrip("/") else common.CONFIG
+        if (mode or cfg.get("login")) == "browser":
+            return self._cookie_login()
         if user is None:
             user, pw = get_credentials()
         if not user:
             raise RuntimeError("No VC login saved yet. Open Settings in the app and enter your VC username and password.")
-        cfg = common.fresh() if common.BASE == common.CONFIG.get("site_url", "").rstrip("/") else common.CONFIG
         r = requests_login(self.s, common.BASE, user, pw, mode or cfg.get("login", "auto"), cfg.get("login_way"))
         self.way = getattr(self.s, "login_way", None)
         self._grab_sesskey(r.text if "sesskey" in r.text else self.s.get(f"{common.BASE}/my/", timeout=30).text)
         log.info("logged in")
+
+    def _cookie_login(self):
+        """Signed in through the student's own Chrome window: reuse its cookies, refresh them quietly when expired."""
+        self.way = "browser"
+        for attempt in (1, 2):
+            if load_cookies(self.s, common.BASE):
+                r = self.s.get(f"{common.BASE}/my/", timeout=30)
+                if logged_in(r.url, common.BASE):
+                    self._grab_sesskey(r.text)
+                    log.info("logged in (browser sign-in)")
+                    return
+            if attempt == 1 and not browser_signin(common.BASE, headless=True):
+                break
+        raise RuntimeError("signin: your VC sign-in has expired. Open Hamkelasi and sign in again with Chrome.")
 
     def mobile_key(self):
         """A Moodle mobile-app key for this account, asked for the way the official Moodle app does (launch.php),

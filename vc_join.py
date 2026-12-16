@@ -55,6 +55,8 @@ def set_credentials():
 
 
 def get_credentials():
+    if CFG.get("login") == "browser":          # signed in through Chrome: cookies, no password
+        return None, None
     user, pw = common.get_credentials()
     if not user:
         log.error("No VC login saved. Open Settings in the app (or run: python vc_join.py --set-credentials)")

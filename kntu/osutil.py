@@ -20,13 +20,14 @@ else:
 
 
 def self_cmd(kind, *args, window=False):
-    """Command line that runs one of the app's helpers: 'sync', 'join' or 'msgs-login'.
+    """Command line that runs one of the app's helpers: 'sync', 'join', 'msgs-login' or 'vc-login'.
     Packaged: the app's own executable with a flag. From source: the matching script."""
     if FROZEN:
         return [sys.executable, f"--{kind}", *args]
     py = PYW if window else sys.executable
     return {"sync": [py, str(ROOT / "sync.py")], "join": [py, str(ROOT / "vc_join.py")],
-            "msgs-login": [py, "-m", "kntu.msgs", "login"]}[kind] + list(args)
+            "msgs-login": [py, "-m", "kntu.msgs", "login"],
+            "vc-login": [py, "-m", "kntu.login"]}[kind] + list(args)
 
 
 def run(cmd, **kw):

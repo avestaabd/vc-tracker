@@ -4,7 +4,12 @@ Two flavours share one strategy:
   * requests_login(session, base, user, pw, mode)  - used by sync (fast, no browser)
   * browser_login(page, base, user, pw, mode)      - used by the class auto-joiner (Playwright)
 mode: "auto" tries the university-account button first when the site has one, then the Moodle form.
+mode "browser": the student signs in themself in a Chrome window (captcha, odd login pages); the app keeps
+that window's cookies in data/vc_cookies.json and refreshes them from the same Chrome profile when they expire.
+
+  python -m kntu.login <site>    # opens the Chrome window for that sign-in
 """
+import json
 import re
 import time
 from urllib.parse import urljoin, urlparse
@@ -17,7 +22,8 @@ USER_NAMES = ("username", "user", "email", "login", "j_username", "uname", "user
 
 def logged_in(url, base):
     u, b = urlparse(url), urlparse(base)
-    return u.hostname == b.hostname and "/login/" not in u.path
+    p = u.path.lower()
+    return u.hostname == b.hostname and "/login" not in p and "/cas/" not in p
 
 
 def _order(mode, has_sso, pref=None):
@@ -118,6 +124,10 @@ def _requests_login(s, base, user, pw, mode, pref):
 
 # ---------------------------------------------------------------- browser (Playwright)
 def browser_login(page, base, user, pw, mode="auto"):
+    if mode == "browser":                      # cookies from the student's own Chrome sign-in
+        page.context.add_cookies(saved_cookies(base))
+        page.goto(f"{base}/my/", wait_until="domcontentloaded")
+        return logged_in(page.url, base)
     page.goto(f"{base}/login/index.php", wait_until="domcontentloaded")
     if logged_in(page.url, base):
         return True
@@ -141,3 +151,86 @@ def browser_login(page, base, user, pw, mode="auto"):
         except Exception:
             continue
     return False
+
+
+# ---------------------------------------------------------------- the student's own sign-in in Chrome
+def _paths():
+    from .common import DATA
+    return DATA / "vc-profile", DATA / "vc_cookies.json"
+
+
+def _open(p, headless):
+    """Chrome if it is installed, else Edge, else Playwright's own Chromium."""
+    profile, _ = _paths()
+    err = None
+    for channel in ("chrome", "msedge", None):
+        try:
+            return p.chromium.launch_persistent_context(
+                str(profile), channel=channel, headless=headless, no_viewport=not headless,
+                args=["--disable-blink-features=AutomationControlled"])
+        except Exception as e:
+            err = e
+    raise RuntimeError(f"nobrowser: install Google Chrome, then try again ({type(err).__name__})")
+
+
+def _save(ctx, base, page):
+    _, path = _paths()
+    path.write_text(json.dumps({"base": base, "at": int(time.time()), "landing": page.url,
+                                "cookies": ctx.cookies()}), encoding="utf-8")
+
+
+def saved_cookies(base):
+    _, path = _paths()
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    return d["cookies"] if d.get("base") == base else []
+
+
+def load_cookies(s, base):
+    """Put the saved Chrome sign-in into a requests.Session. False when there is none for this site."""
+    ck = saved_cookies(base)
+    for c in ck:
+        s.cookies.set(c["name"], c["value"], domain=c.get("domain", "").lstrip("."), path=c.get("path", "/"))
+    return bool(ck)
+
+
+def browser_signin(base, headless=False, wait=900):
+    """Open the site's login page in Chrome and wait until the student is signed in (or closes the window).
+    headless=True: a quiet retry with the same profile, for when the saved session has expired."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        ctx = _open(p, headless)
+        page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        try:
+            r = page.goto(f"{base}/login/index.php", wait_until="domcontentloaded", timeout=60000)
+            if r is not None and r.status == 404:           # not Moodle: its own front page has the login
+                page.goto(base, wait_until="domcontentloaded", timeout=60000)
+        except Exception:
+            pass
+        end = time.time() + (25 if headless else wait)
+        ok = False
+        while time.time() < end:
+            try:
+                if page.is_closed():
+                    break
+                if logged_in(page.url, base) and page.locator("input[type=password]").count() == 0:
+                    page.wait_for_load_state("networkidle", timeout=15000)
+                    ok = True
+                    break
+                page.wait_for_timeout(1000)    # lets Playwright see the page move on (time.sleep would not)
+            except Exception:
+                time.sleep(1)
+        if ok:
+            _save(ctx, base, page)
+        try:
+            ctx.close()
+        except Exception:
+            pass
+        return ok
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(0 if browser_signin(sys.argv[1].rstrip("/")) else 1)
