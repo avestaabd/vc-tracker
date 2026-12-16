@@ -67,7 +67,7 @@ object Sync {
             for (r in vc.rooms) {
                 val c = courses.firstOrNull { it.getInt("id") == r.getInt("course_id") }
                 r.put("course", if (c != null) courseName(cfg, c.getInt("id"), c.optString("fullname")) else "")
-                try {   // weekly time, worked out from the room's past sessions
+                if (!r.has("guess")) try {   // weekly time, worked out from the room's past sessions
                     ScheduleGuess.guess(ScheduleGuess.sessions(vc.http.get("${vc.base}/mod/${r.optString("mod")}/view.php?id=${r.optInt("cmid")}").body))
                         ?.let { r.put("guess", it) }
                 } catch (e: Exception) { }

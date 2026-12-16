@@ -24,7 +24,7 @@ USER_NAMES = ("username", "user", "email", "login", "j_username", "uname", "user
 def logged_in(url, base):
     u, b = urlparse(url), urlparse(base)
     p = u.path.lower()
-    return u.hostname == b.hostname and "/login" not in p and "/cas/" not in p
+    return u.hostname == b.hostname and "login" not in p and "/cas/" not in p   # also custom pages like /local/vadanalogin/
 
 
 def _order(mode, has_sso, pref=None):

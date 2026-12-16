@@ -78,10 +78,11 @@ class MainActivity : Activity() {
     fun join(key: String) {
         val c = Store.config(this).optJSONObject("classes")?.optJSONObject(key) ?: return
         val cmid = c.optInt("cmid"); val mod = c.optString("mod", "adobeconnect")
-        if (cmid <= 0) { emit("error", "no room"); return }
+        if (cmid == 0) { emit("error", "no room"); return }
         emit("toast", c.optString("name"))
         openLoggedIn { vc ->
             if (mod == "adobeconnect") "${vc.base}/mod/adobeconnect/join.php?id=$cmid&sesskey=${vc.sesskey}&groupid=0"
+            else if (mod == "adobevc") "${vc.base}/local/adobevc/join.php?courseid=${kotlin.math.abs(cmid)}"
             else "${vc.base}/mod/$mod/view.php?id=$cmid"
         }
     }

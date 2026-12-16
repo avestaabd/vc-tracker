@@ -20,6 +20,28 @@ SKIP_MODS = {"label"}
 ONLINE_MODS = {"adobeconnect", "bigbluebuttonbn", "skyroom", "zoom", "jitsi", "webinar"}
 
 
+FA_DAYS = [("یکشنبه", "Sunday"), ("دوشنبه", "Monday"), ("سه شنبه", "Tuesday"), ("چهارشنبه", "Wednesday"),
+           ("پنجشنبه", "Thursday"), ("جمعه", "Friday"), ("شنبه", "Saturday")]
+SLOT = re.compile(r"(یکشنبه|دوشنبه|سه ?شنبه|چهارشنبه|پنج ?شنبه|جمعه|شنبه)\s*(\d{1,2}):(\d{2})\s*(?:الی|تا|-)\s*(\d{1,2}):(\d{2})")
+
+
+def vadana_schedule(soup):
+    """Weekly time from Vadana's «برنامه کلاسی: چهارشنبه 14:45 الی 17:45» line, as schedule_guess.guess returns it."""
+    p = next((x for x in soup.select("p.vci-item") if "برنامه کلاسی" in x.get_text()), None)
+    if not p:
+        return None
+    text = p.get_text(" ", strip=True).replace("\u200c", " ")
+    slots = [(m.group(1).replace(" ", ""), int(m.group(2)) * 60 + int(m.group(3)), int(m.group(4)) * 60 + int(m.group(5)))
+             for m in SLOT.finditer(text)]
+    if not slots:
+        return None
+    start, end = slots[0][1], slots[0][2]
+    names = {fa.replace(" ", ""): en for fa, en in FA_DAYS}
+    days = [names[d] for d, st, _ in slots if st == start and d in names]
+    return {"days": list(dict.fromkeys(days)), "start": f"{start // 60:02d}:{start % 60:02d}",
+            "minutes": max(30, end - start), "sure": True}
+
+
 class VC:
     def __init__(self):
         self.s = requests.Session()
@@ -107,6 +129,10 @@ class VC:
     def activities(self, course_id):
         soup = BeautifulSoup(self.get(f"/course/view.php?id={course_id}").text, "html.parser")
         out = []
+        join = soup.select_one('a[href*="/local/adobevc/join.php"]')   # Azad (Vadana): class link on the course page
+        if join:
+            self.rooms.append({"course_id": course_id, "cmid": -course_id, "mod": "adobevc", "name": "کلاس آنلاین",
+                               "guess": vadana_schedule(soup)})
         for li in soup.select("li.activity"):
             mod = next((c[8:] for c in li.get("class", []) if c.startswith("modtype_")), None)
             if mod in SKIP_MODS or not mod:
@@ -273,7 +299,8 @@ def sync(con):
         rm["course"] = next((course_name(c["id"], c["fullname"]) for c in courses if c["id"] == rm["course_id"]), "")
         try:                                  # weekly time, worked out from the room's past sessions
             from . import schedule_guess
-            rm["guess"] = schedule_guess.guess(schedule_guess.sessions(vc.get(f"/mod/{rm['mod']}/view.php?id={rm['cmid']}").text))
+            if "guess" not in rm:
+                rm["guess"] = schedule_guess.guess(schedule_guess.sessions(vc.get(f"/mod/{rm['mod']}/view.php?id={rm['cmid']}").text))
         except Exception:
             log.exception("schedule guess failed for room %s", rm["cmid"])
         rooms.append(rm)

@@ -38,7 +38,7 @@ object ScheduleGuess {
         val hits = s.filter { it.start / 30 * 30 == start }
         val week = listOf("Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday")
         val days = hits.map { it.day }.distinct().sortedBy { week.indexOf(it) }
-        val lens = hits.map { it.len }.filter { it > 0 }.sorted()
+        val lens = hits.map { it.len }.filter { it != 0 }.sorted()
         val med = if (lens.isEmpty()) 90 else lens[lens.size / 2]
         return JSONObject().put("days", JSONArray(days)).put("start", "%02d:%02d".format(start / 60, start % 60))
             .put("minutes", if (med <= 100) 90 else Math.round(med / 15.0).toInt() * 15).put("sure", hits.size >= 2)

@@ -133,6 +133,10 @@ def run(course_key, until):
             page.goto(f"{BASE}/mod/adobeconnect/join.php?id={course['cmid']}&sesskey={sesskey}&groupid=0",
                       wait_until="domcontentloaded", timeout=60000)
             click_open_in_browser(page)
+        elif mod == "adobevc":   # Azad (Vadana): the room is opened from the course, not a VC activity
+            page.goto(f"{BASE}/local/adobevc/join.php?courseid={abs(int(course['cmid']))}",
+                      wait_until="domcontentloaded", timeout=60000)
+            click_open_in_browser(page)
         elif mod == "bigbluebuttonbn":
             page.goto(f"{BASE}/mod/bigbluebuttonbn/view.php?id={course['cmid']}", wait_until="domcontentloaded")
             btn = page.locator("#join_button_input, a.bbb-btn-action, button:has-text('Join'), a:has-text('Join'), "

@@ -16,7 +16,7 @@ class Vc(base0: String) {
     val rooms = mutableListOf<JSONObject>()
 
     private fun host(u: String) = try { URI(u).host ?: "" } catch (e: Exception) { "" }
-    fun loggedIn(url: String) = host(url) == host(base) && !(URI(url).path ?: "").contains("/login/")
+    fun loggedIn(url: String) = host(url) == host(base) && (URI(url).path ?: "").lowercase().let { !it.contains("login") && !it.contains("/cas/") }   // also /local/vadanalogin/
 
     var way: String? = null      // which sign-in worked: "sso" or "moodle"
 
@@ -156,6 +156,9 @@ class Vc(base0: String) {
     fun activities(courseId: Int): List<JSONObject> {
         val doc = Jsoup.parse(http.get("$base/course/view.php?id=$courseId").body, base)
         val out = mutableListOf<JSONObject>()
+        if (doc.selectFirst("a[href*=/local/adobevc/join.php]") != null)   // Azad (Vadana): class link on the course page
+            rooms.add(JSONObject().put("course_id", courseId).put("cmid", -courseId).put("mod", "adobevc").put("name", "کلاس آنلاین")
+                .apply { vadanaSchedule(doc)?.let { put("guess", it) } })
         for (li in doc.select("li.activity")) {
             val mod = li.classNames().firstOrNull { it.startsWith("modtype_") }?.substring(8) ?: continue
             if (mod == "label") continue
@@ -174,6 +177,21 @@ class Vc(base0: String) {
                 .put("opens", opens ?: 0).put("due", due ?: 0))
         }
         return out
+    }
+
+    /** Weekly time from Vadana's «برنامه کلاسی: چهارشنبه 14:45 الی 17:45» line. */
+    private fun vadanaSchedule(doc: org.jsoup.nodes.Document): JSONObject? {
+        val text = doc.select("p.vci-item").firstOrNull { it.text().contains("برنامه کلاسی") }?.text()?.replace('\u200c', ' ') ?: return null
+        val names = mapOf("یکشنبه" to "Sunday", "دوشنبه" to "Monday", "سهشنبه" to "Tuesday", "چهارشنبه" to "Wednesday",
+            "پنجشنبه" to "Thursday", "جمعه" to "Friday", "شنبه" to "Saturday")
+        val slots = Regex("(یکشنبه|دوشنبه|سه ?شنبه|چهارشنبه|پنج ?شنبه|جمعه|شنبه)\\s*(\\d{1,2}):(\\d{2})\\s*(?:الی|تا|-)\\s*(\\d{1,2}):(\\d{2})")
+            .findAll(text).map { m -> val g = m.groupValues
+                Triple(g[1].replace(" ", ""), g[2].toInt() * 60 + g[3].toInt(), g[4].toInt() * 60 + g[5].toInt()) }.toList()
+        if (slots.isEmpty()) return null
+        val (_, start, end) = slots[0]
+        val days = slots.filter { it.second == start }.mapNotNull { names[it.first] }.distinct()
+        return JSONObject().put("days", JSONArray(days)).put("start", "%02d:%02d".format(start / 60, start % 60))
+            .put("minutes", maxOf(30, end - start)).put("sure", true)
     }
 
     fun assignDetail(cmid: Int): JSONObject {
