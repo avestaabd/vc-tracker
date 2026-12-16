@@ -88,7 +88,13 @@
       }
       L = { site, user, token: d.token, privatetoken: d.privatetoken || '' };
     }
-    const info = await ws('core_webservice_get_site_info', {}, L);
+    let info;
+    try { info = await ws('core_webservice_get_site_info', {}, L); }
+    catch (e) {
+      if (e.code === 'invalidtoken' || e.code === 'accessexception')
+        throw new Error(c.lang === 'fa' ? 'این کلید کار نمی‌کنه (شاید باطل شده). از «اتصال آیفون» یک کلید تازه بساز.' : 'That key does not work (it may have been revoked). Make a new one with Link iPhone.');
+      throw e;
+    }
     L.userid = info.userid; L.user = L.user || info.username || info.fullname || ''; L.fullname = info.fullname || '';
     wr(LS.login, L); pending = null;
     return L;
