@@ -30,7 +30,7 @@
 | اندروید | `Hamkelasi.apk` | فایل را باز کن و «نصب» را بزن. |
 | آیفون و آیپد | [avestaabd.github.io/vc-tracker](https://avestaabd.github.io/vc-tracker/) | در Safari باز کن، دکمه اشتراک‌گذاری و بعد «Add to Home Screen» را بزن. اگر با «حساب دانشگاهی» وارد VC می‌شوی، کلید را از «اتصال آیفون» در برنامه کامپیوتر یا اندروید بگیر. |
 | ویندوز | `Hamkelasi-Setup.exe` | اجرا کن و «Next» را بزن. ادمین لازم نیست. |
-| مک (M1 و جدیدتر) | `Hamkelasi-mac-arm64.dmg` | باز کن و هم‌کلاسی را داخل Applications بکش. بار اول روی برنامه راست‌کلیک کن و «Open» را بزن. |
+| مک (M1 و جدیدتر) | `Hamkelasi-mac-arm64.dmg` | باز کن و هم‌کلاسی را داخل Applications بکش. بار اول که مک گفت «Not Opened»، Done را بزن، بعد System Settings ← Privacy & Security ← پایین صفحه Open Anyway. یا در Terminal: `xattr -dr com.apple.quarantine /Applications/Hamkelasi.app` |
 | مک (اینتل) | `Hamkelasi-mac-intel.dmg` | مثل بالا. |
 | لینوکس | `Hamkelasi-x86_64.AppImage` | در ویژگی‌های فایل اجازه اجرا را بده و دوبار کلیک کن. روی اوبونتو و مینت آماده کار است. |
 
@@ -73,7 +73,7 @@ Get the file for your device from the [latest release](https://github.com/avesta
 | Android | `Hamkelasi.apk` | Open it and tap Install. |
 | iPhone and iPad | [avestaabd.github.io/vc-tracker](https://avestaabd.github.io/vc-tracker/) | Open it in Safari, tap Share, then Add to Home Screen. If you sign in to VC with the university account, get a key from Link iPhone in the desktop or Android app. |
 | Windows | `Hamkelasi-Setup.exe` | Run it and click Next. No admin rights needed. |
-| Mac (M1 and newer) | `Hamkelasi-mac-arm64.dmg` | Open it and drag Hamkelasi into Applications. The first time, right-click the app and choose Open. |
+| Mac (M1 and newer) | `Hamkelasi-mac-arm64.dmg` | Open it and drag Hamkelasi into Applications. The first time macOS says "Not Opened": click Done, then System Settings → Privacy & Security → Open Anyway at the bottom. Or in Terminal: `xattr -dr com.apple.quarantine /Applications/Hamkelasi.app` |
 | Mac (Intel) | `Hamkelasi-mac-intel.dmg` | Same as above. |
 | Linux | `Hamkelasi-x86_64.AppImage` | Allow it to run as a program in its properties, then double-click. Works out of the box on Ubuntu and Mint. |
 

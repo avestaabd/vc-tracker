@@ -63,7 +63,7 @@ jobs:
       - name: Make the .dmg
         run: |
           codesign --force --deep -s - dist/Hamkelasi.app        # ad-hoc signature (Apple Silicon refuses unsigned code)
-          mkdir dmg && cp -R dist/Hamkelasi.app dmg/ && ln -s /Applications dmg/Applications
+          mkdir dmg && cp -R dist/Hamkelasi.app dmg/ && ln -s /Applications dmg/Applications && cp packaging/How*.txt dmg/
           hdiutil create -volname Hamkelasi -srcfolder dmg -ov -format UDZO "Hamkelasi-mac-${{ matrix.arch }}.dmg"
       - uses: actions/upload-artifact@v4
         with: {name: "mac-${{ matrix.arch }}", path: "Hamkelasi-mac-${{ matrix.arch }}.dmg"}
@@ -106,7 +106,7 @@ jobs:
       - name: Make the .dmg
         run: |
           codesign --force --deep -s - dist/Hamkelasi.app
-          mkdir dmg && cp -R dist/Hamkelasi.app dmg/ && ln -s /Applications dmg/Applications
+          mkdir dmg && cp -R dist/Hamkelasi.app dmg/ && ln -s /Applications dmg/Applications && cp packaging/How*.txt dmg/
           hdiutil create -volname Hamkelasi -srcfolder dmg -ov -format UDZO Hamkelasi-mac-arm64.dmg
       - uses: actions/upload-artifact@v4
         with: {name: mac-arm64, path: Hamkelasi-mac-arm64.dmg}

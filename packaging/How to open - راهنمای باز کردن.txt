@@ -1,0 +1,21 @@
+Hamkelasi (هم‌کلاسی)
+
+1. Drag Hamkelasi into Applications.
+2. Open it from Applications. macOS will say "Hamkelasi Not Opened" because it is not from the App Store. Click Done.
+3. Open System Settings > Privacy & Security, scroll to the bottom and click "Open Anyway" next to Hamkelasi. Enter your Mac password and click Open.
+   You only need to do this once.
+
+Or, in Terminal:
+   xattr -dr com.apple.quarantine /Applications/Hamkelasi.app
+
+-----
+
+۱. هم‌کلاسی را داخل پوشه Applications بکش.
+۲. برنامه را از Applications باز کن. مک می‌گوید «Hamkelasi Not Opened» چون برنامه از App Store نیامده. Done را بزن.
+۳. System Settings و بعد Privacy & Security را باز کن، تا پایین برو و کنار Hamkelasi روی Open Anyway بزن. رمز مک را وارد کن و Open را بزن.
+   این کار فقط یک بار لازم است.
+
+یا در Terminal بزن:
+   xattr -dr com.apple.quarantine /Applications/Hamkelasi.app
+
+https://github.com/avestaabd/vc-tracker
