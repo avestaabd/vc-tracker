@@ -83,8 +83,9 @@ jobs:
           $PY -m venv v && v/bin/pip install -q pyinstaller
       - name: Apple-chip libraries
         run: |
+          v/bin/pip wheel -q --no-deps proxy_tools -w wh          # pywebview helper that only ships as source
           v/bin/pip install -q --target deps --only-binary=:all: --python-version 3.12 --implementation cp \
-            --platform macosx_11_0_universal2 --platform macosx_11_0_arm64 -r requirements.txt
+            --platform macosx_11_0_universal2 --platform macosx_11_0_arm64 --find-links wh -r requirements.txt
           ls deps
       - name: Build for arm64
         run: PYTHONPATH="$PWD/deps" HK_TARGET_ARCH=arm64 v/bin/pyinstaller packaging/hamkelasi.spec --noconfirm
