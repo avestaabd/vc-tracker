@@ -15,7 +15,7 @@ android {
         applicationId = "ir.vctracker.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
+        versionCode = 7
         versionName = "2.0"
     }
     signingConfigs {
