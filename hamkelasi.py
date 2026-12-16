@@ -5,6 +5,7 @@
   Hamkelasi --join <class> [--now] join an online class
   Hamkelasi --msgs-login <telegram|bale> sign in to a messenger's web page
   Hamkelasi --vc-login <site>   sign in to VC in a Chrome window (sites with a captcha or an unusual login)
+  Hamkelasi --vc-report <site> <folder>  save a redacted copy of an unsupported site's pages (student's choice)
   Hamkelasi --selftest          check the bundle loads (used by the build workflow), then exit
 """
 import os
@@ -29,6 +30,10 @@ def main():
     if a[:1] == ["--msgs-login"]:
         from kntu import msgs
         msgs.login(a[1])
+        return
+    if a[:1] == ["--vc-report"]:
+        from kntu import login
+        print(login.site_report(a[1].rstrip("/"), a[2]))
         return
     if a[:1] == ["--vc-login"]:
         from kntu import login

@@ -12,6 +12,7 @@ that window's cookies in data/vc_cookies.json and refreshes them from the same C
 import json
 import re
 import time
+from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 from bs4 import BeautifulSoup
@@ -231,6 +232,67 @@ def browser_signin(base, headless=False, wait=900):
         return ok
 
 
+# ---------------------------------------------------------------- site report (only when the student agrees)
+_KEYS = re.compile(r"class|course|lesson|exam|assign|calendar|schedule|lms|vc|virtual|کلاس|درس|تکلیف|آزمون|امتحان|برنامه|مجازی|تقویم|فعالیت", re.I)
+
+
+def _redact(html):
+    """Keep the page's structure and labels; mask what identifies the student."""
+    html = re.sub(r"<script\b.*?</script>", "", html, flags=re.S | re.I)
+    html = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[email]", html)
+    html = re.sub(r"[0-9\u06F0-\u06F9\u0660-\u0669]{5,}", lambda m: "#" * len(m.group()), html)   # IDs, phones
+    html = re.sub(r'(value|data-[\w-]+)="[^"]{3,}"', r'\1="[x]"', html)
+    html = re.sub(r"([?&][\w.-]+=)[^&\"'\s]{16,}", r"\1[x]", html)                                  # tokens in links
+    return html
+
+
+def site_report(base, out_dir, pages=12):
+    """Signed in already (browser_signin): save the landing page and the class/course pages it links to, redacted,
+    into one zip the student can send to the developer. Returns the zip's path."""
+    import zipfile
+    from playwright.sync_api import sync_playwright
+    _, path = _paths()
+    landing = json.loads(path.read_text(encoding="utf-8")).get("landing") or base
+    host = urlparse(base).hostname
+    out = Path(out_dir) / f"Hamkelasi-site-{host}-{time.strftime('%Y%m%d')}.zip"
+    with sync_playwright() as p, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        ctx = _open(p, True)
+        ctx.add_cookies(saved_cookies(base))
+        page = ctx.new_page()
+        seen, queue, urls = set(), [landing], []
+        while queue and len(urls) < pages:
+            u = queue.pop(0)
+            if u in seen:
+                continue
+            seen.add(u)
+            try:
+                page.goto(u, wait_until="networkidle", timeout=45000)
+            except Exception:
+                continue
+            if not logged_in(page.url, base):
+                continue
+            n = len(urls)
+            urls.append(page.url)
+            z.writestr(f"page{n:02d}.html", _redact(page.content()))
+            for frame in page.frames[1:4]:               # many portals put the real page in an iframe
+                try:
+                    z.writestr(f"page{n:02d}_frame{page.frames.index(frame)}.html", _redact(frame.content()))
+                except Exception:
+                    pass
+            links = page.eval_on_selector_all("a[href]", "as => as.map(a => [a.href, (a.innerText||'').trim()])")
+            for href, text in links:
+                if urlparse(href).hostname == host and href not in seen and _KEYS.search(href + " " + text):
+                    queue.append(href.split("#")[0])
+        z.writestr("README.txt", f"Hamkelasi site report for {host}\nPages: {len(urls)}\n" +
+                   "\n".join(re.sub(r"([?&][\w.-]+=)[^&]{16,}", r"\1[x]", u) for u in urls) +
+                   "\n\nNumbers of 5+ digits, emails and form values are masked. Scripts are removed.\n")
+        ctx.close()
+    return out
+
+
 if __name__ == "__main__":
     import sys
+    if sys.argv[1] == "--report":
+        print(site_report(sys.argv[2].rstrip("/"), sys.argv[3]))
+        sys.exit(0)
     sys.exit(0 if browser_signin(sys.argv[1].rstrip("/")) else 1)

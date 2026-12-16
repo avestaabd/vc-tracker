@@ -296,6 +296,21 @@ class Api:
         common.save_config(cfg)
         return f"ok:{n}"
 
+    def site_report(self, site):
+        """The student agreed to help add their university: save a redacted copy of its pages and show the file."""
+        site = self._site(site)
+        out = Path.home() / "Desktop"
+        out = out if out.is_dir() else ROOT
+        r = osutil.run(osutil.self_cmd("vc-report", site, str(out), window=True), cwd=ROOT, timeout=600,
+                       capture_output=True, text=True)
+        path = (r.stdout or "").strip().splitlines()[-1:] or [""]
+        if r.returncode != 0 or not Path(path[0]).exists():
+            return {"ok": False, "error": (r.stderr or "")[-300:]}
+        osutil.open_path(out)
+        contact = json.loads((common.RES / "release_config.json").read_text(encoding="utf-8")).get("contact", "") \
+            if (common.RES / "release_config.json").exists() else ""
+        return {"ok": True, "path": path[0], "contact": contact}
+
     def link_iphone(self):
         """Key for the iPhone web app (university-account users have no password it could use)."""
         from kntu.vc import VC

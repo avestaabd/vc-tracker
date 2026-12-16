@@ -27,7 +27,8 @@ def self_cmd(kind, *args, window=False):
     py = PYW if window else sys.executable
     return {"sync": [py, str(ROOT / "sync.py")], "join": [py, str(ROOT / "vc_join.py")],
             "msgs-login": [py, "-m", "kntu.msgs", "login"],
-            "vc-login": [py, "-m", "kntu.login"]}[kind] + list(args)
+            "vc-login": [py, "-m", "kntu.login"],
+            "vc-report": [py, "-m", "kntu.login", "--report"]}[kind] + list(args)
 
 
 def run(cmd, **kw):
