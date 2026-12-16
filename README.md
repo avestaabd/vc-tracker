@@ -1,108 +1,104 @@
-# هم‌کلاسی (Hamkelasi)
+<p align="center"><img src="docs/img/banner.jpg" alt="Hamkelasi (هم‌کلاسی)" width="100%"></p>
 
-نام قبلی: VC Tracker. Formerly VC Tracker.
+<h1 align="center">هم‌کلاسی · Hamkelasi</h1>
 
-[دانلود آخرین نسخه / Download the latest version](https://github.com/avestaabd/vc-tracker/releases/latest) · اندروید، آیفون، ویندوز، مک و لینوکس
+<p align="center">
+<a href="https://github.com/avestaabd/vc-tracker/releases/latest"><b>دانلود آخرین نسخه / Download</b></a> ·
+<a href="https://avestaabd.github.io/vc-tracker/">نسخه آیفون / iPhone web app</a><br>
+اندروید · آیفون · ویندوز · مک · لینوکس · رایگان، متن‌باز (MIT)، بدون تبلیغ<br>
+<sub>نام قبلی: VC Tracker · Formerly VC Tracker</sub>
+</p>
 
-متن‌باز با مجوز MIT. Open source under the MIT license.
+<p align="center">
+<img src="docs/img/phone_today.jpg" width="23%" alt="امروز">
+<img src="docs/img/phone_assign.jpg" width="23%" alt="تکالیف">
+<img src="docs/img/phone_calendar.jpg" width="23%" alt="تقویم">
+<img src="docs/img/phone_exams.jpg" width="23%" alt="امتحان و نمره">
+</p>
 
 <div dir="rtl">
 
 ## فارسی
 
-**هم‌کلاسی** برنامه‌ای برای اندروید و ویندوز است که کارهای درسی دانشجو را یک‌جا نشان می‌دهد:
+**هم‌کلاسی** به سامانه آموزش مجازی دانشگاهت (VC یا LMS روی Moodle) وصل می‌شود و کارهای درسی‌ات را یک‌جا نشان می‌دهد. با بیش از ۵۰ دانشگاه کار می‌کند.
 
-- **تکالیف:** همه تکالیف و پروژه‌های سامانه VC (هر سامانه Moodle)، با مهلت، وضعیت تحویل و نمره؛ کارهای تحویل‌شده خودکار علامت می‌خورند.
-- **گروه‌ها:** پیام‌های گروه‌ها و کانال‌های درس در تلگرام و بله، و برجسته‌شدن پیام‌های مهم (امتحان، مهلت، تمدید، لغو کلاس).
-- **خلاصه هوشمند:** خلاصه روزانه به فارسی با Claude یا یک مدل محلی رایگان (Ollama)؛ مهلت‌ها همیشه مستقیم از VC می‌آیند.
-- **ورود خودکار به کلاس:** ورود به کلاس آنلاین (Adobe Connect یا BigBlueButton) سر ساعت.
-- **اعلان‌ها:** اعلان ویندوز برای مهلت‌های نزدیک و پیام‌های مهم.
-- **تقویم:** تقویم شمسی با رویدادهای VC، مهلت‌ها، امتحان‌ها و کلاس‌ها؛ همگام با تقویم گوگل.
-- **امتحان و نمره:** امتحان‌های پیش رو، نمره‌های VC و محاسبه معدل.
+<p align="center">
+<img src="docs/img/feature_autojoin.jpg" width="32%" alt="ورود خودکار به کلاس">
+<img src="docs/img/feature_deadlines.jpg" width="32%" alt="مهلت‌ها">
+<img src="docs/img/feature_groups.jpg" width="32%" alt="پیام‌های مهم گروه">
+</p>
+
+- **ورود خودکار به کلاس:** سر ساعت کلاس، خودش وارد کلاس آنلاین (Adobe Connect یا BigBlueButton) می‌شود؛ روی گوشی با یک لمس از اعلان.
+- **تکالیف و مهلت‌ها:** همه تکالیف همه درس‌ها با مهلت دقیق، یادآوری قبل از مهلت، و خط خوردن خودکار کارهای تحویل‌شده.
+- **پیام‌های مهم گروه‌ها:** گروه‌ها و کانال‌های درس در تلگرام و بله داخل برنامه؛ امتحان، تمدید و لغو کلاس از بین حرف‌های بچه‌ها جدا و پررنگ می‌شوند (نسخه کامپیوتر).
+- **تقویم:** تقویم شمسی با مهلت‌ها، امتحان‌ها، کلاس‌ها و رویدادهای VC؛ همگام با تقویم گوگل.
+- **امتحان و نمره:** شمارش معکوس امتحان‌ها، نمره‌های VC و محاسبه معدل.
+- **خلاصه هوشمند:** خلاصه کوتاه پیام‌ها و کارها با سرویس هوش مصنوعی دلخواه (از جمله سرویس‌های ایرانی بدون VPN) یا یک مدل محلی رایگان.
 - **ظاهر:** حالت تیره، مشکی و روشن.
 
-### نصب
+### دانلود و نصب
 
-از [صفحه آخرین نسخه](https://github.com/avestaabd/vc-tracker/releases/latest) فایل دستگاهت را بگیر:
+از [صفحه آخرین نسخه](https://github.com/avestaabd/vc-tracker/releases/latest) فایل دستگاهت را بگیر. [راهنمای کامل فارسی (PDF)](https://github.com/avestaabd/vc-tracker/releases/latest/download/Hamkelasi-Guide-FA.pdf) هم همان‌جاست.
 
 | دستگاه | فایل | نصب |
 |---|---|---|
-| اندروید | `Hamkelasi.apk` | فایل را باز کن و «نصب» را بزن. |
-| آیفون و آیپد | [avestaabd.github.io/vc-tracker](https://avestaabd.github.io/vc-tracker/) | در Safari باز کن، دکمه اشتراک‌گذاری و بعد «Add to Home Screen» را بزن. اگر با «حساب دانشگاهی» وارد VC می‌شوی، کلید را از «اتصال آیفون» در برنامه کامپیوتر یا اندروید بگیر. |
-| ویندوز | `Hamkelasi-Setup.exe` | اجرا کن و «Next» را بزن. ادمین لازم نیست. |
-| مک (M1 و جدیدتر) | `Hamkelasi-mac-arm64.dmg` | باز کن و هم‌کلاسی را داخل Applications بکش. بار اول که مک گفت «Not Opened»، Done را بزن، بعد System Settings ← Privacy & Security ← پایین صفحه Open Anyway. یا در Terminal: `xattr -dr com.apple.quarantine /Applications/Hamkelasi.app` |
+| اندروید | `Hamkelasi.apk` | فایل را باز کن و «نصب» را بزن. اگر Play Protect گفت سازنده را نمی‌شناسد، «جزئیات بیشتر» و بعد «نصب در هر صورت». |
+| آیفون و آیپد | [avestaabd.github.io/vc-tracker](https://avestaabd.github.io/vc-tracker/) | در Safari باز کن، دکمه اشتراک‌گذاری و بعد «Add to Home Screen». اگر با «حساب دانشگاهی» وارد VC می‌شوی، کلید را از «اتصال آیفون» در برنامه کامپیوتر یا اندروید بگیر. |
+| ویندوز | `Hamkelasi-Setup.exe` | اجرا کن و «Next» را بزن. اگر پنجره آبی آمد: More info و بعد Run anyway. |
+| مک (M1 و جدیدتر) | `Hamkelasi-mac-arm64.dmg` | هم‌کلاسی را داخل Applications بکش. بار اول که مک گفت «Not Opened»، Done را بزن، بعد System Settings ← Privacy & Security ← پایین صفحه Open Anyway. یا در Terminal: `xattr -dr com.apple.quarantine /Applications/Hamkelasi.app` |
 | مک (اینتل) | `Hamkelasi-mac-intel.dmg` | مثل بالا. |
-| لینوکس | `Hamkelasi-x86_64.AppImage` | در ویژگی‌های فایل اجازه اجرا را بده و دوبار کلیک کن. روی اوبونتو و مینت آماده کار است. |
+| لینوکس | `Hamkelasi-x86_64.AppImage` | در ویژگی‌های فایل اجازه اجرا را بده و دوبار کلیک کن. |
 
-برای ورود خودکار به کلاس، Google Chrome یا Microsoft Edge را نصب داشته باش. بار اول برنامه دانشگاهت را می‌پرسد، با نام کاربری VC وارد می‌شوی (با فرم خود VC یا «حساب دانشگاهی») و درس‌ها، تکالیف و ساعت کلاس‌ها خودکار پیدا می‌شوند. رمز فقط روی همان دستگاه می‌ماند.
-
-**گروه‌ها:** «ورود به تلگرام» یا «ورود به بله» را بزن و با گوشی QR را اسکن کن. بعد با «افزودن گفت‌وگو» گروه‌های درس را اضافه کن.
-
-اجرا از کد (برای برنامه‌نویس‌ها): Python 3.11+ لازم است؛ در ویندوز `setup.ps1` و در مک و لینوکس `setup.sh` را اجرا کن.
+بار اول برنامه دانشگاهت را می‌پرسد و با نام کاربری VC وارد می‌شوی (با فرم خود VC یا «حساب دانشگاهی»). درس‌ها، تکالیف و کلاس‌ها خودکار پیدا می‌شوند؛ اولین همگام‌سازی فقط بار اول چند دقیقه طول می‌کشد. رمز فقط روی همان دستگاه می‌ماند.
 
 ### نکته‌ها
 
-- **روش ورود:** اگر دانشگاهت دکمه «حساب دانشگاهی» دارد، «خودکار» یا «صفحه حساب دانشگاهی» را انتخاب کن.
-- **خلاصه هوشمند:** برای خلاصه رایگان، [Ollama](https://ollama.com) را نصب کن و یک بار `ollama pull qwen3.5:9b` را اجرا کن.
-- **تلگرام:** ممکن است به VPN نیاز داشته باشد.
-- **حریم خصوصی:** همه داده‌ها فقط روی کامپیوتر خودت می‌ماند (پوشه `data`).
-- **متن‌باز:** کد برنامه همین‌جاست؛ می‌توانی ببینی رمزت کجا می‌رود (فقط به خود VC). مشکل یا پیشنهاد داشتی در بخش Issues بنویس.
+- **ورود خودکار به کلاس روی کامپیوتر:** Google Chrome یا Microsoft Edge نصب باشد.
+- **گروه‌ها (کامپیوتر):** «ورود به تلگرام» یا «ورود به بله» را بزن، QR را با گوشی اسکن کن و گروه‌های درس را اضافه کن. تلگرام وب ممکن است VPN بخواهد. برنامه فقط می‌خواند و چیزی نمی‌فرستد.
+- **نسخه آیفون:** وقتی بسته است اعلان نمی‌فرستد و خلاصه هوشمند و تقویم گوگل را ندارد.
+- **حریم خصوصی:** برنامه هیچ سروری ندارد و مستقیم با VC دانشگاهت حرف می‌زند. کد همین‌جاست؛ می‌توانی ببینی رمزت فقط به خود VC می‌رود.
+- **مشکل یا پیشنهاد:** از بخش «بازخورد» در برنامه، یا در [Issues](https://github.com/avestaabd/vc-tracker/issues).
 
-### نسخه اندروید
-
-فایل `Hamkelasi.apk` را روی گوشی باز کن و نصب را بزن (اگر پرسید، «نصب از منابع ناشناس» را برای همان برنامه اجازه بده). در تنظیمات برنامه آدرس VC، نام کاربری و رمز را وارد کن. برنامه بدون کامپیوتر کار می‌کند: هر ساعت همگام‌سازی می‌کند، قبل از مهلت‌ها و سر ساعت کلاس اعلان می‌دهد و با زدن روی اعلان وارد کلاس می‌شوی. پیام‌های تلگرام/بله و خلاصه هوشمند فقط در نسخه کامپیوتر هستند.
+ساخته اوستا عبدالحسین‌پور، دانشجوی مهندسی برق دانشگاه صنعتی خواجه‌نصیرالدین طوسی.
+تقدیم به تمامی دانشجویان سرزمین شیران 🦁
 
 </div>
 
 ## English
 
-**VC Tracker** is a Windows desktop app that puts a student's coursework in one place:
+**Hamkelasi** connects to your university's Moodle-based VC (virtual classroom) site and puts your coursework in one place. It works with more than 50 Iranian universities.
 
-- **Assignments:** every assignment from any Moodle "VC" site, with due dates, submission status and grades. Submitted work is marked automatically.
-- **Groups:** course groups and channels on Telegram and Bale, with important messages (exams, deadlines, extensions, cancellations) highlighted.
-- **AI digest:** a daily summary in Farsi or English, using Claude or a free local model (Ollama). Deadlines always come straight from VC, never from the AI.
-- **Class auto-join:** joins online classes (Adobe Connect or BigBlueButton) on schedule.
-- **Notifications:** Windows notifications for close deadlines and important messages.
+- **Class auto-join:** joins your online class (Adobe Connect or BigBlueButton) at class time on the computer; on the phone, one tap on the notification.
+- **Assignments and deadlines:** every assignment from every course with its exact due date, reminders before it's due, and submitted work ticked off automatically.
+- **Important group messages:** your Telegram and Bale course groups inside the app, with exams, extensions and cancelled classes pulled out of the chatter (desktop).
+- **Calendar:** a Persian (Jalali) calendar of deadlines, exams, classes and VC events, synced with Google Calendar.
+- **Exams and grades:** exam countdowns, VC grades and GPA.
+- **AI summary:** a short digest from the AI service you choose, including Iranian ones that work without a VPN, or a free local model.
 
-### Install
+### Download
 
-Get the file for your device from the [latest release](https://github.com/avestaabd/vc-tracker/releases/latest):
+Get the file for your device from the [latest release](https://github.com/avestaabd/vc-tracker/releases/latest).
 
 | Device | File | How |
 |---|---|---|
-| Android | `Hamkelasi.apk` | Open it and tap Install. |
+| Android | `Hamkelasi.apk` | Open it and tap Install. If Play Protect says it doesn't recognise the developer, tap More details, then Install anyway. |
 | iPhone and iPad | [avestaabd.github.io/vc-tracker](https://avestaabd.github.io/vc-tracker/) | Open it in Safari, tap Share, then Add to Home Screen. If you sign in to VC with the university account, get a key from Link iPhone in the desktop or Android app. |
-| Windows | `Hamkelasi-Setup.exe` | Run it and click Next. No admin rights needed. |
-| Mac (M1 and newer) | `Hamkelasi-mac-arm64.dmg` | Open it and drag Hamkelasi into Applications. The first time macOS says "Not Opened": click Done, then System Settings → Privacy & Security → Open Anyway at the bottom. Or in Terminal: `xattr -dr com.apple.quarantine /Applications/Hamkelasi.app` |
+| Windows | `Hamkelasi-Setup.exe` | Run it and click Next. If a blue SmartScreen window appears: More info, then Run anyway. |
+| Mac (M1 and newer) | `Hamkelasi-mac-arm64.dmg` | Drag Hamkelasi into Applications. The first time macOS says "Not Opened": click Done, then System Settings → Privacy & Security → Open Anyway at the bottom. Or in Terminal: `xattr -dr com.apple.quarantine /Applications/Hamkelasi.app` |
 | Mac (Intel) | `Hamkelasi-mac-intel.dmg` | Same as above. |
-| Linux | `Hamkelasi-x86_64.AppImage` | Allow it to run as a program in its properties, then double-click. Works out of the box on Ubuntu and Mint. |
+| Linux | `Hamkelasi-x86_64.AppImage` | Allow it to run as a program in its properties, then double-click. |
 
-Class auto-join needs Google Chrome or Microsoft Edge. On first launch the app asks for your university and VC login (VC's own form or the university account button) and finds your courses, assignments and class times by itself. The password stays on that device.
+On first launch the app asks for your university and your VC login (VC's own form or the university account button), then finds your courses, assignments and classes by itself. The first sync takes a few minutes, once. Your password stays on that device.
 
-**Groups:** press **Log in to Telegram** or **Log in to Bale**, scan the QR code with your phone, then use **Add chat** to add your course groups.
-
-Running from source: needs Python 3.11+; run `setup.ps1` on Windows or `setup.sh` on macOS/Linux.
-
-### Android app
-
-Open `Hamkelasi.apk` on the phone and tap Install (allow "install unknown apps" for the app you opened it from if asked). In Settings, enter your VC address, username and password. It works without a PC: it syncs every hour, notifies you before deadlines and at class time, and tapping the class notification joins the room. Telegram/Bale messages and the AI summary are desktop-only.
+The apps aren't signed with paid Apple or Google developer accounts, because those aren't open to developers living in Iran. That's why Android and macOS show a warning the first time.
 
 ### Open source
 
-VC Tracker is MIT-licensed, so anyone can read, change and share it. Report bugs or ideas under Issues; pull requests are welcome.
+MIT-licensed: anyone can read, change and share it. Report bugs or ideas under [Issues](https://github.com/avestaabd/vc-tracker/issues); pull requests are welcome.
 
-Releasing (maintainers): `python release.py 1.2 --fa "…" --en "…"` builds the APK and zip and publishes a GitHub release; installed apps notify users within about 6 hours.
-
-### Files
-
-| Path | What it is |
-|---|---|
-| `config.json` | Your settings. The app edits it; there's no need to touch it. |
-| `groups.json` | The chats being tracked. |
-| `data/` | Local database and browser profile. Private: never share it. |
-| `assignments/` | One folder per assignment, with its brief and attachments. |
-| `logs/` | Logs for troubleshooting. |
+- Running from source: Python 3.11+; run `setup.ps1` on Windows or `setup.sh` on macOS/Linux.
+- Releasing (maintainers): `python release.py <version> --fa "…" --en "…"` publishes a release; the desktop installers are built by the `build-desktop` workflow and the iPhone web app by `web-app`.
 
 ---
 
-VC Tracker is an independent open-source project and is not affiliated with any university.
+Hamkelasi is an independent student project and is not affiliated with or endorsed by any university.

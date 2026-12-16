@@ -13,6 +13,7 @@ FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "ui").rglob("*") if p.is_fil
 FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "brand").glob("shared_*.js")]
 FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "packaging").glob("*") if p.is_file()]
 FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "web").glob("*") if p.is_file()]
+FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "docs" / "img").glob("*") if p.is_file()]
 FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "android/app/src").rglob("*") if p.is_file()]
 NEVER = ("vctracker.jks", "keystore.properties", "local.properties", "config.json", "groups.json", "tracker.db")
 
