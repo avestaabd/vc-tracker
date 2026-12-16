@@ -23,9 +23,9 @@
 **هم‌کلاسی** به سامانه آموزش مجازی دانشگاهت (VC یا LMS روی Moodle) وصل می‌شود و کارهای درسی‌ات را یک‌جا نشان می‌دهد. با بیش از ۵۰ دانشگاه کار می‌کند.
 
 <p align="center">
-<img src="docs/img/feature_autojoin.jpg" width="32%" alt="ورود خودکار به کلاس">
-<img src="docs/img/feature_deadlines.jpg" width="32%" alt="مهلت‌ها">
 <img src="docs/img/feature_groups.jpg" width="32%" alt="پیام‌های مهم گروه">
+<img src="docs/img/feature_deadlines.jpg" width="32%" alt="مهلت‌ها">
+<img src="docs/img/feature_autojoin.jpg" width="32%" alt="ورود خودکار به کلاس">
 </p>
 
 - **ورود خودکار به کلاس:** سر ساعت کلاس، خودش وارد کلاس آنلاین (Adobe Connect یا BigBlueButton) می‌شود؛ روی گوشی با یک لمس از اعلان.
