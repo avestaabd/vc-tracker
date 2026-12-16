@@ -20,7 +20,7 @@ HEAD = """<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="هم‌کلاسی">
+<meta name="apple-mobile-web-app-title" content="Hamkelasi">
 <script src="shim.js"></script>
 """
 

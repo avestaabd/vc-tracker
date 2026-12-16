@@ -30,7 +30,8 @@
 | اندروید | `Hamkelasi.apk` | فایل را باز کن و «نصب» را بزن. |
 | آیفون و آیپد | [avestaabd.github.io/vc-tracker](https://avestaabd.github.io/vc-tracker/) | در Safari باز کن، دکمه اشتراک‌گذاری و بعد «Add to Home Screen» را بزن. اگر با «حساب دانشگاهی» وارد VC می‌شوی، کلید را از «اتصال آیفون» در برنامه کامپیوتر یا اندروید بگیر. |
 | ویندوز | `Hamkelasi-Setup.exe` | اجرا کن و «Next» را بزن. ادمین لازم نیست. |
-| مک | `Hamkelasi-mac-intel.dmg` (روی مک‌های M1 و جدیدتر هم اجرا می‌شود) | باز کن و هم‌کلاسی را داخل Applications بکش. بار اول روی برنامه راست‌کلیک کن و «Open» را بزن. |
+| مک (M1 و جدیدتر) | `Hamkelasi-mac-arm64.dmg` | باز کن و هم‌کلاسی را داخل Applications بکش. بار اول روی برنامه راست‌کلیک کن و «Open» را بزن. |
+| مک (اینتل) | `Hamkelasi-mac-intel.dmg` | مثل بالا. |
 | لینوکس | `Hamkelasi-x86_64.AppImage` | در ویژگی‌های فایل اجازه اجرا را بده و دوبار کلیک کن. روی اوبونتو و مینت آماده کار است. |
 
 برای ورود خودکار به کلاس، Google Chrome یا Microsoft Edge را نصب داشته باش. بار اول برنامه دانشگاهت را می‌پرسد، با نام کاربری VC وارد می‌شوی (با فرم خود VC یا «حساب دانشگاهی») و درس‌ها، تکالیف و ساعت کلاس‌ها خودکار پیدا می‌شوند. رمز فقط روی همان دستگاه می‌ماند.
@@ -72,7 +73,8 @@ Get the file for your device from the [latest release](https://github.com/avesta
 | Android | `Hamkelasi.apk` | Open it and tap Install. |
 | iPhone and iPad | [avestaabd.github.io/vc-tracker](https://avestaabd.github.io/vc-tracker/) | Open it in Safari, tap Share, then Add to Home Screen. If you sign in to VC with the university account, get a key from Link iPhone in the desktop or Android app. |
 | Windows | `Hamkelasi-Setup.exe` | Run it and click Next. No admin rights needed. |
-| Mac | `Hamkelasi-mac-intel.dmg` (also runs on M1 and newer) | Open it and drag Hamkelasi into Applications. The first time, right-click the app and choose Open. |
+| Mac (M1 and newer) | `Hamkelasi-mac-arm64.dmg` | Open it and drag Hamkelasi into Applications. The first time, right-click the app and choose Open. |
+| Mac (Intel) | `Hamkelasi-mac-intel.dmg` | Same as above. |
 | Linux | `Hamkelasi-x86_64.AppImage` | Allow it to run as a program in its properties, then double-click. Works out of the box on Ubuntu and Mint. |
 
 Class auto-join needs Google Chrome or Microsoft Edge. On first launch the app asks for your university and VC login (VC's own form or the university account button) and finds your courses, assignments and class times by itself. The password stays on that device.
