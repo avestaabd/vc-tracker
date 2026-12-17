@@ -5,7 +5,7 @@ start on the same weekday at about the same time, at least twice, are the regula
 one-off sessions (problem-solving classes, make-ups) are dropped.
 """
 import re
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import date
 
 from .common import jalali_to_gregorian

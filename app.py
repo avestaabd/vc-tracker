@@ -17,7 +17,6 @@ from kntu import common, health, sites
 from kntu.common import ROOT, db, fa_date, get_credentials, load_groups, meta_get, save_groups
 
 from kntu import osutil
-from kntu.osutil import PYW
 
 
 class Api:

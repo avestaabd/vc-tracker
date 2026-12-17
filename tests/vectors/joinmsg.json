@@ -1,0 +1,29 @@
+{
+  "note": "joinmsg (kntu/joinmsg.py) and JoinMessage.kt: the one calm sentence shown when joining an online class fails, and the exception -> kind mapping. Run by tests/test_joinmsg.py and android's JoinMessageTest, so the two cannot drift. kinds: no_room (the class has no room to open), login (sign-in did not go through), network (the VC site does not answer), page (the join page itself answered with an error — the catch-all).",
+  "kinds": ["no_room", "login", "network", "page"],
+  "messages": {
+    "fa": {
+      "no_room": "این کلاس آدرس VC نداره؛ یه بار همگام‌سازی کن یا کلاس رو مستقیم از خود سایت VC باز کن",
+      "login": "انگار وارد VC نیستی؛ یه بار دیگه توی تنظیمات وارد شو یا کلاس رو مستقیم از خود سایت VC باز کن",
+      "network": "سایت VC الان جواب نمی‌ده؛ اینترنتت رو چک کن و بعداً دوباره امتحان کن، یا کلاس رو مستقیم از خود سایت VC باز کن",
+      "page": "صفحه‌ی کلاس خطا داد؛ چند دقیقه بعد دوباره امتحان کن یا کلاس رو مستقیم از خود سایت VC باز کن"
+    },
+    "en": {
+      "no_room": "This class has no VC address; sync once, or open the class straight from your VC site",
+      "login": "Your VC sign-in didn't go through; sign in again in Settings, or open the class straight from your VC site",
+      "network": "The VC site isn't answering right now; check your internet and try again later, or open the class straight from your VC site",
+      "page": "The class page answered with an error; try again in a few minutes, or open the class straight from your VC site"
+    }
+  },
+  "kind_of": [
+    ["network: could not reach vc.example.ac.ir (SocketTimeoutException)", "network"],
+    ["page.goto: net::ERR_CONNECTION_REFUSED at https://vc.example.ac.ir/", "network"],
+    ["Timeout 30000ms exceeded.", "network"],
+    ["Connection reset by peer", "network"],
+    ["VC login failed: Moodle form: wrong password", "login"],
+    ["logged in but no sesskey", "login"],
+    ["No credentials stored for this site", "login"],
+    ["boom", "page"],
+    ["'cmid'", "page"]
+  ]
+}

@@ -57,8 +57,10 @@ class MainActivity : Activity() {
         web.evaluateJavascript("window.onNative && onNative(${JSONObject.quote(ev)}, ${JSONObject.quote(data)})", null)
     }
 
-    /** Log in (or reuse the session), copy its cookies into the WebView, then open the page in WebActivity. */
-    fun openLoggedIn(url: (Vc) -> String) = thread {
+    /** Log in (or reuse the session), copy its cookies into the WebView, then open the page in WebActivity.
+     *  onFail turns a failure into whatever the caller wants to show — join() maps it to one calm
+     *  JoinMessage line; plain browsing keeps the short message. */
+    fun openLoggedIn(url: (Vc) -> String, onFail: (Exception) -> Unit = { emit("error", it.message ?: it.toString()) }) = thread {
         try {
             val vc = Session.get(this)
             val target = url(vc)
@@ -72,15 +74,20 @@ class MainActivity : Activity() {
                 cm.flush()
                 startActivity(Intent(this, WebActivity::class.java).putExtra("url", target).putExtra("base", vc.base))
             }
-        } catch (e: Exception) { emit("error", e.message ?: e.toString()) }
+        } catch (e: Exception) { onFail(e) }
     }
 
     fun join(key: String) {
-        val c = Store.config(this).optJSONObject("classes")?.optJSONObject(key) ?: return
+        val cfg = Store.config(this)
+        val lang = cfg.optString("lang")
+        val c = cfg.optJSONObject("classes")?.optJSONObject(key)
+        if (c == null || c.optInt("cmid") == 0) { emit("error", JoinMessage.message("no_room", lang)); return }
         val cmid = c.optInt("cmid"); val mod = c.optString("mod", "adobeconnect"); val url = c.optString("url")
-        if (cmid == 0) { emit("error", "no room"); return }
         emit("toast", c.optString("name"))
-        openLoggedIn { vc -> RoomJoin.url(vc.base, vc.sesskey, mod, cmid, url) }
+        openLoggedIn({ vc -> RoomJoin.url(vc.base, vc.sesskey, mod, cmid, url) }) { e ->
+            // Session.get's IllegalStateException means the VC address or the sign-in is missing in Settings
+            emit("error", JoinMessage.message(if (e is IllegalStateException) "login" else JoinMessage.kindOf(e), lang))
+        }
     }
 
     inner class Bridge {
@@ -239,7 +246,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun open(url: String) {
             val base = Store.config(ctx).optString("site_url")
-            if (base.isNotEmpty() && URI(url).host == URI(base).host) openLoggedIn { url }
+            if (base.isNotEmpty() && URI(url).host == URI(base).host) openLoggedIn({ url })
             else runOnUiThread { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
         }
 

@@ -6,7 +6,7 @@ import time
 
 import requests
 
-from .common import ROOT, RES, meta_get, meta_set
+from .common import RES, meta_get, meta_set
 
 VERSION = "2.0"
 

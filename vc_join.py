@@ -12,24 +12,24 @@ Usage:
 import argparse
 import datetime as dt
 import getpass
-import json
 import logging
 import re
 import sys
 import time
 from pathlib import Path
 
-import keyring
-from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
+from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from kntu import common                                    # noqa: E402
+from kntu import common, joinmsg                           # noqa: E402
 from kntu.login import browser_login                       # noqa: E402
 CFG = common.CONFIG
 BASE = common.BASE
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
+if sys.stdout and hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # a cp1252 pipe must not crash on the Persian lines
 (HERE / "logs").mkdir(exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
@@ -37,6 +37,14 @@ logging.basicConfig(
     handlers=[logging.FileHandler(HERE / "logs" / "vc_join.log", encoding="utf-8"), logging.StreamHandler(sys.stdout)],
 )
 log = logging.getLogger("vc")
+
+
+def say(kind):
+    """One calm sentence to the console and as a desktop notification, so a failed join never
+    ends as a traceback in front of the student; the wording lives in kntu/joinmsg.py."""
+    line = joinmsg.message(kind, CFG.get("lang", "fa"))
+    log.info("%s", line)
+    common.notify("کلاس آنلاین", line)
 
 # Text that shows up when an Adobe Connect meeting is over / you were removed.
 END_PATTERNS = re.compile(
@@ -59,7 +67,7 @@ def get_credentials():
         return None, None
     user, pw = common.get_credentials()
     if not user:
-        log.error("No VC login saved. Open Settings in the app (or run: python vc_join.py --set-credentials)")
+        say("login")          # one calm line: sign in again, or open the class from the VC site
         sys.exit(2)
     return user, pw
 
@@ -78,7 +86,7 @@ def todays_slot(course, now):
 
 def login(page, user, pw):
     ok = browser_login(page, BASE, user, pw, CFG.get("login", "auto"))
-    log.info("login %s", "ok" if ok else "FAILED (check username/password in Settings)")
+    log.info("login %s", "ok" if ok else "FAILED")     # the guidance for the student is say("login")
     return ok
 
 
@@ -113,63 +121,72 @@ def meeting_over(page):
 def run(course_key, until):
     course = CFG["classes"][course_key]
     user, pw = get_credentials()
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            channel="chrome",
-            headless=False,
-            args=["--autoplay-policy=no-user-gesture-required", "--start-maximized"],
-        )
-        ctx = browser.new_context(no_viewport=True, permissions=[])  # mic/camera stay off
-        page = ctx.new_page()
-        if not login(page, user, pw):
-            browser.close()
-            return 1
-
-        mod = course.get("mod", "adobeconnect")
-        log.info("joining %s (%s)", course["name"], mod)
-        if mod == "adobeconnect":
-            page.goto(f"{BASE}/mod/adobeconnect/view.php?id={course['cmid']}", wait_until="domcontentloaded")
-            sesskey = page.evaluate("() => window.M && M.cfg && M.cfg.sesskey")
-            page.goto(f"{BASE}/mod/adobeconnect/join.php?id={course['cmid']}&sesskey={sesskey}&groupid=0",
-                      wait_until="domcontentloaded", timeout=60000)
-            click_open_in_browser(page)
-        elif mod == "bigbluebuttonbn":
-            page.goto(f"{BASE}/mod/bigbluebuttonbn/view.php?id={course['cmid']}", wait_until="domcontentloaded")
-            btn = page.locator("#join_button_input, a.bbb-btn-action, button:has-text('Join'), a:has-text('Join'), "
-                               "button:has-text('ورود'), a:has-text('ورود')").first
-            with ctx.expect_page(timeout=60000) as new_page:
-                btn.click()
-            page = new_page.value
-            listen = page.get_by_role("button", name=re.compile("listen only|فقط شنیدن|Listen", re.I))
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                channel="chrome",
+                headless=False,
+                args=["--autoplay-policy=no-user-gesture-required", "--start-maximized"],
+            )
             try:
-                listen.first.click(timeout=30000)
-            except Exception:
-                pass
-        else:   # adobevc, link rooms and anything else: the room's stored url, or rebuild from mod/cmid
-            url = course.get("url")
-            if not url:
-                url = (f"{BASE}/local/adobevc/join.php?courseid={abs(int(course['cmid']))}" if mod == "adobevc"
-                       else f"{BASE}/mod/{mod}/view.php?id={course['cmid']}")
-            page.goto(url, wait_until="domcontentloaded", timeout=60000)
-            click_open_in_browser(page, seconds=15)
-        log.info("in class at %s; staying until %s", page.url.split("?")[0], until.strftime("%H:%M"))
+                ctx = browser.new_context(no_viewport=True, permissions=[])  # mic/camera stay off
+                page = ctx.new_page()
+                if not login(page, user, pw):
+                    say("login")
+                    return 1
 
-        ended_since = None
-        while dt.datetime.now() < until:
-            if page.is_closed():
-                log.info("class window was closed")
-                break
-            if meeting_over(page):
-                ended_since = ended_since or time.time()
-                if time.time() - ended_since > 60:  # stays 'ended' for a minute -> leave
-                    log.info("meeting ended")
-                    break
-            else:
+                mod = course.get("mod", "adobeconnect")
+                log.info("joining %s (%s)", course["name"], mod)
+                if mod == "adobeconnect":
+                    page.goto(f"{BASE}/mod/adobeconnect/view.php?id={course['cmid']}", wait_until="domcontentloaded")
+                    sesskey = page.evaluate("() => window.M && M.cfg && M.cfg.sesskey")
+                    page.goto(f"{BASE}/mod/adobeconnect/join.php?id={course['cmid']}&sesskey={sesskey}&groupid=0",
+                              wait_until="domcontentloaded", timeout=60000)
+                    click_open_in_browser(page)
+                elif mod == "bigbluebuttonbn":
+                    page.goto(f"{BASE}/mod/bigbluebuttonbn/view.php?id={course['cmid']}", wait_until="domcontentloaded")
+                    btn = page.locator("#join_button_input, a.bbb-btn-action, button:has-text('Join'), a:has-text('Join'), "
+                                       "button:has-text('ورود'), a:has-text('ورود')").first
+                    with ctx.expect_page(timeout=60000) as new_page:
+                        btn.click()
+                    page = new_page.value
+                    listen = page.get_by_role("button", name=re.compile("listen only|فقط شنیدن|Listen", re.I))
+                    try:
+                        listen.first.click(timeout=30000)
+                    except Exception:
+                        pass
+                else:   # adobevc, link rooms and anything else: the room's stored url, or rebuild from mod/cmid
+                    url = course.get("url")
+                    if not url:
+                        url = (f"{BASE}/local/adobevc/join.php?courseid={abs(int(course['cmid']))}" if mod == "adobevc"
+                               else f"{BASE}/mod/{mod}/view.php?id={course['cmid']}")
+                    page.goto(url, wait_until="domcontentloaded", timeout=60000)
+                    click_open_in_browser(page, seconds=15)
+                log.info("in class at %s; staying until %s", page.url.split("?")[0], until.strftime("%H:%M"))
+
                 ended_since = None
-            time.sleep(30)
-        log.info("leaving %s", course["name"])
-        browser.close()
-    return 0
+                while dt.datetime.now() < until:
+                    if page.is_closed():
+                        log.info("class window was closed")
+                        break
+                    if meeting_over(page):
+                        ended_since = ended_since or time.time()
+                        if time.time() - ended_since > 60:  # stays 'ended' for a minute -> leave
+                            log.info("meeting ended")
+                            break
+                    else:
+                        ended_since = None
+                    time.sleep(30)
+                log.info("leaving %s", course["name"])
+                return 0
+            finally:
+                try:
+                    browser.close()
+                except Exception:
+                    pass
+    except Exception as e:
+        say(joinmsg.kind_of(e))     # a crashed navigation becomes one calm line, not a traceback
+        return 1
 
 
 def main():

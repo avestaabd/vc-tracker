@@ -9,6 +9,7 @@ import android.os.Environment
 import android.webkit.CookieManager
 import android.webkit.URLUtil
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -42,6 +43,13 @@ class WebActivity : Activity() {
                     if (intent.getStringExtra("url")?.contains("join.php") == true) finish()
                 } catch (e: Exception) { Toast.makeText(this@WebActivity, u.toString(), Toast.LENGTH_LONG).show() }
                 return true
+            }
+
+            override fun onReceivedError(view: WebView, req: WebResourceRequest, error: WebResourceError) {
+                if (!req.isForMainFrame) return
+                // the page never loaded: one calm line, then back to the app — never a dead error screen
+                Toast.makeText(this@WebActivity, JoinMessage.message("network", Store.config(this@WebActivity).optString("lang")), Toast.LENGTH_LONG).show()
+                finish()
             }
         }
         web.setDownloadListener { url, ua, disposition, mime, _ ->

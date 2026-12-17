@@ -4,8 +4,6 @@ Moodle marks the submission-status cell with its own classes (submissionstatussu
 submissionstatusdraft, submissionstatusgraded, ...) that do not depend on the site language, so
 those come first. When the markup carries no such class, .badge elements and the English and
 Persian labels are tried. A structural class always wins over a text label."""
-import re
-
 from bs4 import BeautifulSoup
 
 # Moodle's own status classes: the word after "submissionstatus" says whether it is in.
