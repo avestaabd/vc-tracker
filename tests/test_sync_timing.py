@@ -26,18 +26,29 @@ class FakeClock:
         self.t += s
 
 
+DEFAULT_DETAIL = {"submitted": False, "submitted_at": None, "timing": None, "grade": None, "late_ok": None}
+
+
 class FakeVc:
     """Every network step just advances the clock by the delay scripted for that method."""
 
-    def __init__(self, clock, delays, courses=(), acts=()):
+    def __init__(self, clock, delays, courses=(), acts=(), rooms=(), pages=None, details=None):
         self.clock = clock
         self.delays = delays
         self.course_list = list(courses)
         self.acts = [dict(a) for a in acts]
-        self.rooms = []
+        self.rooms = [dict(r) for r in rooms]      # copies: each sync starts with fresh room dicts
+        self.pages = pages or {}
+        self.details = details or {}
+        self.gets = []                             # paths fetched via .get(), in order
+        self.detail_calls = []                     # cmids fetched via .assign_detail(), in order
 
     def _tick(self, method):
         self.clock.advance(self.delays.get(method, 0.0))
+
+    def get(self, path):
+        self.gets.append(path)
+        return type("Resp", (), {"text": self.pages.get(path, "")})()
 
     def login(self):
         self._tick("login")
@@ -56,7 +67,8 @@ class FakeVc:
 
     def assign_detail(self, cmid):
         self._tick("assign_detail")
-        return {"submitted": False, "submitted_at": None, "timing": None, "grade": None, "late_ok": None}
+        self.detail_calls.append(cmid)
+        return dict(self.details.get(cmid) or DEFAULT_DETAIL)
 
     def notifications(self):
         return []

@@ -564,6 +564,33 @@ def safe(s):
     return re.sub(r'[<>:"/\\|?*\n\r\t]+', " ", s).strip()[:80]
 
 
+def fetch_needed(old, due, now):
+    """True when an assignment's page must be re-fetched: never seen before, not already graded,
+    and not (submitted with the due date more than 30 days in the past). Anything due in the
+    future or recently changed keeps being fetched; a skipped one keeps its last known state."""
+    if not old:
+        return True
+    if old.get("grade"):
+        return False                        # graded: the grade will not change on its own
+    return not (old.get("submitted") and due and now - due > 30 * 86400)
+
+
+GUESS_TTL = 24 * 3600                       # a room guess is fresh for this long
+
+
+def reuse_guess(prev_room, now):
+    """The previous sync's guess for this room when it is still worth keeping: an explicit
+    (sure) schedule never changes, a guessed one only within 24 h — refetching the session
+    log for every room on every sync was the slow part of the rooms step."""
+    prev_room = prev_room or {}
+    guess = prev_room.get("guess")
+    if not guess:
+        return None
+    if guess.get("sure") or now - prev_room.get("guess_at", 0) < GUESS_TTL:
+        return guess
+    return None
+
+
 def sync(con):
     """Pull everything from VC into the DB. Returns a list of (title, body, url) to notify."""
     t0 = time.time()
@@ -599,10 +626,13 @@ def sync(con):
             log.warning("course %s took %.1fs for its activities (over the 20 s mark)", c["id"], took)
         for act in acts:
             old = con.execute("SELECT * FROM items WHERE cmid=?", (act["cmid"],)).fetchone()
+            old = dict(old) if old else None      # a plain dict: fetch_needed and the news checks read it by key
             row = {**act, "course_id": c["id"], "course": cname, "updated": now}
             if act["cmid"] in dues:
                 row["due"] = dues[act["cmid"]]
-            if act["mod"] == "assign":
+            # one page per assignment per sync was the slowest step: skip the fetch when the
+            # status cannot have changed (fetch_needed) — the DB keeps the last known state
+            if act["mod"] == "assign" and fetch_needed(old, row.get("due") or (old.get("due") if old else None), now):
                 t = time.time()
                 det = vc.assign_detail(act["cmid"])
                 assign_t += time.time() - t
@@ -648,13 +678,22 @@ def sync(con):
         return badges
 
     t = time.time()
+    prev_rooms = {r.get("cmid"): r for r in (meta_get(con, "online_rooms", []) or [])}
     for rm in vc.rooms:
         rm["course"] = next((course_name(c["id"], c["fullname"]) for c in courses if c["id"] == rm["course_id"]), "")
-        try:                                  # weekly time: block guess (set while reading) -> room_guess chain
-            if not rm.get("guess"):
-                room_guess(vc, rm, get_badges)
-        except Exception:
-            log.exception("schedule guess failed for room %s", rm["cmid"])
+        prev_room = prev_rooms.get(rm["cmid"]) or {}
+        guess = reuse_guess(prev_room, now)
+        if guess:
+            rm["guess"] = guess               # explicit schedule or a fresh guess: do not refetch
+            rm["guess_at"] = prev_room.get("guess_at", now)   # keep the original computation time
+        else:
+            try:                              # weekly time: block guess (set while reading) -> room_guess chain
+                if not rm.get("guess"):
+                    room_guess(vc, rm, get_badges)
+                    if rm.get("guess"):
+                        rm["guess_at"] = now  # when the guess was computed: the 24 h window above
+            except Exception:
+                log.exception("schedule guess failed for room %s", rm["cmid"])
         rooms.append(rm)
     steps["rooms"] = time.time() - t
     meta_set(con, "online_rooms", rooms)

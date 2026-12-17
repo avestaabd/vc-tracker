@@ -19,6 +19,27 @@ object Sync {
     fun courseName(cfg: JSONObject, id: Int, full: String) =
         cfg.optJSONObject("course_names")?.optString(id.toString())?.takeIf { it.isNotBlank() } ?: tidy(full)
 
+    /** True when an assignment's page must be re-fetched: never seen before, not already graded,
+     *  and not (submitted with the due date more than 30 days in the past). One page per
+     *  assignment per sync was the slowest step of a real sync. Mirror of fetch_needed in kntu/vc.py. */
+    fun needsDetail(prev: JSONObject?, due: Long, now: Long): Boolean {
+        if (prev == null) return true
+        if (prev.optString("grade").isNotEmpty()) return false      // graded: the grade will not change on its own
+        return !(prev.optBoolean("submitted") && due > 0 && now - due > 30 * 86400)
+    }
+
+    /** The previous sync's guess for this room when it is still worth keeping: an explicit
+     *  (sure) schedule never changes, a guessed one only within 24 h — refetching the session
+     *  log for every room on every sync was the slow part of the rooms step.
+     *  Mirror of reuse_guess in kntu/vc.py. */
+    fun reuseGuess(prevRoom: JSONObject?, now: Long): JSONObject? {
+        if (prevRoom == null) return null
+        val guess = prevRoom.optJSONObject("guess") ?: return null
+        return if (guess.optBoolean("sure") || now - prevRoom.optLong("guess_at", 0) < 86400) guess else null
+    }
+
+    private val DETAIL_KEYS = listOf("submitted", "grade", "late_ok")   // what Vc.assignDetail returns
+
     /** Pull everything from VC. Returns (title, body) pairs worth a notification. */
     @Synchronized fun run(ctx: Context): List<Pair<String, String>> {
         running = true
@@ -49,12 +70,18 @@ object Sync {
                     act.put("course_id", cid).put("course", cname)
                     dues[cmid]?.let { act.put("due", it) }
                     if (act.optString("mod") == "assign") {
-                        val d = vc.assignDetail(cmid)
-                        for (k in d.keys()) act.put(k, d.get(k))
-                        if (prev != null && d.optString("grade").isNotEmpty() && d.optString("grade") != prev.optString("grade"))
-                            news.add((Notices.text("grade_posted", lang, mapOf<String, Any>("course" to cname)) to "${act.optString("name")}: ${d.optString("grade")}"))
-                        if (prev != null && prev.optLong("due") > 0 && act.optLong("due") > 0 && prev.optLong("due") != act.optLong("due"))
-                            news.add((Notices.text("deadline_changed", lang, mapOf<String, Any>("course" to cname)) to act.optString("name") + " → " + Jalali.format(act.optLong("due"), lang)))
+                        val due = if (act.has("due")) act.optLong("due") else prev?.optLong("due", 0) ?: 0
+                        if (needsDetail(prev, due, now)) {   // skip the fetch when the status cannot have changed
+                            val d = vc.assignDetail(cmid)
+                            for (k in d.keys()) act.put(k, d.get(k))
+                            if (prev != null && d.optString("grade").isNotEmpty() && d.optString("grade") != prev.optString("grade"))
+                                news.add((Notices.text("grade_posted", lang, mapOf<String, Any>("course" to cname)) to "${act.optString("name")}: ${d.optString("grade")}"))
+                            if (prev != null && prev.optLong("due") > 0 && act.optLong("due") > 0 && prev.optLong("due") != act.optLong("due"))
+                                news.add((Notices.text("deadline_changed", lang, mapOf<String, Any>("course" to cname)) to act.optString("name") + " → " + Jalali.format(act.optLong("due"), lang)))
+                        } else {
+                            for (k in DETAIL_KEYS) prev?.opt(k)?.let { v -> if (v !== JSONObject.NULL) act.put(k, v) }   // keep the last known state
+                            prev?.opt("due")?.let { v -> if (v !== JSONObject.NULL && !act.has("due")) act.put("due", v) }
+                        }
                     }
                     act.put("first_seen", prev?.optLong("first_seen") ?: now)
                     act.put("my_status", prev?.optString("my_status") ?: "")
@@ -66,26 +93,34 @@ object Sync {
             }
             val rooms = JSONArray()
             prog(80, "classes")
+            val prevRooms = st.optJSONArray("rooms")?.let { arr ->
+                (0 until arr.length()).map { arr.getJSONObject(it) }.associateBy { it.optInt("cmid") }
+            } ?: emptyMap()
             var badges: List<Triple<Int?, String, String>>? = null   // /my/ schedule badges, fetched once per sync if any room needs them
             for (r in vc.rooms) {
                 val c = courses.firstOrNull { it.getInt("id") == r.getInt("course_id") }
                 r.put("course", if (c != null) courseName(cfg, c.getInt("id"), c.optString("fullname")) else "")
-                if (!r.has("guess")) try {   // weekly time: block guess -> linked schedule page -> room sessions -> the /my/ badge
+                val prevRoom = prevRooms[r.optInt("cmid")]
+                val kept = reuseGuess(prevRoom, now)   // explicit schedule or a fresh guess: do not refetch
+                if (kept != null) {
+                    r.put("guess", kept)
+                    r.put("guess_at", prevRoom?.optLong("guess_at", now))   // keep the original computation time
+                } else if (!r.has("guess")) try {   // weekly time: block guess -> linked schedule page -> room sessions -> the /my/ badge
                     val schedUrl = r.optString("schedule_url")
                     if (schedUrl.isNotEmpty()) {   // fetched only when the course page links one, once per room
                         val (sess, planned) = ScheduleGuess.tableSessions(vc.http.get(schedUrl).body)
                         val g = if (planned) ScheduleGuess.explicitGuess(sess) else ScheduleGuess.guess(sess)   // planned rows: as written; real sessions: noisy-log rounding
-                        g?.let { r.put("guess", it) }
+                        g?.let { r.put("guess", it).put("guess_at", now) }   // when the guess was computed: the 24 h window above
                     }
                     if (!r.has("guess") && r.optInt("cmid") > 0)   // link rooms have a negative cmid and no mod page
                         ScheduleGuess.guess(ScheduleGuess.sessions(vc.http.get("${vc.base}/mod/${r.optString("mod")}/view.php?id=${r.optInt("cmid")}").body))
-                            ?.let { r.put("guess", it) }
+                            ?.let { r.put("guess", it).put("guess_at", now) }
                     if (!r.has("guess") && (r.optString("mod") == "link" || r.optString("mod") == "adobevc")) {   // last resort: the /my/ badge
                         if (badges == null)
                             badges = try { Vc.dashboardBadges(Jsoup.parse(vc.http.get("${vc.base}/my/").body, vc.base)) }
                             catch (e: Exception) { emptyList() }   // failed: don't retry within this sync
                         Vc.badgeFor(badges!!, r.optInt("course_id"), r.optString("course"))?.let { text ->
-                            ScheduleGuess.explicitGuess(ScheduleGuess.textSessions(text))?.let { r.put("guess", it) }
+                            ScheduleGuess.explicitGuess(ScheduleGuess.textSessions(text))?.let { r.put("guess", it).put("guess_at", now) }
                         }
                     }
                 } catch (e: Exception) { }
