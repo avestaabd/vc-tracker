@@ -62,6 +62,9 @@ class SyncWorker(ctx: Context, p: WorkerParameters) : Worker(ctx, p) {
     }
 
     companion object {
+        // Exactly one scheduled sync, ever: KEEP ignores a repeat enqueue while one is pending, and
+        // Sync.run/@Synchronized together with Sync.reminders keep this worker from overlapping a
+        // manual tap — the same idea as the desktop sync lock file.
         fun schedule(ctx: Context) {
             val req = PeriodicWorkRequestBuilder<SyncWorker>(1, TimeUnit.HOURS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()

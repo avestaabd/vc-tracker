@@ -210,7 +210,13 @@ CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 
 
 def db():
+    # The one place every connection opens (sync.py, app.py, the tests). WAL: a reader never blocks
+    # the writer and the writer never blocks readers. busy_timeout: a second writer waits up to 30 s
+    # for the first instead of failing with "database is locked" — sync can be slow (network inside
+    # transactions), and the scheduled task and the app's Sync button can meet here.
     con = sqlite3.connect(DB_PATH, timeout=30)
+    con.execute("PRAGMA busy_timeout=30000")
+    con.execute("PRAGMA journal_mode=WAL")
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
     cols = {r[1] for r in con.execute("PRAGMA table_info(messages)")}
@@ -253,7 +259,8 @@ def file_lock(name, wait=0):
             fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             break
         except FileExistsError:
-            # stale lock (older than 30 min) -> remove
+            # stale lock (held longer than 30 min: a sync with the local AI summary can pass 10 min) -> remove; a sync held for less than that is
+            # running, and whoever comes next skips quietly with a log line (sync.main)
             if time.time() - path.stat().st_mtime > 1800:
                 path.unlink(missing_ok=True)
                 continue

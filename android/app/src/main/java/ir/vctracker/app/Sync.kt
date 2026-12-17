@@ -134,8 +134,10 @@ object Sync {
      *  last good data then. Mirror of is_offline in kntu/vc.py. */
     fun isOffline(e: Exception): Boolean = e is java.io.IOException
 
-    /** Deadline reminders: once at <= remind_hours and once at <= 3 h, for unsubmitted work. */
-    fun reminders(ctx: Context): List<Pair<String, String>> {
+    /** Deadline reminders: once at <= remind_hours and once at <= 3 h, for unsubmitted work.
+     *  @Synchronized like run(): it reads and saves the whole state, so it must never overlap a
+     *  sync — the same guarantee the desktop gives with its sync lock file. */
+    @Synchronized fun reminders(ctx: Context): List<Pair<String, String>> {
         val st = Store.state(ctx); val cfg = Store.config(ctx)
         val lang = cfg.optString("lang")
         val hours = cfg.optInt("remind_hours", 24)

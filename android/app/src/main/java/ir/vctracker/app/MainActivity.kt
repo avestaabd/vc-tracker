@@ -146,12 +146,14 @@ class MainActivity : Activity() {
             if (p.has("classes") || p.has("exams") || p.has("lang")) thread { try { GCal.push(ctx) } catch (e: Exception) { } }
             if (p.has("site_url") || p.has("login")) Session.reset()
             if (p.has("course_names")) {          // rename courses in the stored items right away
-                val st = Store.state(ctx); val items = st.optJSONObject("items") ?: JSONObject()
-                val full = HashMap<Int, String>()
-                st.optJSONArray("courses")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { full[it.optInt("course_id")] = it.optString("full") } }
-                for (k in items.keys()) items.getJSONObject(k).let { it.put("course", Sync.courseName(cfg, it.optInt("course_id"), full[it.optInt("course_id")] ?: it.optString("course"))) }
-                st.optJSONArray("courses")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { it.put("course", Sync.courseName(cfg, it.optInt("course_id"), it.optString("full"))) } }
-                Store.saveState(ctx, st)
+                synchronized(Sync) {              // the lock Sync.run holds: fresh items must not be clobbered
+                    val st = Store.state(ctx); val items = st.optJSONObject("items") ?: JSONObject()
+                    val full = HashMap<Int, String>()
+                    st.optJSONArray("courses")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { full[it.optInt("course_id")] = it.optString("full") } }
+                    for (k in items.keys()) items.getJSONObject(k).let { it.put("course", Sync.courseName(cfg, it.optInt("course_id"), full[it.optInt("course_id")] ?: it.optString("course"))) }
+                    st.optJSONArray("courses")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { it.put("course", Sync.courseName(cfg, it.optInt("course_id"), it.optString("full"))) } }
+                    Store.saveState(ctx, st)
+                }
             }
             if (p.has("classes") || p.has("class_early_min") || p.has("lang")) ClassAlarm.schedule(ctx)
         }
@@ -214,9 +216,11 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun setItem(cmid: Int, field: String, value: String) {
             if (field !in listOf("my_status", "note")) return
-            val st = Store.state(ctx)
-            st.optJSONObject("items")?.optJSONObject(cmid.toString())?.put(field, value)
-            Store.saveState(ctx, st)
+            synchronized(Sync) {                           // the lock Sync.run holds: this write must not
+                val st = Store.state(ctx)                  // clobber fresh items a sync saves meanwhile
+                st.optJSONObject("items")?.optJSONObject(cmid.toString())?.put(field, value)
+                Store.saveState(ctx, st)
+            }
             if (field == "my_status") thread { try { GCal.push(ctx) } catch (e: Exception) { } }
         }
 

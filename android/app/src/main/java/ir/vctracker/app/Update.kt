@@ -30,12 +30,14 @@ object Update {
         if (force || now - st.optLong("update_checked") > 6 * 3600) {
             try {
                 val r = Http().get("https://github.com/$repo/releases/latest/download/latest.json")
+                // re-read the state right before saving: a sync may have written fresh items while this fetch ran
+                val st2 = Store.state(ctx)
                 if (r.code == 200) {
                     val m = JSONObject(r.body)
-                    if (newer(m.optString("version"), current(ctx))) st.put("update", m) else st.remove("update")
+                    if (newer(m.optString("version"), current(ctx))) st2.put("update", m) else st2.remove("update")
                 }
-                st.put("update_checked", now)
-                Store.saveState(ctx, st)
+                st2.put("update_checked", now)
+                Store.saveState(ctx, st2)
             } catch (e: Exception) { /* offline: try again next time */ }
         }
         return Store.state(ctx).optJSONObject("update")?.takeIf { newer(it.optString("version"), current(ctx)) }
