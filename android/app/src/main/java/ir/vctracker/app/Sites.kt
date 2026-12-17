@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.URI
 
 /** sites.json profiles — mirror of kntu/sites.py: small schema-checked per-site overrides (an extra
  *  room url pattern/texts, the schedule-block selector, the login path, notes) keyed by host name or
@@ -13,6 +14,29 @@ import java.io.File
 object Sites {
     val REMOTE = "https://raw.githubusercontent.com/avestaabd/vc-tracker/main/kntu/sites.json"
     private const val DAY = 86400L
+
+    /** normalize_site_url in kntu/sites.py: the VC address a student typed or pasted, cleaned up —
+     *  https:// added when there is no scheme, the query and fragment dropped, the path cut at the
+     *  first Moodle-root segment (ROOT_SEGMENTS) so a copied page URL becomes the site root, and
+     *  trailing slashes removed. Prefix paths are kept — Vadana /CODE paths and /moodle installs.
+     *  Empty input stays empty, and so does input with no host. */
+    private val ROOT_SEGMENTS = setOf("login", "my", "course", "mod", "local", "user", "admin", "blocks",
+        "auth", "calendar", "message", "grade", "pluginfile.php", "index.php")
+
+    fun normalize(url: String): String {
+        var s = url.trim()
+        if (s.isEmpty()) return ""
+        if (!s.contains("://")) s = "https://$s"
+        val u = try { URI(s) } catch (e: Exception) { return "" }
+        val host = u.host?.lowercase() ?: return ""
+        val port = if (u.port != -1) ":${u.port}" else ""
+        val keep = ArrayList<String>()
+        for (seg in (u.path ?: "").split("/")) {
+            if (seg.lowercase() in ROOT_SEGMENTS) break
+            keep.add(seg)
+        }
+        return "${u.scheme}://$host$port${keep.joinToString("/").trimEnd('/')}"
+    }
 
     /** validate in kntu/sites.py: cleaned {key: profile}, or null when the content is not usable
      *  (not an object, a bad key, a field of the wrong type, an unknown field). */

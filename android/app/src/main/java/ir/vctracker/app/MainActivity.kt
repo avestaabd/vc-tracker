@@ -144,11 +144,10 @@ class MainActivity : Activity() {
             val cfg = Store.config(ctx); val p = JSONObject(patch)
             p.optJSONObject("classes")?.let { ScheduleGuess.onSaved(cfg.optJSONObject("classes"), it, cfg) }
             for (k in p.keys()) cfg.put(k, p.get(k))
-            var site = cfg.optString("site_url").trim()
+            val site = cfg.optString("site_url").trim()
             if (site.isNotEmpty()) {
-                if (!site.startsWith("http")) site = "https://$site"
-                site = site.replace(Regex("/(login|my)(/.*)?$"), "").trimEnd('/')
-                cfg.put("site_url", site)
+                val n = Sites.normalize(site)
+                if (n.isNotEmpty()) cfg.put("site_url", n)
             }
             Store.saveConfig(ctx, cfg)
             if (p.has("classes") || p.has("exams") || p.has("lang")) thread { try { GCal.push(ctx) } catch (e: Exception) { } }
@@ -174,8 +173,10 @@ class MainActivity : Activity() {
         } }
 
         @JavascriptInterface fun probeLogin(site: String) { thread {
-            try { emit("probe", Vc(site.trim().trimEnd('/').let { if (it.startsWith("http")) it else "https://$it" }, ctx).probe().toString()) }
-            catch (e: Exception) { emit("probe", "{}") }
+            try {
+                val n = Sites.normalize(site)
+                emit("probe", if (n.isEmpty()) "{}" else Vc(n, ctx).probe().toString())
+            } catch (e: Exception) { emit("probe", "{}") }
         } }
 
         @JavascriptInterface fun testLogin() { thread {

@@ -96,9 +96,11 @@ class TestActivitiesWiring(unittest.TestCase):
     def test_ajax_raises_falls_back_to_scraper(self):
         vc = self.vc_with(lambda m, a: (_ for _ in ()).throw(RuntimeError("servicenotavailable")),
                           lambda p: Resp(support.fixture("course_page_fallback.html")))
-        acts = vc.activities(77)
+        from unittest import mock
+        with mock.patch.object(common, "BASE", "https://vc.example.ac.ir"):   # independent of the machine's config
+            acts = vc.activities(77)
         self.assertEqual([a["cmid"] for a in acts], [101])        # label skipped, as today
-        self.assertEqual(acts[0]["url"], "/mod/assign/view.php?id=101")   # scraper's href, unchanged
+        self.assertEqual(acts[0]["url"], "https://vc.example.ac.ir/mod/assign/view.php?id=101")   # relative href made absolute
         self.assertEqual(acts[0]["opens"], None)
         self.assertEqual(acts[0]["due"], common.parse_fa_datetime("5 آبان 1405، 23:59 عصر"))
         self.assertEqual([(r["course_id"], r["cmid"], r["mod"]) for r in vc.rooms],

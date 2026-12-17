@@ -36,15 +36,26 @@ def _order(mode, has_sso, pref=None):
 
 
 def probe(base, session=None):
-    """Which ways in a Moodle site offers: {"moodle": bool, "sso": bool, "sso_label": text on the SSO button}."""
+    """Which ways in a Moodle site offers: {"moodle": bool, "sso": bool, "sso_label": text on the
+    SSO button, "moodle_site": bool}. moodle_site says whether the address looks like a Moodle VC
+    at all: the login page offers a form or an SSO button, or Moodle's M.cfg is on the page — the
+    login page itself usually carries it, and so does the home page."""
     import requests
     s = session or requests.Session()
     s.headers.setdefault("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36")
     r = s.get(f"{base}/login/index.php", timeout=30)
     soup = BeautifulSoup(r.text, "html.parser")
     sso = soup.select_one(SSO_SEL)
-    return {"moodle": bool(soup.select_one("input[name=password], input[type=password]")),
-            "sso": bool(sso), "sso_label": sso.get_text(" ", strip=True)[:60] if sso else ""}
+    has_pw = bool(soup.select_one("input[name=password], input[type=password]"))
+    looks = has_pw or sso is not None or "M.cfg" in r.text
+    if not looks:
+        try:                                          # no form on the login page: the home page may still be Moodle
+            looks = "M.cfg" in s.get(base, timeout=30).text
+        except Exception:
+            pass
+    return {"moodle": has_pw, "sso": bool(sso),
+            "sso_label": sso.get_text(" ", strip=True)[:60] if sso else "",
+            "moodle_site": looks}
 
 
 # ---------------------------------------------------------------- requests

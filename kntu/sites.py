@@ -31,6 +31,42 @@ def current_host():
         return ""
 
 
+# path segments that mean "inside the site": a student who copies the address of any page pastes
+# a URL whose path starts or ends with one of these, so the path is cut at the first of them and
+# the site root remains (case-insensitive; exact segments only, so /mycourse is kept)
+ROOT_SEGMENTS = {"login", "my", "course", "mod", "local", "user", "admin", "blocks", "auth",
+                 "calendar", "message", "grade", "pluginfile.php", "index.php"}
+
+
+def normalize_site_url(s):
+    """The VC address a student typed or pasted, cleaned up: https:// added when there is no
+    scheme, the query and fragment dropped, the path cut at the first Moodle-root segment
+    (ROOT_SEGMENTS) so a copied page URL becomes the site root, and trailing slashes removed.
+    Prefix paths are kept — Vadana sites live at /CODE paths like vadana01.ec.iau.ir/4051 and
+    /moodle installs keep their /moodle. Empty input stays empty, and so does input with no
+    host."""
+    s = (s or "").strip()
+    if not s:
+        return ""
+    if "://" not in s:
+        s = "https://" + s
+    p = urlparse(s)
+    host = p.hostname or ""
+    if not host:
+        return ""
+    try:
+        port = p.port
+    except ValueError:
+        return ""
+    keep = []
+    for seg in (p.path or "").split("/"):
+        if seg.lower() in ROOT_SEGMENTS:
+            break
+        keep.append(seg)
+    netloc = f"{host}:{port}" if port else host
+    return f"{p.scheme}://{netloc}{'/'.join(keep).rstrip('/')}"
+
+
 def validate(obj):
     """sites.json content -> cleaned {key: profile}, or None when it is not usable (not an object,
     a bad key, a field of the wrong type, an unknown field). Keys are host names or host regexes;

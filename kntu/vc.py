@@ -455,7 +455,8 @@ class VC:
                 continue
             dates = li.select_one('[data-region="activity-dates"], .activity-dates')
             opens, due = parse_activity_dates(dates.get_text(" ", strip=True) if dates else "")
-            out.append({"cmid": cmid, "mod": mod, "name": name, "url": a["href"] if a else f"{common.BASE}/mod/{mod}/view.php?id={cmid}",
+            out.append({"cmid": cmid, "mod": mod, "name": name,
+                        "url": abs_url(a["href"]) if a else f"{common.BASE}/mod/{mod}/view.php?id={cmid}",
                         "opens": opens, "due": due})
         for rm in self.rooms:                  # the course page's own schedule wins over the room's session list
             if rm["course_id"] == course_id:
@@ -481,12 +482,13 @@ class VC:
         files = []
         if intro:
             for a in intro.select('a[href*="pluginfile.php"]'):
-                files.append(a["href"])
+                files.append(abs_url(a["href"]))     # some sites write the attachment link relative
         return {
             "submitted": int(submitted),
-            "submitted_at": rows.get("آخرین تغییر", "") if submitted else "",
-            "timing": rows.get("زمان باقیمانده", ""),
-            "grade": rows.get("نمره", ""),
+            # the row labels are tried in both languages: an English site's rows are not Persian
+            "submitted_at": (rows.get("آخرین تغییر") or rows.get("Last modified", "")) if submitted else "",
+            "timing": rows.get("زمان باقیمانده") or rows.get("Time remaining", ""),
+            "grade": rows.get("نمره") or rows.get("Grade", ""),
             "late_ok": int(late_ok and not submitted),
             "intro_html": str(intro) if intro else "",
             "intro_text": intro.get_text("\n", strip=True) if intro else "",

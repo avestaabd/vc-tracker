@@ -64,6 +64,34 @@ class TestScrapeMoodle3x(unittest.TestCase):
         self.assertEqual((acts[2]["opens"], acts[2]["due"]), (None, None))    # not on the page
 
 
+class TestRelativeHrefs(unittest.TestCase):
+    """The KNTU course page writes absolute hrefs, but other sites write them relative
+    (mod/assign/view.php?id=5); the scraper must store absolute urls, like the Kotlin mirror's
+    absUrl — a relative url in the DB breaks the "open on VC" button."""
+
+    HTML = """<!DOCTYPE html><html dir="rtl" lang="fa"><head><title>درس نمونه</title></head>
+<body id="page-course-view" class="path-course">
+<div id="region-main"><div role="main">
+<ul class="topics">
+  <li class="activity assign modtype_assign" data-id="512">
+    <a href="mod/assign/view.php?id=512"><span class="instancename">تکلیف دو</span></a>
+    <div class="activity-dates"><span class="activity-due">موعد : 10 آذر 1405، 23:59 عصر</span></div>
+  </li>
+  <li class="activity url modtype_url" data-id="513">
+    <a href="https://example.com/external-page"><span class="instancename">لینک بیرونی</span></a>
+  </li>
+</ul>
+</div></div></body></html>"""
+
+    def test_relative_activity_urls_become_absolute(self):
+        vc = VC()
+        vc.ajax = lambda m, a: (_ for _ in ()).throw(RuntimeError("no api here"))
+        vc.get = lambda p: Resp(self.HTML)
+        acts = vc.activities(90)
+        self.assertEqual(acts[0]["url"], common.BASE + "/mod/assign/view.php?id=512")
+        self.assertEqual(acts[1]["url"], "https://example.com/external-page")   # absolute kept
+
+
 class TestActivityHelpers(unittest.TestCase):
     @staticmethod
     def one_li(html):

@@ -12,7 +12,7 @@ from pathlib import Path
 import webview
 from kntu import update
 
-from kntu import common, health
+from kntu import common, health, sites
 from kntu.common import ROOT, db, fa_date, get_credentials, load_groups, meta_get, save_groups
 
 from kntu import osutil
@@ -237,10 +237,9 @@ class Api:
             if k in patch:
                 cfg[k] = patch[k]
         if cfg.get("site_url"):
-            u = cfg["site_url"].strip().rstrip("/")
-            if not u.startswith("http"):
-                u = "https://" + u
-            cfg["site_url"] = u
+            u = sites.normalize_site_url(cfg["site_url"])
+            if u:
+                cfg["site_url"] = u
         common.save_config(cfg)
         return cfg
 
@@ -252,8 +251,7 @@ class Api:
 
     @staticmethod
     def _site(u):
-        u = (u or "").strip().rstrip("/")
-        return u if not u or u.startswith("http") else "https://" + u
+        return sites.normalize_site_url(u)
 
     def login_methods(self, site):
         """Ways in the site's login page offers, so the student can pick theirs."""

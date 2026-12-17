@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from kntu import submission
+from kntu import common, submission
 from tests import support
 
 
@@ -68,6 +68,63 @@ class TestSubmittedDetection(unittest.TestCase):
         html = ("<html><body><div id='drawer'><span class='badge'>submitted</span></div>"
                 + page(status_table("cell", "Nothing submitted yet")) + "</body></html>")
         self.assertFalse(submission.submitted(html))
+
+
+class TestAssignDetailRows(unittest.TestCase):
+    """VC.assign_detail reads the submission-status rows: Persian and English labels both work
+    (an English site's rows are not Persian), and attachment links are stored absolute."""
+
+    @staticmethod
+    def vc_with(html):
+        from kntu.vc import VC
+
+        class Resp:
+            def __init__(self, t):
+                self.text = t
+
+        vc = VC()
+        vc.get = lambda p: Resp(html)
+        return vc
+
+    def test_persian_rows(self):
+        det = self.vc_with(page(
+            "<div class='submissionstatustable'><table><tbody>"
+            "<tr><th>وضعیت تحویل</th><td class='submissionstatussubmitted'>برای تصحیح تحویل داده شده است</td></tr>"
+            "<tr><th>نمره</th><td>18.5</td></tr>"
+            "<tr><th>زمان باقیمانده</th><td>تکلیف 7 ساعت زود تحویل داده شد</td></tr>"
+            "<tr><th>آخرین تغییر</th><td>دوشنبه، 27 مهر 1405</td></tr>"
+            "</tbody></table></div>")).assign_detail(1)
+        self.assertEqual(det["submitted"], 1)
+        self.assertEqual(det["grade"], "18.5")
+        self.assertEqual(det["timing"], "تکلیف 7 ساعت زود تحویل داده شد")
+        self.assertEqual(det["submitted_at"], "دوشنبه، 27 مهر 1405")
+
+    def test_english_rows(self):
+        det = self.vc_with(page(
+            "<div class='submissionstatustable'><table><tbody>"
+            "<tr><th>Submission status</th><td>Submitted for grading</td></tr>"
+            "<tr><th>Grade</th><td>18.5</td></tr>"
+            "<tr><th>Time remaining</th><td>Submitted 7 hours early</td></tr>"
+            "<tr><th>Last modified</th><td>Monday, 19 October 2026</td></tr>"
+            "</tbody></table></div>")).assign_detail(1)
+        self.assertEqual(det["submitted"], 1)
+        self.assertEqual(det["grade"], "18.5")
+        self.assertEqual(det["timing"], "Submitted 7 hours early")
+        self.assertEqual(det["submitted_at"], "Monday, 19 October 2026")
+
+    def test_submitted_at_empty_when_not_submitted(self):
+        det = self.vc_with(page(
+            "<div class='submissionstatustable'><table><tbody>"
+            "<tr><th>Last modified</th><td>Monday, 19 October 2026</td></tr>"
+            "</tbody></table></div>")).assign_detail(1)
+        self.assertEqual(det["submitted"], 0)
+        self.assertEqual(det["submitted_at"], "")
+
+    def test_attachment_links_are_absolute(self):
+        det = self.vc_with(page(
+            "<div id='intro'><a href='pluginfile.php/9/mod_assign/introattachment/0/x.pdf'>x.pdf</a></div>"
+        )).assign_detail(1)
+        self.assertEqual(det["files"], [common.BASE + "/pluginfile.php/9/mod_assign/introattachment/0/x.pdf"])
 
 
 if __name__ == "__main__":

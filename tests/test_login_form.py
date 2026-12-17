@@ -26,6 +26,7 @@ class FakeSession:
         self.pages = pages            # requested url -> (final url, page text)
         self.post_url = post_url
         self.calls = []               # ("GET"|"POST", url, data|None)
+        self.headers = {}             # probe() sets a User-Agent on it
 
     def get(self, url, timeout=None):
         self.calls.append(("GET", url, None))
@@ -132,6 +133,62 @@ class TestRequestsLoginMoodleWay(unittest.TestCase):
         self.assertEqual(data["username"], "stu1")
         self.assertEqual(data["password"], "pw1")
         self.assertIn("logintoken", data)
+
+
+class TestProbeMoodleSite(unittest.TestCase):
+    """probe's moodle_site: whether the address looks like a Moodle VC at all — a form or an SSO
+    button on the login page, or M.cfg on that page or the home page. No network."""
+
+    SSO_PAGE = """<html><body><a href="/auth/oauth2/login.php">ورود با حساب دانشگاهی</a></body></html>"""
+    NOT_MOODLE_PAGE = "<html><head><title>404</title></head><body>Not Found</body></html>"
+    PLAIN_HOME = "<html><body>University portal</body></html>"
+    MCFG_HOME = """<html><script>var M = {}; M.cfg = {"wwwroot": "https://site.example"};</script></html>"""
+
+    def get_urls(self, s):
+        return [u for _m, u, _d in s.calls]
+
+    def test_moodle_login_page_needs_no_home_fetch(self):
+        s = FakeSession({BASE + "/login/index.php": (BASE + "/login/index.php",
+                                                     support.fixture("kntu_login_page.html"))})
+        r = login.probe(BASE, s)
+        self.assertTrue(r["moodle_site"])
+        self.assertTrue(r["moodle"])
+        self.assertEqual(self.get_urls(s), [BASE + "/login/index.php"])   # answered by the login page alone
+
+    def test_sso_button_alone_counts(self):
+        s = FakeSession({BASE + "/login/index.php": (BASE + "/login/index.php", self.SSO_PAGE)})
+        r = login.probe(BASE, s)
+        self.assertTrue(r["moodle_site"])
+        self.assertFalse(r["moodle"])
+        self.assertTrue(r["sso"])
+
+    def test_plain_site_is_not_moodle_and_checks_the_home_page(self):
+        s = FakeSession({BASE + "/login/index.php": (BASE + "/login/index.php", self.NOT_MOODLE_PAGE),
+                         BASE: (BASE, self.PLAIN_HOME)})
+        r = login.probe(BASE, s)
+        self.assertFalse(r["moodle_site"])
+        self.assertEqual(self.get_urls(s), [BASE + "/login/index.php", BASE])
+
+    def test_m_cfg_on_the_home_page_counts(self):
+        s = FakeSession({BASE + "/login/index.php": (BASE + "/login/index.php", self.NOT_MOODLE_PAGE),
+                         BASE: (BASE, self.MCFG_HOME)})
+        self.assertTrue(login.probe(BASE, s)["moodle_site"])
+
+    def test_m_cfg_on_the_login_page_counts_without_a_home_fetch(self):
+        page = self.NOT_MOODLE_PAGE + '<script>M.cfg = {"wwwroot": "x"};</script>'
+        s = FakeSession({BASE + "/login/index.php": (BASE + "/login/index.php", page)})
+        self.assertTrue(login.probe(BASE, s)["moodle_site"])
+        self.assertEqual(self.get_urls(s), [BASE + "/login/index.php"])
+
+    def test_home_fetch_failure_is_not_fatal(self):
+        class NoHome(FakeSession):
+            def get(self, url, timeout=None):
+                if url == BASE:
+                    raise OSError("home fetch failed")
+                return super().get(url, timeout=timeout)
+
+        s = NoHome({BASE + "/login/index.php": (BASE + "/login/index.php", self.NOT_MOODLE_PAGE)})
+        self.assertFalse(login.probe(BASE, s)["moodle_site"])
 
 
 if __name__ == "__main__":

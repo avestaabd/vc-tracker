@@ -724,11 +724,11 @@ function aiTest(){ const id=$('#f-ai').value; A.aiSave(id,$('#f-aikey').value,$(
 /* ---- first-run wizard: welcome → university → login → done */
 let wz=null;
 const W={fa:{w_tag:'مهلت‌ها، کلاس‌ها و گروه‌های درسی‌ات، یک‌جا.',w_f1:'هیچ مهلتی از دستت نمی‌ره',w_f1s:'شمارش معکوس و یادآوری قبل از هر مهلت',w_f2:'کلاس‌ها خودشون پیدا می‌شن',w_f2s:'ساعت کلاس‌ها از VC خونده می‌شه و سر وقت خبرت می‌کنیم',w_f3:'گروه‌های درسی کنار هم',w_f3s:'پیام‌های مهم تلگرام، بله و واتساپ',w_start:'شروع',
-  w_uni:'دانشگاهت کدومه؟',w_uni_s:'از لیست پیداش کن تا آدرس VC خودش پر بشه.',w_search:'جستجوی دانشگاه…',w_notlisted:'دانشگاهم توی لیست نیست',w_addr:'آدرس سامانه VC (همون سایتی که توش تکلیف می‌بینی)',w_next:'ادامه',w_back:'برگشت',
+  w_uni:'دانشگاهت کدومه؟',w_uni_s:'از لیست پیداش کن تا آدرس VC خودش پر بشه.',w_search:'جستجوی دانشگاه…',w_notlisted:'دانشگاهم توی لیست نیست',w_addr:'آدرس سامانه VC (همون سایتی که توش تکلیف می‌بینی)',w_notmoodle:'این آدرس شبیه سایت VC نیست؛ اگه مطمئن نیستی، از لیست دانشگاه‌ها پیداش کن یا آدرس رو دوباره بزن.',w_next:'ادامه',w_back:'برگشت',
   w_login:'ورود به VC',w_rep:'کمک کن دانشگاهت اضافه بشه',w_pw_pasted:'{n} حرف چسبونده شد. چند ثانیه نشونش می‌دیم؛ ببین با رمزت یکیه.',w_pw_empty:'چیزی کپی نشده بود. سایت VC رمزِ پنهان رو کپی نمی‌کنه: اول روی آیکون چشم بزن، بعد کپی کن.',w_fakb:'کیبوردت روی فارسیه؛ نام کاربری یا رمز حرف یا عدد فارسی داره. کیبورد رو انگلیسی کن و دوباره بنویس.',w_login_s:'همون نام کاربری و رمزی که باهاش وارد VC می‌شی. فقط روی همین گوشی می‌مونه و جایی فرستاده نمی‌شه.',w_go:'ورود',w_checking:'دارم وارد VC می‌شم…',
   w_fail:'ورود نشد؛ نام کاربری یا رمز درست نیست. اگه با «حساب دانشگاهی» وارد VC می‌شی، نام کاربری همون حساب رو بزن (معمولاً کد ملی). اگه با فرم خود VC وارد می‌شی، معمولاً شماره دانشجوییه.',w_net:'به سایت VC وصل نشدیم. اگه VPN روشنه، خاموشش کن و دوباره بزن «ورود»؛ خیلی از سایت‌های دانشگاه از بیرون ایران باز نمی‌شن. اگه VPN خاموشه، اینترنت رو چک کن.',w_way:'معمولاً چطوری وارد VC می‌شی؟',w_auto:'مطمئن نیستم',w_auto_s:'هر دو راه رو امتحان می‌کنیم',w_sso_s:'دکمه پایین صفحه ورود VC',w_moodle:'فرم خود VC',w_moodle_s:'نام کاربری و رمز بالای صفحه ورود',w_user_sso:'نام کاربری حساب دانشگاهی',w_user_moodle:'نام کاربری VC (معمولاً شماره دانشجویی)',w_bg:'بقیه‌ش رو توی پس‌زمینه انجام بده',w_key:'کلید اتصال',w_key_s:'با کلید از برنامه هم‌کلاسی روی کامپیوتر یا اندروید',w_key_how:'حساب دانشگاهی رمز جدا به VC نمی‌ده، برای همین نسخه آیفون با کلید وصل می‌شه: در برنامه هم‌کلاسی روی کامپیوتر یا اندروید برو به تنظیمات ← «اتصال آیفون» و کلید رو کپی کن و اینجا بچسبون.',w_ios:'برای نصب روی آیفون: دکمه اشتراک‌گذاری Safari رو بزن و «Add to Home Screen» رو انتخاب کن.',w_done:'همه‌چی آماده‌ست!',w_done_s:'دارم تکالیف و کلاس‌هات رو از VC میارم. چند ثانیه طول می‌کشه.',w_courses:'درس پیدا شد',w_enter:'بریم'},
  en:{w_tag:'Your deadlines, classes and course groups in one place.',w_f1:'Never miss a deadline',w_f1s:'A live countdown and a reminder before every due date',w_f2:'Classes find themselves',w_f2s:'Class times are read from VC and you get a nudge on time',w_f3:'Course chats side by side',w_f3s:'Important Telegram, Bale and WhatsApp messages',w_start:'Get started',
-  w_uni:'Which university?',w_uni_s:'Pick it from the list and the VC address fills itself in.',w_search:'Search universities…',w_notlisted:'My university is not listed',w_addr:'VC address (the site where you see assignments)',w_next:'Continue',w_back:'Back',
+  w_uni:'Which university?',w_uni_s:'Pick it from the list and the VC address fills itself in.',w_search:'Search universities…',w_notlisted:'My university is not listed',w_addr:'VC address (the site where you see assignments)',w_notmoodle:'This doesn\'t look like a VC site; if you\'re not sure, find your university in the list or check the address again.',w_next:'Continue',w_back:'Back',
   w_login:'Sign in to VC',w_rep:'Help add your university',w_pw_pasted:'{n} characters pasted. Shown for a few seconds so you can check it is your password.',w_pw_empty:'Nothing was copied. VC does not let you copy a hidden password: tap its eye icon first, then copy.',w_fakb:'Your keyboard is on Persian: the username or password has Persian letters or digits. Switch the keyboard to English and type it again.',w_login_s:'The same username and password you use on VC. They stay on this phone only.',w_go:'Sign in',w_checking:'Signing in to VC…',
   w_fail:'Could not sign in: wrong username or password. If you use the university account button on VC, type that account\'s username. If you use VC\'s own form, it is usually your student number.',w_net:'Could not reach the VC site. If a VPN is on, turn it off and press Sign in again: many university sites do not open from outside Iran. If not, check your internet.',w_way:'How do you usually sign in to VC?',w_auto:'Not sure',w_auto_s:'We will try both',w_sso_s:'The button under the VC sign-in form',w_moodle:'VC\'s own form',w_moodle_s:'Username and password at the top of the page',w_user_sso:'University account username',w_user_moodle:'VC username (usually your student number)',w_bg:'Finish in the background',w_key:'Link key',w_key_s:'With a key from Hamkelasi on your computer or Android',w_key_how:'University accounts have no separate VC password, so the iPhone version connects with a key: in Hamkelasi on your computer or Android, open Settings → Link iPhone, copy the key and paste it here.',w_ios:'To install on iPhone: tap Safari\'s Share button and choose Add to Home Screen.',w_done:'All set!',w_done_s:'Fetching your assignments and classes from VC. This takes a few seconds.',w_courses:'courses found',w_enter:'Let\'s go'}};
 const w=k=>(W[LANG]||W.en)[k];
@@ -749,10 +749,10 @@ function drawWiz(){
     const q=wz.q.trim().toLowerCase();
     const L=(window.UNIS||[]).filter(u=>!q||u.name.includes(wz.q.trim())||(u.vc||'').toLowerCase().includes(q)||(u.domain||'').includes(q));
     h=`${dots}<h2>${w('w_uni')}</h2><p class="lead">${w('w_uni_s')}</p>
-      ${wz.manual?`<label class="field"><span>${w('w_addr')}</span><input id="wz-site" class="ltr" type="url" inputmode="url" placeholder="https://vc.example.ac.ir" value="${esc(wz.site)}" oninput="wz.site=this.value"></label>`
+      ${wz.manual?`<label class="field"><span>${w('w_addr')}</span><input id="wz-site" class="ltr" type="url" inputmode="url" placeholder="https://vc.example.ac.ir" value="${esc(wz.site)}" oninput="wz.site=this.value;wz.badSite=false"></label>${wz.badSite?`<div class="banner" style="margin:0 0 10px" dir="auto">${w('w_notmoodle')}</div>`:''}`
       :`<input id="wz-q" placeholder="${w('w_search')}" value="${esc(wz.q)}" oninput="wz.q=this.value;wizList()">
         <div class="unis" id="wz-list">${uniRows(L)}</div>`}
-      <button class="linkbtn" onclick="wz.manual=!wz.manual;drawWiz()">${wz.manual?'‹ '+w('w_search'):w('w_notlisted')}</button>
+      <button class="linkbtn" onclick="wz.manual=!wz.manual;wz.badSite=false;drawWiz()">${wz.manual?'‹ '+w('w_search'):w('w_notlisted')}</button>
       <div class="grow"></div><div class="two" style="margin-top:18px"><button class="btn wide" onclick="wz.step=0;drawWiz()">${w('w_back')}</button>
       <button class="btn go wide" ${wz.site.trim()?'':'disabled'} onclick="wizSite()">${w('w_next')}</button></div>`;
   } else if(wz.step===2) h=`${dots}<h2>${w('w_login')}</h2><p class="lead">${w('w_login_s')}</p>
@@ -776,7 +776,16 @@ function drawWiz(){
 function uniRows(L){ return L.map(u=>`<div class="uni ${wz.site===u.vc&&u.vc?'on':''}" onclick="${u.vc?`wz.site='${esc(u.vc)}';wizSite()`:'wz.manual=true;drawWiz()'}"><div class="av">${esc((u.name||'؟').replace(/^دانشگاه\s*(صنعتی\s*)?/,'')[0]||'؟')}</div><div style="min-width:0"><b dir="auto">${esc(u.name)}</b>${u.vc?`<small>${esc(u.vc.replace(/^https?:\/\//,''))}</small>`:''}${u.note?`<small class="note" dir="auto">${esc(u.note)}</small>`:''}</div></div>`).join('')||`<div class="empty">—</div>`; }
 function wizList(){ const q=wz.q.trim().toLowerCase(); $('#wz-list').innerHTML=uniRows((window.UNIS||[]).filter(u=>!q||u.name.includes(wz.q.trim())||(u.vc||'').toLowerCase().includes(q)||(u.domain||'').includes(q))); }
 function wizLang(l){ A.saveSettings(JSON.stringify({lang:l})); load(); drawWiz(); }
-function wizSite(){ let v=wz.site.trim(); if(!v) return; if(!/^https?:\/\//.test(v)) v='https://'+v; wz.site=v.replace(/\/+$/,''); wz.step=2; wz.ways=null; wz.mode=wz.mode||(S.web?'moodle':'auto'); drawWiz(); A.probeLogin(wz.site); }
+/* the VC address as the student typed it, cleaned up — mirror of normalize_site_url in kntu/sites.py:
+   https:// when there is no scheme, query/fragment gone, the path cut at the first Moodle-root segment
+   (ROOT_SEGMENTS) so a copied page URL becomes the site root, trailing slashes gone; Vadana /CODE
+   paths and /moodle prefixes kept */
+function normSite(v){ v=(v||'').trim(); if(!v) return ''; if(!v.includes('://')) v='https://'+v;
+  let u; try{ u=new URL(v); }catch(e){ return ''; } if(!u.hostname) return '';
+  const root=['login','my','course','mod','local','user','admin','blocks','auth','calendar','message','grade','pluginfile.php','index.php'];
+  const keep=[]; for(const seg of u.pathname.split('/')){ if(root.includes(seg.toLowerCase())) break; keep.push(seg); }
+  return u.origin+keep.join('/').replace(/\/+$/,''); }
+function wizSite(){ const v=normSite(wz.site); if(!v) return; wz.site=v; wz.badSite=false; wz.step=2; wz.ways=null; wz.mode=wz.mode||(S.web?'moodle':'auto'); drawWiz(); A.probeLogin(v); }
 /* passwords pasted from another page: drop invisible characters, show what arrived so a wrong paste is caught */
 function pwClean(p){ return (p||'').replace(/[​-‏‪-‮⁦-⁩﻿ ]/g,'').trim(); }
 function pwPaste(ev){ const el=ev.target, raw=(ev.clipboardData||window.clipboardData).getData('text'), v=pwClean(raw), n=document.getElementById('pw-note');
@@ -823,7 +832,9 @@ window.onNative=(ev,data)=>{
   if(ev==='synced'){ load(); if(wz&&wz.step===3){ clearInterval(wz.timer); wz.prog={pct:100,step:'done'}; wz.synced=true; HL.update(wz.prog,LANG); $('#hl-go').hidden=false; $('#hl-bg').hidden=true; wzHealth(); if(data!=='ok') toast(data); } else toast(data==='ok'?'✓':data); }
   else if(ev==='login'&&wz&&wz.busy){ wz.busy=false;
     if(data.startsWith('ok:')){ wz.step=3; wz.courses=+data.slice(3)||0; wz.prog={pct:3,step:'login'}; wz.synced=false; load(); drawWiz(); firstSync(); } else { wz.err=data; drawWiz(); } }
-  else if(ev==='probe'){ if(wz){ try{ wz.ways=JSON.parse(data); }catch(e){ wz.ways={}; } if(wz.step===2&&!wz.busy) drawWiz(); } }
+  else if(ev==='probe'){ if(wz){ try{ wz.ways=JSON.parse(data); }catch(e){ wz.ways={}; }
+    if(wz.ways&&wz.ways.moodle_site===false){ wz.step=1; wz.badSite=true; }   // not a Moodle VC: one kind sentence, back to the list
+    if(wz.step===2&&!wz.busy) drawWiz(); } }
   else if(ev==='login'){ loginMsg=data.startsWith('ok:')?`<span class="ok">${t('login_ok')}: ${fd(data.slice(3))}</span>`:`<span class="bad">${esc(data)}</span>`;
     load(); if(data.startsWith('ok:')&&!S.last_sync) syncNow(); }
   else if(ev==='update') load();

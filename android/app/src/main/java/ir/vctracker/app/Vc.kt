@@ -29,12 +29,19 @@ class Vc(base0: String, private val ctx: Context? = null) {
     /** The site's login page: the sites.json profile's login_path when it has one, else Moodle's default. */
     private fun loginPath() = profile.optString("login_path").ifEmpty { "/login/index.php" }
 
-    /** Which ways in the site's login page offers. */
+    /** Which ways in the site's login page offers, and whether the address looks like a Moodle VC
+     *  at all — mirror of login.probe in kntu/login.py: a form or SSO button on the login page,
+     *  or Moodle's M.cfg on that page or the home page. */
     fun probe(): JSONObject {
         val r = http.get("$base${loginPath()}")
         val d = Jsoup.parse(r.body, r.url)
         val sso = d.selectFirst(SSO_SEL)
-        return JSONObject().put("moodle", d.selectFirst("input[type=password]") != null).put("sso", sso != null)
+        val hasPw = d.selectFirst("input[type=password], input[name=password]") != null
+        var looks = hasPw || sso != null || r.body.contains("M.cfg")
+        if (!looks) {
+            try { looks = http.get(base).body.contains("M.cfg") } catch (e: Exception) { }   // the home page may still be Moodle
+        }
+        return JSONObject().put("moodle", hasPw).put("sso", sso != null).put("moodle_site", looks)
             .put("sso_label", sso?.text()?.take(60) ?: "")
     }
 
