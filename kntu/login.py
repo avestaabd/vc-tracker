@@ -286,6 +286,18 @@ def _redact(html):
     return html
 
 
+def report_readme(host, urls, checks=None):
+    """The site report's README.txt: what was saved and the page list, the masking note, and —
+    when given — what the app's own doctor checks saw, so the developer sees right away what
+    works on the site. checks are the doctor's lines: no personal data in them."""
+    txt = (f"Hamkelasi site report for {host}\nPages: {len(urls)}\n" +
+           "\n".join(re.sub(r"([?&][\w.-]+=)[^&]{16,}", r"\1[x]", u) for u in urls) +
+           "\n\nNumbers of 5+ digits, emails and form values are masked. Scripts are removed.\n")
+    if checks:
+        txt += "\nWhat the app's own checks saw (no personal data):\n" + "\n".join(checks) + "\n"
+    return txt
+
+
 def site_report(base, out_dir, pages=12):
     """Signed in already (browser_signin): save the landing page and the class/course pages it links to, redacted,
     into one zip the student can send to the developer. Returns the zip's path."""
@@ -323,9 +335,12 @@ def site_report(base, out_dir, pages=12):
             for href, text in links:
                 if urlparse(href).hostname == host and href not in seen and _KEYS.search(href + " " + text):
                     queue.append(href.split("#")[0])
-        z.writestr("README.txt", f"Hamkelasi site report for {host}\nPages: {len(urls)}\n" +
-                   "\n".join(re.sub(r"([?&][\w.-]+=)[^&]{16,}", r"\1[x]", u) for u in urls) +
-                   "\n\nNumbers of 5+ digits, emails and form values are masked. Scripts are removed.\n")
+        from . import common, doctor                  # lazy: doctor imports this module
+        try:                                          # the doctor's quiet summary, for the developer
+            checks = doctor.check(base, lang=common.CONFIG.get("lang", "fa"))[0]
+        except Exception:
+            checks = []
+        z.writestr("README.txt", report_readme(host, urls, checks))
         ctx.close()
     return out
 

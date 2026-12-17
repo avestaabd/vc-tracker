@@ -59,6 +59,16 @@
 - **حریم خصوصی:** برنامه هیچ سروری ندارد و مستقیم با VC دانشگاهت حرف می‌زند. کد همین‌جاست؛ می‌توانی ببینی رمزت فقط به خود VC می‌رود.
 - **مشکل یا پیشنهاد:** از بخش «بازخورد» در برنامه، یا در [Issues](https://github.com/avestaabd/vc-tracker/issues).
 
+### دانشگاهم پشتیبانی نمی‌شه؟
+
+اگه دانشگاهت توی لیست نیست یا برنامه نمی‌تونه درس‌هات رو بخونه، با سه قدم کمکش کن پشتیبانی بشه:
+
+1. با دکمه «ورود با گوگل کروم» وارد سایت VC شو.
+2. دکمه «کمک کن دانشگاهت اضافه بشه» رو بزن — هر وقت برنامه بگه چیزی ناقصه، همین‌جا هست.
+3. یه فایل روی دسکتاپت ذخیره می‌شه؛ همین فایل رو توی تلگرام به @AvestaAbd بفرست.
+
+توی فایل، شماره‌های ۵ رقمی به بالا (کد ملی، شماره دانشجویی، موبایل) و ایمیل‌ها پوشونده می‌شن، ولی اسمت و اسم درس‌هات توی فایل می‌مونه.
+
 ساخته اوستا عبدالحسین‌پور، دانشجوی مهندسی برق دانشگاه صنعتی خواجه‌نصیرالدین طوسی.
 تقدیم به تمامی دانشجویان سرزمین شیران 🦁
 
@@ -91,6 +101,16 @@ Get the file for your device from the [latest release](https://github.com/avesta
 On first launch the app asks for your university and your VC login (VC's own form or the university account button), then finds your courses, assignments and classes by itself. The first sync takes a few minutes, once. Your password stays on that device.
 
 The apps aren't signed with paid Apple or Google developer accounts, because those aren't open to developers living in Iran. That's why Android and macOS show a warning the first time.
+
+### My university is not supported?
+
+If your university isn't in the list, or the app can't read your courses, help add it in three steps:
+
+1. Sign in to your VC site with «Sign in with Google Chrome».
+2. Tap «Help add your university» — it's there whenever the app says something is missing.
+3. A file is saved to your Desktop; send that file to @AvestaAbd on Telegram.
+
+In the file, numbers of 5 or more digits (national ID, student number, phone) and emails are masked, but your name and course names stay.
 
 ### Open source
 

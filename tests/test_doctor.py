@@ -2,6 +2,7 @@
 for the site itself. The saved-sign-in path is driven by patching login.saved_cookies, so the
 cookie-present and cookie-absent branches are both covered. Nothing personal may appear in a
 line — these tests assert that too."""
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -221,6 +222,69 @@ class TestAjaxChecks(unittest.TestCase):
         joined = " ".join(lines)
         self.assertNotIn("MoodleSession", joined)
         self.assertNotIn("abc", joined)                      # the sesskey never leaks into a line
+
+
+class TestFactsAndJson(unittest.TestCase):
+    """inspect() and --json: the same facts the lines are made of, machine-readable for the app —
+    and never holding anything personal (the sesskey value itself is never stored)."""
+
+    COOKIE = [{"name": "MoodleSession", "value": "x", "domain": "vc.example.ac.ir", "path": "/"}]
+
+    def ajax(self):
+        return {
+            "core_course_get_enrolled_courses_by_timeline_classification": (True, {"courses": [{"id": 7}, {"id": 9}]}),
+            "core_courseformat_get_state": (True, {}),
+            "core_calendar_get_action_events_by_timesort": (True, {"events": []}),
+            "message_popup_get_popup_notifications": (True, {"notifications": []}),
+        }
+
+    def test_full_facts(self):
+        s = FakeSession({BASE: PLAIN_HOME, BASE + "/login/index.php": MOODLE_LOGIN,
+                         BASE + "/my/": '{"sesskey":"abc"}'}, ajax=self.ajax())
+        with patched_saved(self.COOKIE):
+            f = doctor.inspect(BASE, session=s)
+        self.assertTrue(f["ok"])
+        self.assertEqual(f["site"], BASE)
+        self.assertTrue(f["reachable"] and f["moodle"] and f["saved"] and f["sesskey"])
+        self.assertEqual(f["version"], "4.1")
+        self.assertTrue(f["login_form"])
+        self.assertEqual(f["courses"], 2)
+        self.assertEqual([(c["method"], c["ok"], c["skipped"]) for c in f["calls"]],
+                         [("core_course_get_enrolled_courses_by_timeline_classification", True, False),
+                          ("core_courseformat_get_state", True, False),
+                          ("core_calendar_get_action_events_by_timesort", True, False),
+                          ("message_popup_get_popup_notifications", True, False)])
+
+    def test_facts_never_hold_the_sesskey_or_a_cookie(self):
+        s = FakeSession({BASE: PLAIN_HOME, BASE + "/login/index.php": MOODLE_LOGIN,
+                         BASE + "/my/": '{"sesskey":"supersecret"}'}, ajax=self.ajax())
+        with patched_saved(self.COOKIE):
+            blob = json.dumps(doctor.inspect(BASE, session=s))
+        self.assertNotIn("supersecret", blob)                # only a yes/no, never the value
+        self.assertNotIn("MoodleSession", blob)
+
+    def test_facts_when_unreachable(self):
+        f = doctor.inspect(BASE, session=FakeSession({BASE: ConnectionError("down")}))
+        self.assertFalse(f["ok"])
+        self.assertEqual(f["error"], "unreachable")
+        self.assertFalse(f["moodle"])
+        self.assertEqual(f["calls"], [])
+
+    def test_facts_when_no_site(self):
+        f = doctor.inspect("", session=FakeSession({}))
+        self.assertEqual(f["error"], "no_site")
+        self.assertFalse(f["ok"])
+
+    def test_main_json_flag(self):
+        import io
+        from contextlib import redirect_stdout
+        s = FakeSession({BASE: PLAIN_HOME, BASE + "/login/index.php": MOODLE_LOGIN})
+        with patched_saved([]), mock.patch.object(doctor.requests, "Session", return_value=s):
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                code = doctor.main(["--json", BASE])
+        self.assertEqual(code, 0)
+        self.assertTrue(json.loads(buf.getvalue())["moodle"])
 
 
 if __name__ == "__main__":

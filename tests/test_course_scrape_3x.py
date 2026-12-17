@@ -87,8 +87,10 @@ class TestRelativeHrefs(unittest.TestCase):
         vc = VC()
         vc.ajax = lambda m, a: (_ for _ in ()).throw(RuntimeError("no api here"))
         vc.get = lambda p: Resp(self.HTML)
-        acts = vc.activities(90)
-        self.assertEqual(acts[0]["url"], common.BASE + "/mod/assign/view.php?id=512")
+        from unittest import mock
+        with mock.patch.object(common, "BASE", "https://vc.example.ac.ir"):   # independent of the machine's config
+            acts = vc.activities(90)
+        self.assertEqual(acts[0]["url"], "https://vc.example.ac.ir/mod/assign/view.php?id=512")
         self.assertEqual(acts[1]["url"], "https://example.com/external-page")   # absolute kept
 
 

@@ -121,10 +121,12 @@ class TestAssignDetailRows(unittest.TestCase):
         self.assertEqual(det["submitted_at"], "")
 
     def test_attachment_links_are_absolute(self):
-        det = self.vc_with(page(
-            "<div id='intro'><a href='pluginfile.php/9/mod_assign/introattachment/0/x.pdf'>x.pdf</a></div>"
-        )).assign_detail(1)
-        self.assertEqual(det["files"], [common.BASE + "/pluginfile.php/9/mod_assign/introattachment/0/x.pdf"])
+        from unittest import mock
+        with mock.patch.object(common, "BASE", "https://vc.example.ac.ir"):   # independent of the machine's config
+            det = self.vc_with(page(
+                "<div id='intro'><a href='pluginfile.php/9/mod_assign/introattachment/0/x.pdf'>x.pdf</a></div>"
+            )).assign_detail(1)
+        self.assertEqual(det["files"], ["https://vc.example.ac.ir/pluginfile.php/9/mod_assign/introattachment/0/x.pdf"])
 
 
 if __name__ == "__main__":

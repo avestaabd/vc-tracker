@@ -80,14 +80,7 @@ class MainActivity : Activity() {
         val cmid = c.optInt("cmid"); val mod = c.optString("mod", "adobeconnect"); val url = c.optString("url")
         if (cmid == 0) { emit("error", "no room"); return }
         emit("toast", c.optString("name"))
-        openLoggedIn { vc ->
-            when {
-                mod == "adobeconnect" -> "${vc.base}/mod/adobeconnect/join.php?id=$cmid&sesskey=${vc.sesskey}&groupid=0"
-                url.isNotBlank() -> url                                   // generic rooms: the url the reader stored
-                mod == "adobevc" -> "${vc.base}/local/adobevc/join.php?courseid=${kotlin.math.abs(cmid)}"
-                else -> "${vc.base}/mod/$mod/view.php?id=$cmid"
-            }
-        }
+        openLoggedIn { vc -> RoomJoin.url(vc.base, vc.sesskey, mod, cmid, url) }
     }
 
     inner class Bridge {

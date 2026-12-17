@@ -9,6 +9,7 @@ personal thing you will see.
     python -m kntu.doctor                          # the site configured in the app
     python -m kntu.doctor https://vc.example.ac.ir
     python -m kntu.doctor --en                     # English lines
+    python -m kntu.doctor --json                   # the same facts as JSON, for the app
 """
 import json
 import re
@@ -42,12 +43,12 @@ FA = {
     "no_site": "آدرس خالیه یا درست نیست.",
     "unreachable": "سایت در دسترس نیست — آدرس رو چک کن یا یه بار دیگه امتحان کن.",
     "not_moodle": "این آدرس شبیه سایت VC نیست.",
-    "moodle": "سایت Moodle است.",
-    "version": "نسخه‌اش {v} است.",
+    "moodle": "سایت Moodle ه.",
+    "version": "نسخه‌اش {v} ه.",
     "no_version": "نسخه‌اش توی صفحه‌ها نوشته نشده بود.",
     "way_form": "ورود با رمز عبور معمولی داره.",
     "way_sso": "ورود با حساب دانشگاهی هم داره.",
-    "no_saved": "ورودی ذخیره نشده؛ برای بررسی قدم بعدی، اول توی برنامه وارد سایت شو (ورود مرورگری هست).",
+    "no_saved": "ورودی ذخیره نشده؛ برای بررسی قدم بعدی، اول توی برنامه وارد سایت شو (ورود مرورگریه).",
     "saved_used": "با همون ورودی ذخیره‌شده، درخواست‌های سایت رو چک می‌کنم…",
     "sesskey_none": "کلید امنیتی سایت پیدا نشد — احتمالاً ورودت منقضی شده.",
     "ajax_ok": "{label}: باز می‌شه",
@@ -86,42 +87,51 @@ def _ajax(s, site, sesskey, method, args):
         return False, None
 
 
-def check(site, session=None, lang="fa"):
-    """The health-check lines for a VC site. Returns (lines, ok): ok is True when the address
-    answers and looks like a Moodle VC — whether or not the AJAX calls could be checked.
-    session can be injected for tests; nothing personal is ever in the lines."""
-    T = EN if lang == "en" else FA
+def inspect(site, session=None):
+    """Structured facts about a VC site, for --json and for the app: normalized site, reachable,
+    Moodle, version, what the login page offers, whether the saved sign-in still works and which
+    AJAX calls answer (method, ok, skipped, course count). Machine-readable only — the sesskey
+    value itself is never stored, and no personal data ever lands here. session can be injected
+    for tests."""
+    f = {"site": "", "error": None, "ok": False, "reachable": False, "moodle": False, "version": None,
+         "login_form": False, "login_sso": False, "saved": False, "sesskey": False,
+         "courses": None, "calls": []}
     site = sites.normalize_site_url(site)
+    f["site"] = site
     if not site:
-        return [T["no_site"]], False
-    s = session or requests.Session()
+        f["error"] = "no_site"
+    else:
+        _scan(f, site, session or requests.Session())
+    f["ok"] = f["error"] is None
+    return f
+
+
+def _scan(f, site, s):
+    """Fills f by visiting the site — the steps of the old check(), as facts instead of lines."""
     if getattr(s, "headers", None) is not None:
         s.headers.setdefault("User-Agent", UA)
-    out = []
     try:                                            # 1) does it answer at all
         home = s.get(site, timeout=30)
     except Exception:
-        return [T["unreachable"]], False
+        f["error"] = "unreachable"
+        return f
+    f["reachable"] = True
     try:
         lr = s.get(site + "/login/index.php", timeout=30)
     except Exception:
         lr = None
     pages = [home.text] + ([lr.text] if lr is not None else [])
     soup = BeautifulSoup(lr.text if lr is not None else home.text, "html.parser")
-    has_pw = soup.select_one("input[name=password], input[type=password]") is not None
-    sso = soup.select_one(login.SSO_SEL) is not None
-    if not (has_pw or sso or any("M.cfg" in p for p in pages)):   # 2) is it a Moodle VC
-        return out + [T["not_moodle"]], False
-    out.append(T["moodle"])
-    ver = next((m.group(1) for p in pages if (m := VERSION_RE.search(p))), None)
-    out.append(T["version"].format(v=ver) if ver else T["no_version"])
-    if has_pw:
-        out.append(T["way_form"])                   # 3) what the login page offers
-    if sso:
-        out.append(T["way_sso"])
-    if not login.load_cookies(s, site):             # 4) the AJAX calls, with the saved sign-in
-        return out + [T["no_saved"]], True
-    out.append(T["saved_used"])
+    f["login_form"] = soup.select_one("input[name=password], input[type=password]") is not None
+    f["login_sso"] = soup.select_one(login.SSO_SEL) is not None
+    if not (f["login_form"] or f["login_sso"] or any("M.cfg" in p for p in pages)):   # 2) is it a Moodle VC
+        f["error"] = "not_moodle"
+        return f
+    f["moodle"] = True
+    f["version"] = next((m.group(1) for p in pages if (m := VERSION_RE.search(p))), None)
+    if not login.load_cookies(s, site):             # 3) the AJAX calls, with the saved sign-in
+        return f
+    f["saved"] = True
     sesskey = ""
     try:
         m = re.search(r'"sesskey":"([^"]+)"', s.get(site + "/my/", timeout=30).text)
@@ -130,31 +140,68 @@ def check(site, session=None, lang="fa"):
     except Exception:
         pass
     if not sesskey:
-        return out + [T["sesskey_none"]], True
+        return f
+    f["sesskey"] = True                             # the value stays here, never in the facts
     cid = None
     for method, args in CALLS:
-        label = LABELS[method][1 if lang == "en" else 0]
+        call = {"method": method, "ok": False, "skipped": False, "n": None}
+        f["calls"].append(call)
         if method == "core_courseformat_get_state":
             if cid is None:
-                out.append(T["ajax_skip"])
+                call["skipped"] = True
                 continue
             args = {"courseid": cid}
         ok, data = _ajax(s, site, sesskey, method, args)
+        call["ok"] = ok
         if ok and method == CALLS[0][0] and isinstance(data, dict):
             cs = data.get("courses") or []
             if cs and isinstance(cs[0], dict) and cs[0].get("id") is not None:
                 cid = cs[0]["id"]
-            out.append(T["ajax_courses"].format(label=label, n=len(cs)))
+            call["n"] = len(cs)
+            f["courses"] = len(cs)
+    return f
+
+
+def check(site, session=None, lang="fa"):
+    """The health-check lines for a VC site. Returns (lines, ok): ok is True when the address
+    answers and looks like a Moodle VC — whether or not the AJAX calls could be checked.
+    session can be injected for tests; nothing personal is ever in the lines."""
+    T = EN if lang == "en" else FA
+    f = inspect(site, session)
+    if f["error"]:
+        return [T[f["error"]]], False
+    out = [T["moodle"]]
+    out.append(T["version"].format(v=f["version"]) if f["version"] else T["no_version"])
+    if f["login_form"]:                             # what the login page offers
+        out.append(T["way_form"])
+    if f["login_sso"]:
+        out.append(T["way_sso"])
+    if not f["saved"]:
+        return out + [T["no_saved"]], True
+    out.append(T["saved_used"])
+    if not f["sesskey"]:
+        return out + [T["sesskey_none"]], True
+    for call in f["calls"]:
+        label = LABELS[call["method"]][1 if lang == "en" else 0]
+        if call["skipped"]:
+            out.append(T["ajax_skip"])
+        elif call["n"] is not None:
+            out.append(T["ajax_courses"].format(label=label, n=call["n"]))
         else:
-            out.append((T["ajax_ok"] if ok else T["ajax_bad"]).format(label=label))
+            out.append((T["ajax_ok"] if call["ok"] else T["ajax_bad"]).format(label=label))
     return out, True
 
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     lang = "en" if "--en" in argv else common.CONFIG.get("lang", "fa")
-    argv = [a for a in argv if a != "--en"]
+    as_json = "--json" in argv
+    argv = [a for a in argv if a not in ("--en", "--json")]
     site = argv[0] if argv else common.BASE
+    if as_json:                       # the same facts the lines are made of, for the app to read
+        f = inspect(site)
+        print(json.dumps(f, ensure_ascii=False))
+        return 0 if f["ok"] else 1
     lines, ok = check(site, lang=lang)
     for line in lines:
         print(line)
