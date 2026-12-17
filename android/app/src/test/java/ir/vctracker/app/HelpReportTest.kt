@@ -1,5 +1,6 @@
 package ir.vctracker.app
 
+import java.io.File
 import java.net.URLDecoder
 import org.json.JSONArray
 import org.json.JSONObject
@@ -8,9 +9,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** HelpReport — the doctor's facts as a prefilled Telegram message. The doctor side is pinned by
+/** HelpReport — the doctor's facts as a prefilled Telegram message. The wording lives in one
+ *  place: tests/vectors/help_facts.json at the repo root (android/app's working directory
+ *  reaches it as ../../tests/vectors/), which tests/test_help_facts.py reads for the doctor's
+ *  side too, so the two implementations cannot drift. The doctor's own behavior is pinned by
  *  tests/test_doctor.py; this covers the message, the URL caps and the no-personal-data rule. */
 class HelpReportTest {
+
+    private val vectors = JSONObject(File("../../tests/vectors/help_facts.json").readText())
 
     /** A full probe result: reachable Moodle 4.1, password login, saved sign-in with a sesskey,
      *  and the four doctor calls — the calendar one failing, the rest answering. */
@@ -31,22 +37,35 @@ class HelpReportTest {
         return JSONObject().put("courses", arr(courses)).put("rooms", arr(rooms)).put("items", items)
     }
 
-    @Test fun unreachableSaysSo() {
-        val m = HelpReport.message("vc.test.ac.ir", "2.0", "fa", JSONObject(), JSONObject(), JSONObject().put("reachable", false))
-        assertTrue(m.contains("سایت پاسخ نمی‌ده."))
-        assertTrue(m.contains("2.0"))
+    /** The four calls in order with their args and labels — the same ones as CALLS and LABELS
+     *  in kntu/doctor.py (that side: tests/test_help_facts.py). */
+    @Test fun callsAndArgsFollowTheSharedVectors() {
+        val calls = vectors.getJSONArray("calls")
+        assertEquals(calls.length(), HelpReport.CALLS.size)
+        for (i in 0 until calls.length()) {
+            val c = calls.getJSONObject(i)
+            val (method, args) = HelpReport.CALLS[i]
+            assertEquals(c.getString("method"), method)
+            val want = c.getJSONObject("args")
+            assertEquals(want.length(), args.length())
+            for (k in want.keys()) assertEquals("$method/$k", want.get(k), args.get(k))
+        }
     }
 
-    @Test fun factsAndCountsInFa() {
-        val m = HelpReport.message("vc.test.ac.ir", "2.0", "fa", state(6, 2, 1), JSONObject(), fullProbe())
-        assertTrue(m.contains("سایت: vc.test.ac.ir"))
-        assertTrue(m.contains("سایت Moodle ه، نسخه‌ی ۴.۱"))
-        assertTrue(m.contains("ورود: رمز عبور"))
-        assertTrue(m.contains("لیست درس‌ها ✓ (۱ درس)"))
-        assertTrue(m.contains("تگ‌ها و فعالیت‌های درس ✓"))
-        assertTrue(m.contains("رویدادها و تقویم ✗"))
-        assertTrue(m.contains("اعلان‌های سایت ✓"))
-        assertTrue(m.contains("در برنامه: ۶ درس، ۲ کلاس آنلاین و ۱ تکلیف"))
+    /** Every probe case: the message body — everything after the greeting and version lines —
+     *  must be exactly the fa lines the vector expects, wording included. */
+    @Test fun faMessagesFollowTheSharedVectors() {
+        val cases = vectors.getJSONArray("cases")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val counts = c.getJSONArray("counts")
+            val fa = c.getJSONArray("fa")
+            val want = (0 until fa.length()).map { fa.getString(it) }
+            val got = HelpReport.message(c.getString("host"), "2.0", "fa",
+                state(counts.getInt(0), counts.getInt(1), counts.getInt(2)), JSONObject(),
+                c.getJSONObject("probe")).split("\n").drop(2)
+            assertEquals(c.getString("name"), want, got)
+        }
     }
 
     @Test fun english() {
@@ -56,6 +75,14 @@ class HelpReportTest {
         assertTrue(m.contains("Course list ✓ (1 courses)"))
         assertTrue(m.contains("Calendar events ✗"))
         assertTrue(m.contains("In the app: 2 courses, 1 online class and 3 assignments"))
+    }
+
+    /** The English labels come from the same vector — fullProbe carries all four calls. */
+    @Test fun englishLabelsFollowTheSharedVectors() {
+        val m = HelpReport.message("vc.test.ac.ir", "2.0", "en", state(1, 0, 0), JSONObject(), fullProbe())
+        val calls = vectors.getJSONArray("calls")
+        for (i in 0 until calls.length())
+            assertTrue(m, m.contains(calls.getJSONObject(i).getString("en")))
     }
 
     /** The rule the desktop report file follows: nothing personal may reach the text — no
@@ -75,38 +102,6 @@ class HelpReportTest {
         assertFalse(m.contains("SECRET_KEY"))
         assertFalse(m.contains("ریاضی"))
         assertFalse(m.contains("پروژه پایانی"))
-    }
-
-    @Test fun noSavedSignin() {
-        val p = JSONObject().put("reachable", true).put("moodle", true).put("version", "").put("saved", false)
-        val m = HelpReport.message("vc.test.ac.ir", "2.0", "fa", JSONObject(), JSONObject(), p)
-        assertTrue(m.contains("ورودی ذخیره نشده"))
-        assertFalse(m.contains("✓"))
-    }
-
-    @Test fun expiredSignin() {
-        val p = JSONObject().put("reachable", true).put("moodle", true).put("saved", true).put("sesskey", false)
-        val m = HelpReport.message("vc.test.ac.ir", "2.0", "fa", JSONObject(), JSONObject(), p)
-        assertTrue(m.contains("کلید امنیتی سایت پیدا نشد."))
-    }
-
-    @Test fun skippedCallIsMarked() {
-        val p = fullProbe().put("calls", JSONArray()
-            .put(JSONObject().put("method", "core_courseformat_get_state").put("ok", false).put("skipped", true)))
-        val m = HelpReport.message("vc.test.ac.ir", "2.0", "fa", JSONObject(), JSONObject(), p)
-        assertTrue(m.contains("تگ‌ها و فعالیت‌های درس —"))
-    }
-
-    @Test fun emptyHost() {
-        val m = HelpReport.message("", "2.0", "fa", JSONObject(), JSONObject(), JSONObject())
-        assertTrue(m.contains("آدرس سایت خالیه"))
-    }
-
-    /** Same order and same four methods as CALLS in kntu/doctor.py (that side: test_doctor.py). */
-    @Test fun callListMatchesTheDoctor() {
-        assertEquals(listOf("core_course_get_enrolled_courses_by_timeline_classification",
-            "core_courseformat_get_state", "core_calendar_get_action_events_by_timesort",
-            "message_popup_get_popup_notifications"), HelpReport.CALLS.map { it.first })
     }
 
     @Test fun telegramUrlPrefillsAndDecodes() {

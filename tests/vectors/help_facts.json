@@ -1,0 +1,88 @@
+{
+  "note": "The help report's shared facts: the four AJAX calls with their args and labels (kntu/doctor.py's CALLS+LABELS, HelpReport.kt's CALLS+labels) and the Persian phrases both sides use word for word. tests/test_help_facts.py checks the doctor side, android's HelpReportTest the message side, so the wording cannot drift. cases: probe inputs — the facts HelpReport.message reads — with the fa lines its message must carry for them (host and app version 2.0 give the rest; counts is [courses, rooms, assignments], what Health.counts finds in the saved state).",
+  "calls": [
+    {"method": "core_course_get_enrolled_courses_by_timeline_classification",
+     "args": {"classification": "all", "limit": 1, "offset": 0, "sort": "fullname"},
+     "fa": "لیست درس‌ها", "en": "Course list"},
+    {"method": "core_courseformat_get_state",
+     "args": {},
+     "fa": "تگ‌ها و فعالیت‌های درس", "en": "Course activities"},
+    {"method": "core_calendar_get_action_events_by_timesort",
+     "args": {"timesortfrom": 0, "limitnum": 1},
+     "fa": "رویدادها و تقویم", "en": "Calendar events"},
+    {"method": "message_popup_get_popup_notifications",
+     "args": {"useridto": 0, "newestfirst": true, "limit": 1, "offset": 0},
+     "fa": "اعلان‌های سایت", "en": "Notifications"}
+  ],
+  "shared_fa": {
+    "moodle": "سایت Moodle ه",
+    "no_saved": "ورودی ذخیره نشده",
+    "sesskey_none": "کلید امنیتی سایت پیدا نشد"
+  },
+  "cases": [
+    {
+      "name": "unreachable",
+      "host": "vc.test.ac.ir",
+      "probe": {"reachable": false},
+      "counts": [0, 0, 0],
+      "fa": ["سایت: vc.test.ac.ir", "سایت پاسخ نمی‌ده.", "در برنامه هنوز چیزی ذخیره نشده.", "ممنون می‌شم اضافه کنید."]
+    },
+    {
+      "name": "not_moodle",
+      "host": "vc.test.ac.ir",
+      "probe": {"reachable": true, "moodle": false},
+      "counts": [0, 0, 0],
+      "fa": ["سایت: vc.test.ac.ir", "سایت پاسخ می‌ده ولی شبیه سایت VC نیست.", "در برنامه هنوز چیزی ذخیره نشده.", "ممنون می‌شم اضافه کنید."]
+    },
+    {
+      "name": "moodle_41_password",
+      "host": "vc.test.ac.ir",
+      "probe": {"reachable": true, "moodle": true, "version": "4.1", "login_form": true, "sso": false, "saved": true, "sesskey": true,
+        "calls": [
+          {"method": "core_course_get_enrolled_courses_by_timeline_classification", "ok": true, "skipped": false, "n": 1},
+          {"method": "core_courseformat_get_state", "ok": true, "skipped": false},
+          {"method": "core_calendar_get_action_events_by_timesort", "ok": false, "skipped": false},
+          {"method": "message_popup_get_popup_notifications", "ok": true, "skipped": false}]},
+      "counts": [6, 2, 1],
+      "fa": ["سایت: vc.test.ac.ir", "سایت Moodle ه، نسخه‌ی ۴.۱", "ورود: رمز عبور",
+        "درخواست‌ها: لیست درس‌ها ✓ (۱ درس)، تگ‌ها و فعالیت‌های درس ✓، رویدادها و تقویم ✗، اعلان‌های سایت ✓",
+        "در برنامه: ۶ درس، ۲ کلاس آنلاین و ۱ تکلیف", "ممنون می‌شم اضافه کنید."]
+    },
+    {
+      "name": "moodle_sso_no_saved",
+      "host": "vc.test.ac.ir",
+      "probe": {"reachable": true, "moodle": true, "version": "", "login_form": true, "sso": true, "saved": false},
+      "counts": [0, 0, 0],
+      "fa": ["سایت: vc.test.ac.ir", "سایت Moodle ه", "ورود: رمز عبور و حساب دانشگاهی",
+        "ورودی ذخیره نشده — درخواست‌های سایت چک نشد.", "در برنامه هنوز چیزی ذخیره نشده.", "ممنون می‌شم اضافه کنید."]
+    },
+    {
+      "name": "expired_signin",
+      "host": "vc.test.ac.ir",
+      "probe": {"reachable": true, "moodle": true, "version": "4.5", "saved": true, "sesskey": false},
+      "counts": [2, 0, 0],
+      "fa": ["سایت: vc.test.ac.ir", "سایت Moodle ه، نسخه‌ی ۴.۵", "کلید امنیتی سایت پیدا نشد.", "در برنامه: ۲ درس", "ممنون می‌شم اضافه کنید."]
+    },
+    {
+      "name": "skipped_courseformat",
+      "host": "vc.test.ac.ir",
+      "probe": {"reachable": true, "moodle": true, "version": "4.1", "login_form": false, "sso": false, "saved": true, "sesskey": true,
+        "calls": [
+          {"method": "core_course_get_enrolled_courses_by_timeline_classification", "ok": true, "skipped": false, "n": 1},
+          {"method": "core_courseformat_get_state", "ok": false, "skipped": true},
+          {"method": "core_calendar_get_action_events_by_timesort", "ok": true, "skipped": false},
+          {"method": "message_popup_get_popup_notifications", "ok": true, "skipped": false}]},
+      "counts": [0, 0, 0],
+      "fa": ["سایت: vc.test.ac.ir", "سایت Moodle ه، نسخه‌ی ۴.۱",
+        "درخواست‌ها: لیست درس‌ها ✓ (۱ درس)، تگ‌ها و فعالیت‌های درس —، رویدادها و تقویم ✓، اعلان‌های سایت ✓",
+        "در برنامه هنوز چیزی ذخیره نشده.", "ممنون می‌شم اضافه کنید."]
+    },
+    {
+      "name": "empty_host",
+      "host": "",
+      "probe": {},
+      "counts": [0, 0, 0],
+      "fa": ["آدرس سایت خالیه یا درست نیست."]
+    }
+  ]
+}
