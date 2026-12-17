@@ -1,0 +1,24 @@
+{
+  "note": "schedule_text.text_sessions (kntu/schedule_text.py) and ScheduleGuess.textSessions (ScheduleGuess.kt): [(weekday, start minutes from midnight, length minutes)] from free text. Run by tests/test_schedule_text.py and android's ScheduleGuessTest. The first five cases are the badges of tests/fixtures/vadana_dashboard.html (stripped); tests/test_schedule_text.py checks the fixture still carries exactly those texts.",
+  "cases": [
+    {"text": "چهارشنبه: از ساعت 14:45 تا 17:45", "want": [["Wednesday", 885, 180]], "note": "dashboard badge: الی/تا, «از ساعت», Latin digits"},
+    {"text": "دوشنبه: از ساعت 09:45 تا 11:45", "want": [["Monday", 585, 120]]},
+    {"text": "سه‌شنبه: از ساعت 08:00 تا 10:00", "want": [["Tuesday", 480, 120]], "note": "ZWNJ inside the day name"},
+    {"text": "شنبه: از ساعت ۱۰:۰۰ تا ۱۲:۰۰", "want": [["Saturday", 600, 120]], "note": "Persian digits"},
+    {"text": "پنجشنبه ۱۰:۳۰ الی ۱۲:۳۰", "want": [["Thursday", 630, 120]], "note": "no «از ساعت»"},
+    {"text": "شنبه ساعت ۸ تا ۱۰", "want": [["Saturday", 480, 120]], "note": "bare hour"},
+    {"text": "سه‌شنبه ۸:۰۰ الی ۹:۳۰", "want": [["Tuesday", 480, 90]]},
+    {"text": "دوشنبه از ۱۰ تا ۱۲", "want": [["Monday", 600, 120]], "note": "«از» ignored"},
+    {"text": "سه شنبه ۸ تا ۱۰", "want": [["Tuesday", 480, 120]], "note": "space == ZWNJ"},
+    {"text": "سه‌شنبه ۸ تا ۱۰", "want": [["Tuesday", 480, 120]], "note": "same text, ZWNJ form"},
+    {"text": "شنبه و یکشنبه ۸ تا ۱۰", "want": [["Saturday", 480, 120], ["Sunday", 480, 120]], "note": "one range, several days: they all share the time"},
+    {"text": "پنجشنبه ۸ تا ۱۰ و دوشنبه ۱۲ تا ۱۴", "want": [["Thursday", 480, 120], ["Monday", 720, 120]], "note": "each range pairs with the day it follows"},
+    {"text": "چهارشنبه ۸ تا ۱۰", "want": [["Wednesday", 480, 120]], "note": "شنبه never matches inside a longer name"},
+    {"text": "پنجشنبه ۸ تا ۱۰", "want": [["Thursday", 480, 120]]},
+    {"text": "برنامه کلاسی", "want": [], "note": "no day, no time"},
+    {"text": "چهارشنبه کلاس داریم", "want": [], "note": "a day but no time"},
+    {"text": "از ۱۰ تا ۱۲", "want": [], "note": "a time but no day"},
+    {"text": "شنبه ۲۵:۰۰ تا ۲۶:۰۰", "want": [], "note": "invalid hours"},
+    {"text": "", "want": []}
+  ]
+}

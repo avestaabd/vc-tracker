@@ -73,44 +73,13 @@ class TestProfileFor(unittest.TestCase):
 
 class TestNormalizeSiteUrl(unittest.TestCase):
     """The address a student typed or pasted, cleaned up — the wizard and the settings go through
-    this, so a copied login/dashboard URL still lands on the site itself."""
-
-    CASES = [
-        ("vc.kntu.ac.ir", "https://vc.kntu.ac.ir"),                       # no scheme: https://
-        ("https://vc.kntu.ac.ir", "https://vc.kntu.ac.ir"),
-        ("http://lms2.iaun.ac.ir", "http://lms2.iaun.ac.ir"),             # an existing http stays http
-        ("  https://vc.kntu.ac.ir  ", "https://vc.kntu.ac.ir"),           # surrounding whitespace
-        ("https://vc.kntu.ac.ir/", "https://vc.kntu.ac.ir"),              # trailing slashes
-        ("https://vc.kntu.ac.ir///", "https://vc.kntu.ac.ir"),
-        ("https://vc.kntu.ac.ir/login/index.php", "https://vc.kntu.ac.ir"),
-        ("https://vc.kntu.ac.ir/login/index.php?redirect=1", "https://vc.kntu.ac.ir"),   # query gone
-        ("https://vc.kntu.ac.ir/LOGIN/index.php", "https://vc.kntu.ac.ir"),               # case-insensitive
-        ("https://vc.kntu.ac.ir/login/", "https://vc.kntu.ac.ir"),
-        ("https://vc.kntu.ac.ir/my/", "https://vc.kntu.ac.ir"),
-        ("https://vc.kntu.ac.ir/my/courses.php?id=5", "https://vc.kntu.ac.ir"),
-        ("https://vc.kntu.ac.ir/my", "https://vc.kntu.ac.ir"),
-        ("https://vc.kntu.ac.ir/#top", "https://vc.kntu.ac.ir"),          # fragment gone
-        ("https://vadana01.ec.iau.ir/4051", "https://vadana01.ec.iau.ir/4051"),           # Vadana CODE kept
-        ("https://vadana01.ec.iau.ir/4051/login/index.php", "https://vadana01.ec.iau.ir/4051"),
-        ("https://vadana01.ec.iau.ir/4051/my/", "https://vadana01.ec.iau.ir/4051"),
-        ("https://vadana01.ec.iau.ir/4051/local/vadanalogin/", "https://vadana01.ec.iau.ir/4051"),   # cut at local
-        ("vadana22.ec.iau.ir/4051/local/vadanalogin/index.php", "https://vadana22.ec.iau.ir/4051"),
-        ("vadana22.ec.iau.ir/4051/course/view.php?id=5", "https://vadana22.ec.iau.ir/4051"),
-        ("https://lms.x.ac.ir/moodle/mod/assign/view.php?id=9", "https://lms.x.ac.ir/moodle"),       # /moodle kept
-        ("https://lms.x.ac.ir/moodle", "https://lms.x.ac.ir/moodle"),
-        ("https://lms.x.ac.ir/Moodle/MOD/assign/view.php", "https://lms.x.ac.ir/Moodle"),            # cut is case-insensitive
-        ("https://vc.kntu.ac.ir/my/courses.php", "https://vc.kntu.ac.ir"),
-        ("https://site.example:8443/my/", "https://site.example:8443"),   # port kept
-        ("https://user@vc.kntu.ac.ir/", "https://vc.kntu.ac.ir"),         # no credentials in an address
-        ("", ""), ("   ", ""), ("https://", ""),                          # nothing usable
-    ]
+    this, so a copied login/dashboard URL still lands on the site itself. The cases live in
+    tests/vectors/normalize_site_url.json; the Kotlin SitesNormalizeTest reads the same file, so
+    the two implementations cannot drift."""
 
     def test_normalize(self):
-        for given, want in self.CASES:
-            self.assertEqual(sites.normalize_site_url(given), want, given)
-
-    def test_none_is_empty(self):
-        self.assertEqual(sites.normalize_site_url(None), "")
+        for case in support.vectors("normalize_site_url.json")["cases"]:
+            self.assertEqual(sites.normalize_site_url(case["given"]), case["want"], case["given"])
 
 
 class TestRefresh(unittest.TestCase):

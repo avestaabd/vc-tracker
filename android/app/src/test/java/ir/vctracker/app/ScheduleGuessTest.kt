@@ -1,11 +1,35 @@
 package ir.vctracker.app
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.File
 
 class ScheduleGuessTest {
     private fun page(rows: List<Triple<String, String, String>>) = "<table><tr><th>#</th><th>t</th><th>s</th><th>e</th><th>l</th></tr>" +
         rows.mapIndexed { i, (s, e, l) -> "<tr><th>${i + 1}</th><td>x</td><td>$s</td><td>$e</td><td>$l</td><td></td></tr>" }.joinToString("") + "</table>"
+
+    @Test fun textSessionsFollowsTheSharedVectors() {   // tests/vectors/text_sessions.json, read by the Python suite too
+        val cases = JSONObject(File("../../tests/vectors/text_sessions.json").readText()).getJSONArray("cases")
+        var checked = 0
+        for (i in 0 until cases.length()) {
+            val case = cases.getJSONObject(i)
+            val text = case.getString("text")
+            val note = case.optString("note", text)
+            val want = case.getJSONArray("want")
+            val got = ScheduleGuess.textSessions(text)
+            assertEquals(note, want.length(), got.size)
+            for (j in 0 until want.length()) {
+                val w = want.getJSONArray(j)
+                val g = got[j]
+                assertEquals("$note: day", w.getString(0), g.day)
+                assertEquals("$note: start", w.getInt(1), g.start)
+                assertEquals("$note: len", w.getInt(2), g.len)
+            }
+            checked++
+        }
+        assertEquals(true, checked > 0)
+    }
 
     @Test fun electronics1() {   // real session list of Electronics 1 (Sat + Wed 10:30)
         val html = page(listOf(

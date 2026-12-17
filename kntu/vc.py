@@ -566,29 +566,46 @@ def safe(s):
 
 def sync(con):
     """Pull everything from VC into the DB. Returns a list of (title, body, url) to notify."""
+    t0 = time.time()
+    steps = {}                                    # seconds per step, for the one timing line at the end
+    act_t = assign_t = 0.0
     vc = VC()
     common.progress(con, 3, "login")
+    t = time.time()
     vc.login()
+    steps["login"] = time.time() - t
     common.progress(con, 8, "courses")
     news = []
     lang = common.CONFIG.get("lang", "fa")   # the notices speak the student's language
     now = int(time.time())
+    t = time.time()
     courses = vc.courses()
+    steps["courses"] = time.time() - t
     starts = [c["startdate"] for c in courses if c.get("startdate")]   # 0 = no date: ignore it
     semester_start = min(starts) if starts else now - 200 * 86400
+    t = time.time()
     dues = vc.due_times(semester_start)
+    steps["assignments"] = time.time() - t
     first_run = meta_get(con, "vc_synced_once", False)
 
     for ci, c in enumerate(courses):
         cname = course_name(c["id"], c["fullname"])
         common.progress(con, 10 + 70 * ci / max(len(courses), 1), "course", cname)
-        for act in vc.activities(c["id"]):
+        t = time.time()
+        acts = vc.activities(c["id"])
+        took = time.time() - t
+        act_t += took
+        if took > 20:
+            log.warning("course %s took %.1fs for its activities (over the 20 s mark)", c["id"], took)
+        for act in acts:
             old = con.execute("SELECT * FROM items WHERE cmid=?", (act["cmid"],)).fetchone()
             row = {**act, "course_id": c["id"], "course": cname, "updated": now}
             if act["cmid"] in dues:
                 row["due"] = dues[act["cmid"]]
             if act["mod"] == "assign":
+                t = time.time()
                 det = vc.assign_detail(act["cmid"])
+                assign_t += time.time() - t
                 row.update({k: det[k] for k in ("submitted", "submitted_at", "timing", "grade", "late_ok")})
                 folder = ASSIGN_DIR / safe(cname) / safe(act["name"])
                 row["folder"] = str(folder)
@@ -630,6 +647,7 @@ def sync(con):
                 badges = []                   # failed: don't retry within this sync
         return badges
 
+    t = time.time()
     for rm in vc.rooms:
         rm["course"] = next((course_name(c["id"], c["fullname"]) for c in courses if c["id"] == rm["course_id"]), "")
         try:                                  # weekly time: block guess (set while reading) -> room_guess chain
@@ -638,6 +656,7 @@ def sync(con):
         except Exception:
             log.exception("schedule guess failed for room %s", rm["cmid"])
         rooms.append(rm)
+    steps["rooms"] = time.time() - t
     meta_set(con, "online_rooms", rooms)
     common.progress(con, 92, "calendar")
     try:
@@ -653,6 +672,11 @@ def sync(con):
     meta_set(con, "vc_last_sync", now)
     con.commit()
     log.info("VC sync done, %d news", len(news))
+    steps["activities"] = act_t
+    steps["assignments"] += assign_t
+    log.info("VC sync timing: login=%.1fs courses=%.1fs activities=%.1fs assignments=%.1fs rooms=%.1fs total=%.1fs",
+             steps.get("login", 0.0), steps.get("courses", 0.0), steps["activities"],
+             steps["assignments"], steps.get("rooms", 0.0), time.time() - t0)
     return news
 
 

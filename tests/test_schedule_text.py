@@ -14,39 +14,20 @@ from kntu.vc import page_schedule, dashboard_badges, badge_for, room_guess
 
 
 class TestTextSessions(unittest.TestCase):
-    def test_dashboard_badges(self):
+    """Free-text cases live in tests/vectors/text_sessions.json; the Kotlin ScheduleGuessTest reads
+    the same file, so the two implementations cannot drift."""
+
+    def test_vector_cases(self):
+        for case in support.vectors("text_sessions.json")["cases"]:
+            self.assertEqual(text_sessions(case["text"]), [tuple(s) for s in case["want"]], case["text"])
+
+    def test_dashboard_badges_are_still_the_first_five_cases(self):
         """Every badge format on the Vadana dashboard: الی/تا, «از ساعت», Latin and Persian digits."""
         soup = support.fixture_soup("vadana_dashboard.html")
         badges = [b.get_text() for b in soup.select(".custom-schedule-badge")]
         self.assertEqual(len(badges), 5)                                  # the sixth course has no badge
-        self.assertEqual(text_sessions(badges[0]), [("Wednesday", 14 * 60 + 45, 180)])
-        self.assertEqual(text_sessions(badges[1]), [("Monday", 9 * 60 + 45, 120)])
-        self.assertEqual(text_sessions(badges[2]), [("Tuesday", 8 * 60, 120)])
-        self.assertEqual(text_sessions(badges[3]), [("Saturday", 10 * 60, 120)])   # Persian digits
-        self.assertEqual(text_sessions(badges[4]), [("Thursday", 10 * 60 + 30, 120)])   # «پنجشنبه ۱۰:۳۰ الی ۱۲:۳۰»
-
-    def test_variants(self):
-        self.assertEqual(text_sessions("شنبه ساعت ۸ تا ۱۰"), [("Saturday", 8 * 60, 120)])       # bare hour
-        self.assertEqual(text_sessions("سه‌شنبه ۸:۰۰ الی ۹:۳۰"), [("Tuesday", 8 * 60, 90)])
-        self.assertEqual(text_sessions("دوشنبه از ۱۰ تا ۱۲"), [("Monday", 10 * 60, 120)])        # «از» ignored
-        self.assertEqual(text_sessions("سه شنبه ۸ تا ۱۰"), text_sessions("سه‌شنبه ۸ تا ۱۰"))     # space == ZWNJ
-
-    def test_multiple_days_one_range_share_the_time(self):
-        self.assertEqual(text_sessions("شنبه و یکشنبه ۸ تا ۱۰"),
-                         [("Saturday", 8 * 60, 120), ("Sunday", 8 * 60, 120)])
-
-    def test_multiple_ranges_pair_with_the_day_before_each(self):
-        self.assertEqual(text_sessions("پنجشنبه ۸ تا ۱۰ و دوشنبه ۱۲ تا ۱۴"),
-                         [("Thursday", 8 * 60, 120), ("Monday", 12 * 60, 120)])
-
-    def test_shanbe_never_matches_inside_a_longer_name(self):
-        self.assertEqual(text_sessions("چهارشنبه ۸ تا ۱۰"), [("Wednesday", 8 * 60, 120)])
-        self.assertEqual(text_sessions("پنجشنبه ۸ تا ۱۰"), [("Thursday", 8 * 60, 120)])
-
-    def test_negatives(self):
-        for text in ("برنامه کلاسی", "چهارشنبه کلاس داریم", "از ۱۰ تا ۱۲",          # no day / no time
-                     "شنبه ۲۵:۰۰ تا ۲۶:۰۰", ""):                                   # invalid hours
-            self.assertEqual(text_sessions(text), [], text)
+        texts = [c["text"] for c in support.vectors("text_sessions.json")["cases"][:5]]
+        self.assertEqual([" ".join(b.split()) for b in badges], texts)
 
 
 class TestExplicitGuess(unittest.TestCase):
