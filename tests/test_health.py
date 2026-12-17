@@ -1,5 +1,6 @@
 """kntu/health.py: the post-sync counts map to one calm sentence per broken case, or to nothing.
 Pure function, so these tests need no DB, no network and no UI."""
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -61,7 +62,8 @@ class TestPersianText(unittest.TestCase):
 
     def test_no_english_letters(self):
         for m in health.FA.values():
-            self.assertNotRegex(m, r"[A-Za-z]")
+            # «VC» is the one established English word the app uses for the site (Android too)
+            self.assertIsNone(re.search(r"[A-Za-z]", re.sub(r"VC", "", m)), m)
 
     def test_persian_yeh_and_kaf_not_arabic(self):
         for m in health.FA.values():

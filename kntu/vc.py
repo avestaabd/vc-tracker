@@ -17,6 +17,14 @@ from .common import (ASSIGN_DIR, course_name, get_credentials, meta_get, meta_se
 log = logging.getLogger("vc")
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36"
 SKIP_MODS = {"label"}
+
+
+def is_offline(e):
+    """True when an exception means the site could not be reached at all — a timeout, a refused or
+    dead connection, a name that won't resolve — as opposed to the site answering with an error.
+    Vadana is often down at night; sync uses this to keep the last good data and say the calm line
+    instead of surfacing a raw error."""
+    return isinstance(e, (requests.exceptions.ConnectionError, requests.exceptions.Timeout))
 # One place for what counts as an online-class room: VC modules that are rooms, URL patterns and
 # strong link texts for room links that are not VC modules (local plugins, meeting services), and
 # what must never become a room (chat/messenger links, plain url/resource/forum and mod pages).

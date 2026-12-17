@@ -58,12 +58,19 @@ def main(what="all"):
         con = db()
         news, errors = [], []
         if what in ("all", "vc"):
+            from kntu import vc
             try:
-                from kntu import vc
                 news += vc.sync(con)
+                meta_set(con, "vc_offline", None)          # site answered: the calm offline line retires
             except Exception as e:
                 log.exception("VC sync failed")
-                errors.append(f"VC: {e}")
+                if vc.is_offline(e):
+                    # down or timed out (Vadana often is at night): keep the last good data, show one
+                    # calm line, and the next scheduled run tries again — no raw error in the student's face
+                    meta_set(con, "vc_offline", int(time.time()))
+                else:
+                    meta_set(con, "vc_offline", None)
+                    errors.append(f"VC: {e}")
         if what in ("all", "msgs"):
             try:
                 from kntu import msgs

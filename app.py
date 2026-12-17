@@ -88,9 +88,10 @@ class Api:
                   else len({i["course_id"] for i in items if i["course_id"] is not None}),
                   "activities": len(items), "rooms": len(rooms),
                   "rooms_time": rooms_time, "deadlines": deadlines}
+        offline = bool(meta_get(con, "vc_offline", None))   # last sync could not reach the site
         return {
             "health": counts,
-            "health_msg": health.message(counts, common.CONFIG.get("lang") or "fa"),
+            "health_msg": health.message(counts, common.CONFIG.get("lang") or "fa", offline=offline),
             "now": now,
             "items": items,
             "messages": msgs,
@@ -260,6 +261,31 @@ class Api:
             return login.probe(self._site(site))
         except Exception as e:
             return {"error": str(e)[:200]}
+
+    def site_check(self, site):
+        """Tiny live check for the wizard's address step: does the site answer, does it look like a
+        Moodle VC — the doctor's facts, capped at 10 s so the wizard never waits longer than that.
+        Only yes/no facts come back: no session key, no personal data, none of the AJAX detail."""
+        from kntu import doctor
+        site = self._site(site)
+        if not site:
+            return {"ok": False, "reachable": False, "moodle": False, "error": "no_site"}
+        box = {}
+        def run():
+            try:
+                box["f"] = doctor.inspect(site)
+            except Exception as e:
+                box["e"] = str(e)[:200]
+        th = threading.Thread(target=run, daemon=True)
+        th.start()
+        th.join(10)                       # 10 s cap: a slow site gets a "slow" answer and the wizard moves on
+        if th.is_alive():
+            return {"ok": False, "reachable": False, "moodle": False, "error": "slow"}
+        if "e" in box:
+            return {"ok": False, "reachable": False, "moodle": False, "error": box["e"]}
+        f = box.get("f") or {}
+        return {"ok": bool(f.get("ok")), "reachable": bool(f.get("reachable")),
+                "moodle": bool(f.get("moodle")), "error": f.get("error"), "version": f.get("version")}
 
     def try_login(self, site, user, pw, mode="auto"):
         """Check a login without touching the saved one; save it (and the way that worked) only if it works."""

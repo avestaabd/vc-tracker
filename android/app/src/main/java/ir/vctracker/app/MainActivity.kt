@@ -121,7 +121,7 @@ class MainActivity : Activity() {
             val login = Store.login(ctx)
             return JSONObject().put("config", cfg).put("items", items)
                 .put("rooms", st.optJSONArray("rooms") ?: JSONArray()).put("courses", st.optJSONArray("courses") ?: JSONArray())
-                .put("health", counts).put("health_msg", Health.message(counts, lang) ?: JSONObject.NULL)
+                .put("health", counts).put("health_msg", Health.message(counts, lang, st.optBoolean("offline")) ?: JSONObject.NULL)
                 .put("vc_events", st.optJSONArray("vc_events") ?: JSONArray()).put("gcal", GCal.events(ctx))
                 .put("last_sync", st.optLong("last_sync")).put("last_sync_fa", Jalali.format(st.optLong("last_sync"), lang))
                 .put("error", st.optString("error")).put("syncing", Sync.running).put("now", System.currentTimeMillis() / 1000)
@@ -170,6 +170,30 @@ class MainActivity : Activity() {
                 val n = Sites.normalize(site)
                 emit("probe", if (n.isEmpty()) "{}" else Vc(n, ctx).probe().toString())
             } catch (e: Exception) { emit("probe", "{}") }
+        } }
+
+        /** Tiny live check for the wizard's address step: does the site answer, does it look like a
+         *  Moodle VC — the same yes/no facts as site_check in app.py, capped at 10 s so the wizard
+         *  never waits longer than that. */
+        @JavascriptInterface fun siteCheck(site: String) { thread {
+            val n = Sites.normalize(site)
+            if (n.isEmpty()) { emit("sitecheck", """{"ok":false,"reachable":false,"moodle":false,"error":"no_site"}"""); return@thread }
+            val latch = java.util.concurrent.CountDownLatch(1)
+            val box = java.util.concurrent.atomic.AtomicReference<JSONObject?>(null)
+            thread {
+                try {
+                    val p = Vc(n, ctx).probe()
+                    box.set(JSONObject().put("ok", p.optBoolean("moodle_site")).put("reachable", true)
+                        .put("moodle", p.optBoolean("moodle_site")).put("error", JSONObject.NULL))
+                } catch (e: Exception) {
+                    box.set(JSONObject().put("ok", false).put("reachable", false).put("moodle", false)
+                        .put("error", "unreachable"))
+                }
+                latch.countDown()
+            }
+            emit("sitecheck", if (latch.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                (box.get() ?: JSONObject()).toString()
+                else """{"ok":false,"reachable":false,"moodle":false,"error":"slow"}""")
         } }
 
         @JavascriptInterface fun testLogin() { thread {

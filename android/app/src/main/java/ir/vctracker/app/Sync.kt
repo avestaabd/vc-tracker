@@ -108,7 +108,7 @@ object Sync {
                 st.put("vc_events", ev)
             } catch (e: Exception) { }
             st.put("items", items).put("rooms", rooms).put("courses", names).put("synced_once", true)
-                .put("last_sync", now).put("error", "")
+                .put("last_sync", now).put("error", "").put("offline", false)
             Store.saveState(ctx, st)
             try { GCal.push(ctx) } catch (e: Exception) { }
             if (cfg.optBoolean("profiles_refresh", true))     // ON by default
@@ -117,12 +117,22 @@ object Sync {
             prog(100, "done")
             return news
         } catch (e: Exception) {
-            st.put("error", e.message ?: e.toString()); Store.saveState(ctx, st)
+            // site unreachable (timeout or down): keep the last good data untouched, don't surface the
+            // raw error — health_msg shows one calm line instead — and the next scheduled run retries.
+            // Any other error is a real problem and is shown as usual.
+            if (isOffline(e)) st.put("offline", true).put("error", "")
+            else st.put("offline", false).put("error", e.message ?: e.toString())
+            Store.saveState(ctx, st)
             throw e
         } finally {
             running = false
         }
     }
+
+    /** True when an exception means the site could not be reached at all — a timeout, a dead or
+     *  refused connection, a name that won't resolve. Vadana is often down at night; sync keeps the
+     *  last good data then. Mirror of is_offline in kntu/vc.py. */
+    fun isOffline(e: Exception): Boolean = e is java.io.IOException
 
     /** Deadline reminders: once at <= remind_hours and once at <= 3 h, for unsubmitted work. */
     fun reminders(ctx: Context): List<Pair<String, String>> {

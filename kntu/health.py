@@ -11,21 +11,27 @@ FA = {
     "no_courses": "هیچ درسی از سایت دانشگاهت دیده نشد. اگه فکر می‌کنی باید درس‌هات این‌جا بودن، بگو تا پشتیبانیش کنیم.",
     "no_rooms": "درس‌هات پیدا شدن ولی کلاس آنلاینی توشون نبود. اگه کلاس آنلاین داری بگو تا پیداش کنیم؛ ساعت کلاس‌هات رو فعلاً می‌تونی خودت توی «کلاس‌ها» وارد کنی.",
     "no_time": "کلاس‌هات پیدا شدن ولی ساعتشون نه. ساعت کلاس‌هات رو چک کن یا خودت توی «کلاس‌ها» وارد کن.",
+    "offline": "سایت VC الان جواب نمی‌ده؛ اطلاعات قبلی رو نشون می‌دیم.",
 }
 EN = {
     "no_courses": "No courses showed up from your university site. If you think they should have been here, tell us and we'll add support.",
     "no_rooms": "Your courses came through but none of them has an online class. If you have one, tell us and we'll find it; meanwhile you can add class times yourself in Classes.",
     "no_time": "Your classes were found but their times weren't. Check the times or add them yourself in Classes.",
+    "offline": "The VC site isn't answering right now; showing your last saved info.",
 }
 
 
-def message(counts, lang="fa"):
+def message(counts, lang="fa", offline=False):
     """One short sentence for what looks wrong with the last sync, or None when it looks fine.
 
     counts: a mapping with the keys courses, activities, rooms, rooms_time, deadlines (missing,
     None or non-numeric counts read as 0). The three broken cases, in order of importance: nothing
     came through at all, courses but no online class room, rooms but no weekly time for any of
-    them. Unknown languages fall back to English."""
+    them. Unknown languages fall back to English.
+
+    offline: the last sync could not reach the site at all (it timed out or is down) — then the one
+    sentence is the calm «the site isn't answering, showing your last info», whatever the counts
+    say, because the counts are just the old saved data."""
     def n(key):
         try:
             return int(counts.get(key) or 0)
@@ -33,6 +39,8 @@ def message(counts, lang="fa"):
             return 0
 
     texts = FA if lang == "fa" else EN
+    if offline:
+        return texts["offline"]
     if n("courses") <= 0:
         return texts["no_courses"]
     if n("rooms") <= 0:

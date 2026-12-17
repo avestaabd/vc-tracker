@@ -13,11 +13,13 @@ object Health {
     private val FA = mapOf(
         "no_courses" to "هیچ درسی از سایت دانشگاهت دیده نشد. اگه فکر می‌کنی باید درس‌هات این‌جا بودن، بگو تا پشتیبانیش کنیم.",
         "no_rooms" to "درس‌هات پیدا شدن ولی کلاس آنلاینی توشون نبود. اگه کلاس آنلاین داری بگو تا پیداش کنیم؛ ساعت کلاس‌هات رو فعلاً می‌تونی خودت توی «کلاس‌ها» وارد کنی.",
-        "no_time" to "کلاس‌هات پیدا شدن ولی ساعتشون نه. ساعت کلاس‌هات رو چک کن یا خودت توی «کلاس‌ها» وارد کن.")
+        "no_time" to "کلاس‌هات پیدا شدن ولی ساعتشون نه. ساعت کلاس‌هات رو چک کن یا خودت توی «کلاس‌ها» وارد کن.",
+        "offline" to "سایت VC الان جواب نمی‌ده؛ اطلاعات قبلی رو نشون می‌دیم.")
     private val EN = mapOf(
         "no_courses" to "No courses showed up from your university site. If you think they should have been here, tell us and we'll add support.",
         "no_rooms" to "Your courses came through but none of them has an online class. If you have one, tell us and we'll find it; meanwhile you can add class times yourself in Classes.",
-        "no_time" to "Your classes were found but their times weren't. Check the times or add them yourself in Classes.")
+        "no_time" to "Your classes were found but their times weren't. Check the times or add them yourself in Classes.",
+        "offline" to "The VC site isn't answering right now; showing your last saved info.")
 
     /** courses, activities, rooms, rooms with a weekly time, deadlines — same keys as kntu/health.py. */
     fun counts(st: JSONObject, cfg: JSONObject): JSONObject {
@@ -43,10 +45,11 @@ object Health {
             .put("rooms_time", withTime).put("deadlines", deadlines)
     }
 
-    fun message(counts: JSONObject, lang: String): String? {
+    fun message(counts: JSONObject, lang: String, offline: Boolean = false): String? {
         fun n(key: String): Int = counts.optInt(key, 0)
         val texts = if (lang == "fa") FA else EN
         return when {
+            offline -> texts["offline"]   // the site could not be reached: the counts are just old data
             n("courses") <= 0 -> texts["no_courses"]
             n("rooms") <= 0 -> texts["no_rooms"]
             n("rooms_time") <= 0 -> texts["no_time"]
