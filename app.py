@@ -8,6 +8,7 @@ import threading
 import time
 import webbrowser
 from pathlib import Path
+from urllib.parse import urlparse
 
 import webview
 from kntu import update
@@ -266,6 +267,13 @@ class Api:
             return login.probe(self._site(site))
         except Exception as e:
             return {"error": str(e)[:200]}
+
+    def username_hint(self, site):
+        """One small grey line under the wizard's username field: what the student types as the
+        username on this site (the sites.json profile's username_hint), or "" when the site has
+        none. A pure local lookup — no network, no session, nothing personal."""
+        host = urlparse(self._site(site)).hostname or ""
+        return sites.profile_for(host).get("username_hint", "")
 
     def site_check(self, site):
         """Tiny live check for the wizard's address step: does the site answer, does it look like a

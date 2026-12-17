@@ -201,6 +201,16 @@ class MainActivity : Activity() {
                 else """{"ok":false,"reachable":false,"moodle":false,"error":"slow"}""")
         } }
 
+        /** username_hint in app.py: one small grey line under the wizard's username field — what
+         *  the student types as the username on this site (sites.json), or "" when it has none.
+         *  A pure local lookup: no network, no session, nothing personal. */
+        @JavascriptInterface fun usernameHint(site: String): String {
+            val n = Sites.normalize(site)
+            if (n.isEmpty()) return ""
+            val host = try { URI(n).host ?: "" } catch (e: Exception) { "" }
+            return Sites.profileFor(ctx, host).optString("username_hint")
+        }
+
         @JavascriptInterface fun testLogin() { thread {
             try { emit("login", "ok:" + Session.get(ctx, fresh = true).courses().size) }
             catch (e: Exception) { emit("login", e.message ?: e.toString()) }

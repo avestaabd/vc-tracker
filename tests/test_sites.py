@@ -25,15 +25,18 @@ class TestValidate(unittest.TestCase):
     def test_valid_profile(self):
         clean = sites.validate({"vc.kntu.ac.ir": {"notes": "stock moodle"},
                                 "x.ac.ir": {"room_url_re": "ourclass", "room_texts": ["پروژه"],
-                                            "login_path": "/login/sso.php", "schedule_selector": ".sched"}})
+                                            "login_path": "/login/sso.php", "schedule_selector": ".sched",
+                                            "username_hint": "student number"}})
         self.assertEqual(clean["vc.kntu.ac.ir"], {"notes": "stock moodle"})
         self.assertEqual(clean["x.ac.ir"]["room_texts"], ["پروژه"])
         self.assertEqual(clean["x.ac.ir"]["login_path"], "/login/sso.php")
+        self.assertEqual(clean["x.ac.ir"]["username_hint"], "student number")
 
     def test_bad_files_rejected(self):
         for bad in ([], "text", 5, {"k": []}, {"k": {"nope": 1}}, {"k": {"room_url_re": 5}},
                     {"k": {"room_texts": "x"}}, {"k": {"room_texts": [1]}}, {"k": {"notes": ""}},
-                    {"": {"notes": "x"}}, {"k": {"notes": "ok", "extra": 1}}):
+                    {"": {"notes": "x"}}, {"k": {"notes": "ok", "extra": 1}},
+                    {"k": {"username_hint": 5}}, {"k": {"username_hint": ""}}):
             self.assertIsNone(sites.validate(bad), bad)
 
 
@@ -68,7 +71,11 @@ class TestProfileFor(unittest.TestCase):
         clean = sites.validate(json.loads(sites.BUNDLED.read_text(encoding="utf-8")))
         self.assertIsNotNone(clean)
         self.assertIn("vc.kntu.ac.ir", clean)
-        self.assertTrue(any(k.startswith("^vadana") for k in clean))
+        vadana = next(prof for k, prof in clean.items() if k.startswith("^vadana"))
+        # the Vadana hint comes from the site's own login page (research/vadana/login_page.html
+        # labels the username field «شماره دانشجویی»); KNTU stays hintless until we have evidence
+        self.assertTrue(vadana.get("username_hint"))
+        self.assertNotIn("username_hint", clean["vc.kntu.ac.ir"])
 
 
 class TestNormalizeSiteUrl(unittest.TestCase):

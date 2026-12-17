@@ -797,7 +797,7 @@ function drawWiz(){
        :wz.check.reachable?`<div class="muted small" style="margin:-2px 0 8px;color:var(--coral)" dir="auto">✗ ${w('w_site_nomoodle')}</div>`
        :`<div class="muted small" style="margin:-2px 0 8px;color:var(--coral)" dir="auto">! ${w('w_site_down')}</div>`}
       ${wz.ways && wz.ways.sso && wz.ways.moodle ? `<div class="waysh">${w('w_way')}</div><div class="ways">${[['auto',w('w_auto'),w('w_auto_s')],['sso',wz.ways.sso_label||w('w_sso_name'),w('w_sso_s')],['moodle',w('w_moodle'),w('w_moodle_s')]].map(([k,b,sm])=>`<button class="way ${wz.mode===k?'on':''}" onclick="wz.user=$('#wz-user').value;wz.mode='${k}';drawWiz()"><b dir="auto">${esc(b)}</b><small>${sm}</small></button>`).join('')}</div>` : ''}
-      <label class="field"><span>${wz.mode==='sso'?w('w_user_sso'):wz.mode==='moodle'?w('w_user_moodle'):t('st_user')}</span><input id="wz-user" class="ltr" autocomplete="username" autocapitalize="off" value="${esc(wz.user)}" oninput="wz.user=this.value"></label>
+      <label class="field"><span>${wz.mode==='sso'?w('w_user_sso'):wz.mode==='moodle'?w('w_user_moodle'):t('st_user')}</span><input id="wz-user" class="ltr" autocomplete="username" autocapitalize="off" value="${esc(wz.user)}" oninput="wz.user=this.value"></label>${wz.hint?`<div class="muted small" style="margin:-6px 0 8px" dir="auto">${esc(wz.hint)}</div>`:''}
       <label class="field"><span>${t('st_pass')}</span><input id="wz-pass" onpaste="pwPaste(event)" class="ltr" type="password" autocomplete="current-password"></label><div id="pw-note" class="muted small" style="margin:-6px 0 8px" dir="auto"></div>
       ${wz.busy?`<div class="spin"></div><p class="lead" style="text-align:center">${w(wz.busy==='br'?'w_br_wait':'w_checking')}</p>`:''}
       ${wz.err?`<div class="err">${wz.err==='fakb'?w('w_fakb'):wz.err.startsWith('network')?w('w_net'):wz.err==='cancel'?w('w_br_cancel'):wz.err.startsWith('notmoodle')?w('w_br_nomoodle')+(wz.rep?`<div style="margin-top:8px" dir="auto">${wz.rep}</div>`:`<div><button class="btn go" style="margin-top:10px" onclick="wizReport()">${w('w_rep')}</button></div>`):w('w_fail')}${wz.err!=='cancel'&&wz.err!=='fakb'&&!wz.err.startsWith('notmoodle')&&!wz.err.startsWith('network')?`<div style="margin-top:8px;font-weight:600">${w('w_br_try')}</div>`:''}<div class="small" style="opacity:.75;margin-top:6px" dir="auto">${esc(wz.err)}</div></div>`:''}
@@ -826,8 +826,9 @@ function normSite(v){ v=(v||'').trim(); if(!v) return ''; if(!v.includes('://'))
   const root=['login','my','course','mod','local','user','admin','blocks','auth','calendar','message','grade','pluginfile.php','index.php'];
   const keep=[]; for(const seg of u.pathname.split('/')){ if(root.includes(seg.toLowerCase())) break; keep.push(seg); }
   return u.origin+keep.join('/').replace(/\/+$/,''); }
-function wizSite(){ const v=normSite(wz.site); if(!v) return; wz.site=v; wz.badSite=false; wz.step=2; wz.ways=null; wz.mode=wz.mode||'auto'; wz.check=null; drawWiz();
+function wizSite(){ const v=normSite(wz.site); if(!v) return; wz.site=v; wz.badSite=false; wz.step=2; wz.ways=null; wz.hint=''; wz.mode=wz.mode||'auto'; wz.check=null; drawWiz();
   const site=v;
+  api().username_hint(site).then(h=>{ if(wz&&wz.site===site&&wz.step===2){ wz.hint=h||''; drawWiz(); } });   // one small grey line: what the student types as the username on this site (sites.json)
   api().site_check(site).then(r=>{ if(wz&&wz.site===site&&wz.step===2){ wz.check=r; drawWiz(); } });   // tiny live check: spinner → one yes/no line
   api().login_methods(site).then(r=>{ if(!wz||wz.site!==site) return;
     if(r&&r.moodle_site===false){ wz.step=1; wz.badSite=true; }        // not a Moodle VC: one kind sentence, back to the list

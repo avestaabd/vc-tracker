@@ -1,6 +1,6 @@
 """Per-site overrides, one small schema-checked file (sites.json): extra room URL patterns and strong
-link texts, the schedule-block CSS selector, the login path, and notes — keyed by host name or host
-regex. The loader merges the profile matching the current VC host into room detection and schedule
+link texts, the schedule-block CSS selector, the login path, a username hint for the wizard, and
+notes — keyed by host name or host regex. The loader merges the profile matching the current VC host into room detection and schedule
 lookup; a bad file is ignored, so a broken profile can never stop a sync. The bundled copy ships with
 the app (kntu/sites.json, mirrored into the Android assets by the build); a once-a-day background
 refresh downloads the shared copy into data/sites_cache.json, and the valid cache wins over the bundle."""
@@ -20,7 +20,7 @@ REMOTE = "https://raw.githubusercontent.com/avestaabd/vc-tracker/main/kntu/sites
 DAY = 86400
 
 # profile fields that hold one string each; anything else in an entry makes the whole file unusable
-TEXT_FIELDS = ("room_url_re", "schedule_selector", "login_path", "notes")
+TEXT_FIELDS = ("room_url_re", "schedule_selector", "login_path", "notes", "username_hint")
 
 
 def current_host():
