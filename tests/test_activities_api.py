@@ -1,5 +1,6 @@
 """API-first activities: core_courseformat_get_state conversion, opens/due merge from the course page,
 and the HTML-scraper fallback. No network."""
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -44,6 +45,13 @@ class TestStateActivities(unittest.TestCase):
         self.assertEqual(state_activities({}), ([], []))
         self.assertEqual(state_activities({"cm": []}), ([], []))
 
+    def test_state_as_json_string_or_bytes(self):
+        """The real API answers with the state as a JSON string, not an object — same result either way."""
+        text = support.fixture("kntu_state.json")
+        parsed = json.loads(text)
+        self.assertEqual(state_activities(text), state_activities(parsed))
+        self.assertEqual(state_activities(text.encode("utf-8")), state_activities(parsed))
+
 
 class TestMergeActivityDates(unittest.TestCase):
     def test_merge_by_data_id(self):
@@ -74,7 +82,8 @@ class TestActivitiesWiring(unittest.TestCase):
             gets.append(path)
             return Resp(support.fixture("course_page_dates.html"))
 
-        vc = self.vc_with(lambda m, a: support.fixture_json("kntu_state.json"), get)
+        # the real API answers with the state as a JSON string, so the wiring runs on that shape
+        vc = self.vc_with(lambda m, a: support.fixture("kntu_state.json"), get)
         acts = vc.activities(165)
         self.assertEqual(gets, ["/course/view.php?id=165"])       # exactly one page fetch per course
         self.assertEqual(len(acts), 12)
@@ -110,7 +119,7 @@ class TestActivitiesWiring(unittest.TestCase):
         self.assertEqual(room["schedule_url"], common.BASE + "/local/courseschedule/meetings/class_info.php?courseid=1634")
 
     def test_page_fetch_failure_keeps_api_result(self):
-        vc = self.vc_with(lambda m, a: support.fixture_json("kntu_state.json"),
+        vc = self.vc_with(lambda m, a: support.fixture("kntu_state.json"),
                           lambda p: (_ for _ in ()).throw(RuntimeError("timeout")))
         acts = vc.activities(165)
         self.assertEqual(len(acts), 12)

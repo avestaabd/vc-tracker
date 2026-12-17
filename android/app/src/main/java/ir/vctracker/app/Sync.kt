@@ -24,7 +24,7 @@ object Sync {
         running = true
         val st = Store.state(ctx)
         val cfg = Store.config(ctx)
-        val fa = cfg.optString("lang") == "fa"
+        val lang = cfg.optString("lang")
         try {
             prog(3, "login")
             val vc = Session.get(ctx, fresh = true)
@@ -52,15 +52,15 @@ object Sync {
                         val d = vc.assignDetail(cmid)
                         for (k in d.keys()) act.put(k, d.get(k))
                         if (prev != null && d.optString("grade").isNotEmpty() && d.optString("grade") != prev.optString("grade"))
-                            news.add((if (fa) "نمره آمد: $cname" else "Grade posted: $cname") to "${act.optString("name")}: ${d.optString("grade")}")
+                            news.add((Notices.text("grade_posted", lang, mapOf<String, Any>("course" to cname)) to "${act.optString("name")}: ${d.optString("grade")}"))
                         if (prev != null && prev.optLong("due") > 0 && act.optLong("due") > 0 && prev.optLong("due") != act.optLong("due"))
-                            news.add((if (fa) "مهلت تغییر کرد: $cname" else "Deadline changed: $cname") to act.optString("name") + " → " + Jalali.format(act.optLong("due"), cfg.optString("lang")))
+                            news.add((Notices.text("deadline_changed", lang, mapOf<String, Any>("course" to cname)) to act.optString("name") + " → " + Jalali.format(act.optLong("due"), lang)))
                     }
                     act.put("first_seen", prev?.optLong("first_seen") ?: now)
                     act.put("my_status", prev?.optString("my_status") ?: "")
                     act.put("note", prev?.optString("note") ?: "")
                     if (act.optBoolean("submitted") && act.optString("my_status") == "doing") act.put("my_status", "done")
-                    if (prev == null && !firstRun) news.add((if (fa) "جدید در VC: $cname" else "New on VC: $cname") to act.optString("name"))
+                    if (prev == null && !firstRun) news.add((Notices.text("new_on_vc", lang, mapOf<String, Any>("course" to cname)) to act.optString("name")))
                     items.put(cmid.toString(), act)
                 }
             }
@@ -92,8 +92,8 @@ object Sync {
                 rooms.put(r)
             }
             val added = ScheduleGuess.fill(ctx, rooms)
-            if (added.isNotEmpty()) news.add((if (fa) "کلاس‌ها اضافه شد" else "Classes added") to added.joinToString("، ") +
-                (if (fa) " (از VC؛ ساعت‌ها را در «کلاس‌ها» چک کن)" else " (from VC; check times in Classes)"))
+            if (added.isNotEmpty()) news.add((Notices.text("classes_added", lang) to added.joinToString("، ") +
+                Notices.text("classes_added_note", lang)))
             val notifs = JSONArray()
             prog(84, "notifs")
             try {
@@ -127,7 +127,7 @@ object Sync {
     /** Deadline reminders: once at <= remind_hours and once at <= 3 h, for unsubmitted work. */
     fun reminders(ctx: Context): List<Pair<String, String>> {
         val st = Store.state(ctx); val cfg = Store.config(ctx)
-        val lang = cfg.optString("lang"); val fa = lang == "fa"
+        val lang = cfg.optString("lang")
         val hours = cfg.optInt("remind_hours", 24)
         if (hours <= 0) return emptyList()
         val warned = st.optJSONObject("warned") ?: JSONObject()
@@ -139,13 +139,17 @@ object Sync {
             if (it.optString("mod") != "assign" || it.optBoolean("submitted") || it.optString("my_status") in listOf("done", "ignore")) continue
             val left = it.optLong("due") - now
             if (left <= 0) continue
-            for ((tag, limit) in listOf("a" to hours * 3600L, "b" to 3 * 3600L)) {
+            // most urgent level first: the 3 h warning supersedes the early one, so an item that
+            // first shows up inside the last 3 h is warned about once, not twice; an early warning
+            // keeps the 3 h one available for later
+            for ((tag, limit) in listOf("b" to 3 * 3600L, "a" to hours * 3600L)) {
                 val key = "$tag:$k:${it.optLong("due")}"
                 if (left <= limit && !warned.has(key)) {
                     warned.put(key, now)
-                    val h = (left + 1800) / 3600
-                    out.add((if (fa) "مهلت ${it.optString("course")}: $h ساعت مانده" else "${it.optString("course")} due in ${h}h") to
-                        it.optString("name") + " · " + Jalali.format(it.optLong("due"), lang))
+                    if (tag == "b") warned.put("a:$k:${it.optLong("due")}", now)
+                    val h = ((left + 1800) / 3600).coerceAtLeast(1)   // whole hours, at least one: «۰ ساعت مانده» helps nobody
+                    out.add((Notices.text("reminder", lang, mapOf<String, Any>("course" to it.optString("course"), "hours" to h)) to
+                        it.optString("name") + " · " + Jalali.format(it.optLong("due"), lang)))
                     break
                 }
             }

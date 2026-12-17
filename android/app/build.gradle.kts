@@ -15,7 +15,7 @@ android {
         applicationId = "ir.vctracker.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
+        versionCode = 9
         versionName = "2.0"
     }
     signingConfigs {
@@ -54,4 +54,6 @@ val copySitesJson by tasks.registering(Copy::class) {
     from(rootProject.file("../kntu/sites.json"))
     into(layout.projectDirectory.dir("src/main/assets"))
 }
-tasks.named("preBuild") { dependsOn(copySitesJson) }   // before anything reads the assets (merge, lint)
+// preBuild, not the merge*Assets tasks: the release lint task also reads the assets, and a hook on
+// the merge tasks only let Gradle refuse the release build
+tasks.named("preBuild") { dependsOn(copySitesJson) }

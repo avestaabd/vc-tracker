@@ -68,14 +68,12 @@ class Vc(base0: String, private val ctx: Context? = null) {
                 var r2: Http.Resp
                 if (way == "sso") {
                     r2 = http.get(sso!!.absUrl("href"))
-                    val form = Jsoup.parse(r2.body, r2.url).select("form").firstOrNull { it.selectFirst("input[type=password]") != null }
+                    val form = passwordForm(r2.body, r2.url)
                     if (form == null) { tried.add("university-account page has no password form"); continue }
                     val (action, data) = fillForm(form, r2.url, user, pw)
                     r2 = autosubmit(http.postForm(action, data))
                 } else {
-                    val page = http.get("$base$lp")
-                    val token = Jsoup.parse(page.body).selectFirst("input[name=logintoken]")?.attr("value") ?: ""
-                    r2 = http.postForm("$base$lp", mapOf("username" to user, "password" to pw, "logintoken" to token))
+                    r2 = moodleFormLogin(lp, user, pw)
                 }
                 if (loggedIn(r2.url)) { r = r2; ok = true; this.way = way; break }
                 tried.add(if (way == "sso") "university account rejected the username/password" else "Moodle form rejected the username/password")
@@ -105,6 +103,25 @@ class Vc(base0: String, private val ctx: Context? = null) {
         }
         val action = form.attr("action").let { if (it.isEmpty()) pageUrl else URL(URL(pageUrl), it).toString() }
         return action to data
+    }
+
+    /** The form that really holds the password box; a custom login page may have other forms first. */
+    private fun passwordForm(body: String, pageUrl: String): Element? =
+        Jsoup.parse(body, pageUrl).select("form").firstOrNull { f ->
+            f.select("input").any { (it.attr("type").ifEmpty { "text" }).lowercase() == "password" }
+        }
+
+    /** Submit the credentials the way the page itself does: wherever the login URL landed, fill the
+     *  form that holds the password box (username by the usual names, every hidden field like
+     *  logintoken kept) and post to that form's own action. Port of _moodle_form_login in kntu/login.py. */
+    private fun moodleFormLogin(loginPath: String, user: String, pw: String): Http.Resp {
+        val page = http.get("$base$loginPath")
+        val form = passwordForm(page.body, page.url) ?: return run {
+            val token = Jsoup.parse(page.body, page.url).selectFirst("input[name=logintoken]")?.attr("value") ?: ""
+            http.postForm("$base$loginPath", linkedMapOf("username" to user, "password" to pw, "logintoken" to token))
+        }
+        val (action, data) = fillForm(form, page.url, user, pw)
+        return http.postForm(action, data)
     }
 
     /** Follow SAML-style pages that only hold hidden fields (off the VC host). */
@@ -227,7 +244,9 @@ class Vc(base0: String, private val ctx: Context? = null) {
     fun activities(courseId: Int): List<JSONObject> {
         var acts: List<JSONObject>? = null
         try {
-            acts = stateActivities(courseId, ajax("core_courseformat_get_state", JSONObject().put("courseid", courseId)).let { if (it is String) JSONObject(it) else it as JSONObject })
+            // the API can answer with the state as a JSON string, not an object
+            acts = stateActivities(courseId, ajax("core_courseformat_get_state", JSONObject().put("courseid", courseId))
+                .let { if (it is String) JSONObject(it) else it as JSONObject })
         } catch (e: Exception) {
             acts = null
         }
@@ -275,12 +294,13 @@ class Vc(base0: String, private val ctx: Context? = null) {
         return acts
     }
 
-    /** merge_activity_dates in kntu/vc.py: fill opens/due from [data-region=activity-dates] blocks by data-id. */
+    /** merge_activity_dates in kntu/vc.py: fill opens/due from the activity-dates blocks by data-id
+     *  (else the li's id="module-N"); older 3.x pages write class="activity-dates" without data-region. */
     private fun mergeActivityDates(doc: org.jsoup.nodes.Document, acts: List<JSONObject>) {
         val dates = HashMap<String, Pair<Long, Long>>()
         for (li in doc.select("li.activity")) {
-            val block = li.selectFirst("[data-region=activity-dates]") ?: continue
-            val cid = li.attr("data-id")
+            val block = li.selectFirst("[data-region=activity-dates], .activity-dates") ?: continue
+            val cid = li.attr("data-id").ifEmpty { Regex("module-(\\d+)").find(li.attr("id"))?.groupValues?.get(1).orEmpty() }
             if (cid.isNotEmpty()) {
                 val (o, du) = Jalali.activityDates(block.text())
                 dates[cid] = Pair(o ?: 0L, du ?: 0L)
@@ -304,18 +324,27 @@ class Vc(base0: String, private val ctx: Context? = null) {
         for (li in doc.select("li.activity")) {
             val mod = li.classNames().firstOrNull { it.startsWith("modtype_") }?.substring(8) ?: continue
             if (mod == "label") continue
-            val a = li.selectFirst(".activityname a, a.aalink")
+            // whichever markup generation the site writes: .activityname a (4.x), a.aalink (3.x/4.x),
+            // .activityinstance a or its hyphenated spelling (3.x themes), or — older themes with no
+            // wrapper at all — the li's first link that is not a screen-reader skip link
+            val a = li.selectFirst(".activityname a") ?: li.selectFirst("a.aalink")
+                ?: li.selectFirst(".activityinstance a") ?: li.selectFirst(".activity-instance a")
+                ?: li.select("a[href]").firstOrNull { it.closest(".accesshide") == null }
             val inst = li.selectFirst(".instancename")
             inst?.select(".accesshide")?.remove()
-            val name = (inst?.text() ?: a?.text() ?: "").trim()
+            val name = inst?.text().orEmpty().trim().ifEmpty { (a?.text() ?: "").trim() }
+            // data-id first, then the li's own id="module-N", then the ?id= in the href (an external
+            // url module's href carries no id); skipped when nothing identifies the module
             val cmid = li.attr("data-id").toIntOrNull()
-                ?: a?.attr("href")?.let { Regex("id=(\\d+)").find(it)?.groupValues?.get(1)?.toInt() } ?: continue
+                ?: Regex("module-(\\d+)").find(li.attr("id"))?.groupValues?.get(1)?.toIntOrNull()
+                ?: a?.attr("href")?.let { Regex("[?&]id=(\\d+)").find(it)?.groupValues?.get(1)?.toIntOrNull() }
+                ?: continue
             if (mod in ONLINE_MODS) {
                 rooms.add(JSONObject().put("course_id", courseId).put("cmid", cmid).put("mod", mod).put("name", name)
                     .put("url", a?.absUrl("href")?.ifEmpty { null } ?: "$base/mod/$mod/view.php?id=$cmid"))
                 continue
             }
-            val (opens, due) = Jalali.activityDates(li.selectFirst("[data-region=activity-dates]")?.text() ?: "")
+            val (opens, due) = Jalali.activityDates(li.selectFirst("[data-region=activity-dates], .activity-dates")?.text() ?: "")
             out.add(JSONObject().put("cmid", cmid).put("mod", mod).put("name", name)
                 .put("url", a?.absUrl("href")?.ifEmpty { null } ?: "$base/mod/$mod/view.php?id=$cmid")
                 .put("opens", opens ?: 0).put("due", due ?: 0))
@@ -349,14 +378,15 @@ class Vc(base0: String, private val ctx: Context? = null) {
     }
 
     fun assignDetail(cmid: Int): JSONObject {
-        val doc = Jsoup.parse(http.get("$base/mod/assign/view.php?id=$cmid").body, base)
+        val body = http.get("$base/mod/assign/view.php?id=$cmid").body
+        val doc = Jsoup.parse(body, base)
         val rows = HashMap<String, String>()
         for (tr in doc.select(".submissionstatustable tr, .feedback tr")) {
             val th = tr.selectFirst("th"); val td = tr.selectFirst("td")
             if (th != null && td != null) rows[th.text().trim()] = td.text().trim()
         }
-        val status = rows["وضعیت تحویل"] ?: rows["Submission status"] ?: ""
-        val submitted = listOf("تحویل داده شده", "Submitted", "submitted for grading").any { it in status }
+        // Moodle's own status classes first, then badges, then EN/FA labels (Submission.kt).
+        val submitted = Submission.submitted(body, base)
         val buttons = doc.select("#region-main .btn, #region-main input[type=submit]").joinToString(" ") { it.text() + " " + it.attr("value") }
         val lateOk = listOf("تحویل تکلیف", "ویرایش", "Add submission", "Edit submission").any { it in buttons }
         return JSONObject().put("submitted", submitted)

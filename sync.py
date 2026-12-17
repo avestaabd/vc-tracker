@@ -10,22 +10,42 @@ import sys
 import threading
 import time
 
+from kntu import common, notices
 from kntu.common import db, file_lock, meta_set, notify, fa_date, progress as common_progress
 
 log = logging.getLogger("sync")
 
 
 def deadline_reminders(con):
-    """Notify once when unsubmitted work is due within 24 h, and again within 3 h."""
+    """Once at <= remind_hours and once at <= 3 h, for unsubmitted work — the same warning Android
+    gives, in the student's language. The warning key carries the due date, so a moved deadline
+    warns again; done/ignore work stays quiet."""
     now = int(time.time())
+    lang = common.CONFIG.get("lang", "fa")
+    try:
+        window = int(common.CONFIG.get("remind_hours", 24))
+    except (TypeError, ValueError):
+        window = 24
+    if window <= 0:
+        return []
     out = []
-    for r in con.execute("SELECT * FROM items WHERE mod='assign' AND submitted=0 AND due>? AND due<?", (now, now + 86400)):
-        level = "3h" if r["due"] - now < 3 * 3600 else "24h"
-        key = f"remind:{r['cmid']}:{level}"
-        if not con.execute("SELECT 1 FROM meta WHERE key=?", (key,)).fetchone():
-            meta_set(con, key, now)
-            out.append((f"Due {'in under 3 hours' if level == '3h' else 'within 24 hours'}: {r['course']}",
-                        f"{r['name']} ({fa_date(r['due'])})", r["url"]))
+    rows = con.execute("SELECT * FROM items WHERE mod='assign' AND submitted=0 AND due>? "
+                       "AND COALESCE(my_status,'') NOT IN ('done','ignore')", (now,)).fetchall()
+    for r in rows:
+        left = r["due"] - now
+        # most urgent level first: the 3 h warning supersedes the early one, so an item that first
+        # shows up inside the last 3 h is warned about once, not twice; an early warning keeps the
+        # 3 h one available for later
+        for tag, limit in (("b", 3 * 3600), ("a", window * 3600)):
+            key = f"remind:{tag}:{r['cmid']}:{r['due']}"
+            if left <= limit and not con.execute("SELECT 1 FROM meta WHERE key=?", (key,)).fetchone():
+                meta_set(con, key, now)
+                if tag == "b":
+                    meta_set(con, f"remind:a:{r['cmid']}:{r['due']}", now)
+                h = max(1, (left + 1800) // 3600)   # whole hours, at least one: «۰ ساعت مانده» helps nobody
+                out.append((notices.text("reminder", lang, course=r["course"], hours=h),
+                            f"{r['name']} · {fa_date(r['due'])}", r["url"]))
+                break
     con.commit()
     return out
 
@@ -65,7 +85,8 @@ def main(what="all"):
                 s = summary.build()  # only re-runs when new messages arrived and 2 h have passed
                 urgent = s.get("digest", {}).get("urgent", []) if s else []
                 if s and s.get("at", 0) > time.time() - 60 and urgent:
-                    news.insert(0, ("Needs attention", " • ".join(f"{u['course']}: {u['text']}" for u in urgent[:3]), None))
+                    news.insert(0, (notices.text("needs_attention", common.CONFIG.get("lang", "fa")),
+                                    " • ".join(f"{u['course']}: {u['text']}" for u in urgent[:3]), None))
             except Exception as e:
                 log.warning("summary failed: %s", e)   # shown inside the summary card, not as a sync error
                 from kntu.common import meta_get

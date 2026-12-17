@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlparse
 import requests
 from bs4 import BeautifulSoup
 
-from . import common, sites
+from . import common, notices, sites, submission
 from .login import browser_signin, load_cookies, logged_in, requests_login
 from .common import (ASSIGN_DIR, course_name, get_credentials, meta_get, meta_set,
                      parse_activity_dates)
@@ -182,8 +182,8 @@ def state_activities(state):
     Activities carry the same keys the HTML scraper produces (cmid/mod/name/url/opens/due; opens/due stay
     None until merge_activity_dates fills them from the course page). Room_cms are the ONLINE_MODS course
     modules, which VC.activities turns into rooms exactly like the scraper does."""
-    if isinstance(state, (str, bytes)):    # Moodle returns this one as a JSON string
-        state = json.loads(state)
+    if isinstance(state, (str, bytes)):
+        state = json.loads(state)      # the API can answer with the state as a JSON string, not an object
     acts, room_cms = [], []
     for c in state.get("cm", []):
         mod = c.get("module") or ""
@@ -204,14 +204,48 @@ def state_activities(state):
     return acts, room_cms
 
 
+def activity_link(li):
+    """The activity's link, whichever markup generation the site writes: .activityname a (Moodle 4),
+    a.aalink (3.x/4.x), .activityinstance a or its hyphenated spelling (3.x themes), or — older
+    themes with no wrapper at all — the li's first link that is not a screen-reader skip link."""
+    for sel in (".activityname a", "a.aalink", ".activityinstance a", ".activity-instance a"):
+        a = li.select_one(sel)
+        if a is not None:
+            return a
+    for cand in li.find_all("a", href=True):
+        if cand.find_parent(class_="accesshide") is None:
+            return cand
+    return None
+
+
+def activity_cmid(li, a):
+    """The module id of an activity li: data-id first, then the li's own id="module-N", then the
+    ?id= in the link's href (an external url module's href carries no id). None when nothing
+    identifies the module — the caller skips the activity instead of crashing on it."""
+    cid = str(li.get("data-id") or "").strip()
+    if cid.isdigit():
+        return int(cid)
+    m = re.search(r"module-(\d+)", li.get("id") or "")
+    if m:
+        return int(m.group(1))
+    if a is not None:
+        m = re.search(r"[?&]id=(\d+)", a.get("href") or "")
+        if m:
+            return int(m.group(1))
+    return None
+
+
 def merge_activity_dates(soup, acts):
-    """Fill opens/due of activities from the course page's [data-region=activity-dates] blocks (matched by data-id)."""
+    """Fill opens/due of activities from the course page's activity-dates blocks, matched by data-id
+    (else by the li's id="module-N"). Older 3.x pages write class="activity-dates" without the
+    data-region attribute, so both spellings are accepted."""
     dates = {}
     for li in soup.select("li.activity"):
-        block = li.select_one('[data-region="activity-dates"]')
-        cid = li.get("data-id")
+        block = li.select_one('[data-region="activity-dates"], .activity-dates')
+        m = re.search(r"module-(\d+)", li.get("id") or "")
+        cid = str(li.get("data-id") or "").strip() or (m.group(1) if m else "")
         if block is not None and cid:
-            dates[str(cid)] = parse_activity_dates(block.get_text(" ", strip=True))
+            dates[cid] = parse_activity_dates(block.get_text(" ", strip=True))
     for a in acts:
         opens, due = dates.get(str(a["cmid"]), (None, None))
         a["opens"], a["due"] = opens, due
@@ -406,20 +440,20 @@ class VC:
             mod = next((c[8:] for c in li.get("class", []) if c.startswith("modtype_")), None)
             if mod in SKIP_MODS or not mod:
                 continue
-            a = li.select_one(".activityname a, a.aalink")
+            a = activity_link(li)
             inst = li.select_one(".instancename")
             if inst:
                 for h in inst.select(".accesshide"):
                     h.decompose()
-            name = (inst.get_text(" ", strip=True) if inst else (a.get_text(" ", strip=True) if a else ""))
-            cmid = int(li.get("data-id") or re.search(r"id=(\d+)", a["href"]).group(1)) if (li.get("data-id") or a) else None
+            name = (inst.get_text(" ", strip=True) if inst else "") or (a.get_text(" ", strip=True) if a else "")
+            cmid = activity_cmid(li, a)
             if not cmid:
                 continue
             if mod in ONLINE_MODS:
                 self.rooms.append({"course_id": course_id, "cmid": cmid, "mod": mod, "name": name,
                                    "url": abs_url(a["href"]) if a else f"{common.BASE}/mod/{mod}/view.php?id={cmid}"})
                 continue
-            dates = li.select_one('[data-region="activity-dates"]')
+            dates = li.select_one('[data-region="activity-dates"], .activity-dates')
             opens, due = parse_activity_dates(dates.get_text(" ", strip=True) if dates else "")
             out.append({"cmid": cmid, "mod": mod, "name": name, "url": a["href"] if a else f"{common.BASE}/mod/{mod}/view.php?id={cmid}",
                         "opens": opens, "due": due})
@@ -432,14 +466,15 @@ class VC:
         return out
 
     def assign_detail(self, cmid):
-        soup = BeautifulSoup(self.get(f"/mod/assign/view.php?id={cmid}").text, "html.parser")
+        html = self.get(f"/mod/assign/view.php?id={cmid}").text
+        soup = BeautifulSoup(html, "html.parser")
         rows = {}
         for tr in soup.select(".submissionstatustable tr, .feedback tr"):
             th, td = tr.find("th"), tr.find("td")
             if th and td:
                 rows[th.get_text(" ", strip=True)] = td.get_text(" ", strip=True)
-        status = rows.get("وضعیت تحویل") or rows.get("Submission status") or ""
-        submitted = any(w in status for w in ("تحویل داده شده", "Submitted", "submitted for grading"))
+        # Moodle's own status classes first, then badges, then EN/FA labels (kntu/submission.py).
+        submitted = submission.submitted(html)
         buttons = " ".join(b.get_text(" ", strip=True) for b in soup.select("#region-main .btn, #region-main input[type=submit]"))
         late_ok = any(w in buttons for w in ("تحویل تکلیف", "ویرایش", "Add submission", "Edit submission"))
         intro = soup.select_one(".activity-description, #intro")
@@ -526,6 +561,7 @@ def sync(con):
     vc.login()
     common.progress(con, 8, "courses")
     news = []
+    lang = common.CONFIG.get("lang", "fa")   # the notices speak the student's language
     now = int(time.time())
     courses = vc.courses()
     starts = [c["startdate"] for c in courses if c.get("startdate")]   # 0 = no date: ignore it
@@ -548,13 +584,13 @@ def sync(con):
                 row["folder"] = str(folder)
                 _save_assignment(vc, folder, cname, act, row, det)
                 if old and det["grade"] and det["grade"] != old["grade"]:
-                    news.append((f"Grade posted: {cname}", f"{act['name']}: {det['grade']}", act["url"]))
+                    news.append((notices.text("grade_posted", lang, course=cname), f"{act['name']}: {det['grade']}", act["url"]))
                 if old and old["due"] and row.get("due") and row["due"] != old["due"]:
-                    news.append((f"Deadline changed: {cname}", act["name"], act["url"]))
+                    news.append((notices.text("deadline_changed", lang, course=cname), act["name"], act["url"]))
             if not old:
                 row["first_seen"] = now
                 if first_run:
-                    news.append((f"New on VC: {cname}", act["name"], act["url"]))
+                    news.append((notices.text("new_on_vc", lang, course=cname), act["name"], act["url"]))
             cols = [k for k in row if k in ITEM_COLS]
             con.execute(
                 f"INSERT INTO items({','.join(cols)}) VALUES({','.join('?' * len(cols))}) "
@@ -601,7 +637,7 @@ def sync(con):
     from . import schedule_guess
     added = schedule_guess.fill_classes(rooms)
     if added:
-        news.append(("Classes added", "، ".join(added) + " (from VC; check times in Classes)", None))
+        news.append((notices.text("classes_added", lang), "، ".join(added) + notices.text("classes_added_note", lang), None))
     meta_set(con, "vc_courses", [{"id": c["id"], "name": c.get("fullname", "")} for c in courses])   # health counts courses even before any activity lands
     meta_set(con, "vc_synced_once", True)
     meta_set(con, "vc_last_sync", now)

@@ -253,6 +253,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--teal);padding:0}
 #wiz .uni.on{background:var(--teal-soft)}
 #wiz .uni .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--pane2);font-weight:800;color:var(--teal);flex:none}
 #wiz .uni small{display:block;color:var(--ink3);font-size:12px;direction:ltr;text-align:start}
+#wiz .uni small.note{direction:auto;color:var(--ink2)}
 #wiz .linkbtn{all:unset;color:var(--teal);font-weight:600;font-size:14px;margin-top:14px;display:inline-block}
 #wiz .err{background:var(--coral-soft);color:var(--ban-coral);border-radius:14px;padding:12px 14px;margin-top:14px;font-size:14px}
 #wiz [hidden]{display:none!important}
@@ -746,7 +747,7 @@ function drawWiz(){
     <div class="foot" style="margin-top:14px"><span class="ded">${t('ded')}</span></div>`;
   else if(wz.step===1){
     const q=wz.q.trim().toLowerCase();
-    const L=(window.UNIS||[]).filter(u=>!q||u.name.includes(wz.q.trim())||u.vc.toLowerCase().includes(q)||u.domain.includes(q));
+    const L=(window.UNIS||[]).filter(u=>!q||u.name.includes(wz.q.trim())||(u.vc||'').toLowerCase().includes(q)||(u.domain||'').includes(q));
     h=`${dots}<h2>${w('w_uni')}</h2><p class="lead">${w('w_uni_s')}</p>
       ${wz.manual?`<label class="field"><span>${w('w_addr')}</span><input id="wz-site" class="ltr" type="url" inputmode="url" placeholder="https://vc.example.ac.ir" value="${esc(wz.site)}" oninput="wz.site=this.value"></label>`
       :`<input id="wz-q" placeholder="${w('w_search')}" value="${esc(wz.q)}" oninput="wz.q=this.value;wizList()">
@@ -770,8 +771,10 @@ function drawWiz(){
   el.innerHTML=h;
   if(wz.step===3) HL.update(wz.prog, LANG);
 }
-function uniRows(L){ return L.map(u=>`<div class="uni ${wz.site===u.vc?'on':''}" onclick="wz.site='${u.vc}';wizSite()"><div class="av">${esc(u.name.replace(/^دانشگاه\s*(صنعتی\s*)?/,'')[0]||'؟')}</div><div style="min-width:0"><b dir="auto">${esc(u.name)}</b><small>${esc(u.vc.replace(/^https?:\/\//,''))}</small></div></div>`).join('')||`<div class="empty">—</div>`; }
-function wizList(){ const q=wz.q.trim().toLowerCase(); $('#wz-list').innerHTML=uniRows((window.UNIS||[]).filter(u=>!q||u.name.includes(wz.q.trim())||u.vc.toLowerCase().includes(q)||u.domain.includes(q))); }
+/* Entries may carry a note (a caveat or a hint) and a hint entry has no single vc: its click
+   opens the manual address box instead, and the note is shown right in the list. */
+function uniRows(L){ return L.map(u=>`<div class="uni ${wz.site===u.vc&&u.vc?'on':''}" onclick="${u.vc?`wz.site='${esc(u.vc)}';wizSite()`:'wz.manual=true;drawWiz()'}"><div class="av">${esc((u.name||'؟').replace(/^دانشگاه\s*(صنعتی\s*)?/,'')[0]||'؟')}</div><div style="min-width:0"><b dir="auto">${esc(u.name)}</b>${u.vc?`<small>${esc(u.vc.replace(/^https?:\/\//,''))}</small>`:''}${u.note?`<small class="note" dir="auto">${esc(u.note)}</small>`:''}</div></div>`).join('')||`<div class="empty">—</div>`; }
+function wizList(){ const q=wz.q.trim().toLowerCase(); $('#wz-list').innerHTML=uniRows((window.UNIS||[]).filter(u=>!q||u.name.includes(wz.q.trim())||(u.vc||'').toLowerCase().includes(q)||(u.domain||'').includes(q))); }
 function wizLang(l){ A.saveSettings(JSON.stringify({lang:l})); load(); drawWiz(); }
 function wizSite(){ let v=wz.site.trim(); if(!v) return; if(!/^https?:\/\//.test(v)) v='https://'+v; wz.site=v.replace(/\/+$/,''); wz.step=2; wz.ways=null; wz.mode=wz.mode||(S.web?'moodle':'auto'); drawWiz(); A.probeLogin(wz.site); }
 /* passwords pasted from another page: drop invisible characters, show what arrived so a wrong paste is caught */

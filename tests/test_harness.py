@@ -17,7 +17,8 @@ class TestFixturesExist(unittest.TestCase):
     def test_expected_files_present(self):
         names = {p.name for p in support.all_fixtures()}
         for want in ("kntu_state.json", "vadana_course_page.html", "vadana_dashboard.html",
-                     "vadana_class_info.html"):
+                     "vadana_class_info.html", "vadana_login_page.html", "kntu_login_page.html",
+                     "kntu_assign_view.html", "course_page_moodle3.html"):
             self.assertIn(want, names)
 
     def test_no_personal_data(self):

@@ -69,6 +69,32 @@ def _fill_form(form, page_url, user, pw):
     return urljoin(page_url, form.get("action") or page_url), data
 
 
+def _password_form(soup):
+    """The form that really holds the password box. /login/index.php can redirect to a custom page
+    (like /local/vadanalogin/) that wraps Moodle's form in its own markup, and the page may hold
+    other forms before it (guest login, search)."""
+    for f in soup.find_all("form"):
+        if any((i.get("type") or "text").lower() == "password" for i in f.find_all("input")):
+            return f
+    return None
+
+
+def _moodle_form_login(s, base, login_path, user, pw):
+    """Submit the credentials the way the page itself does: wherever the login URL landed, fill the
+    form that holds the password box (username by the usual names, every hidden field like
+    logintoken kept) and post to that form's own action. Falls back to the plain Moodle POST when
+    the page has no parseable form."""
+    page = s.get(f"{base}{login_path}", timeout=30)
+    soup = BeautifulSoup(page.text, "html.parser")
+    form = _password_form(soup)
+    if not form:
+        token = soup.select_one("input[name=logintoken]")
+        return s.post(f"{base}{login_path}", timeout=30, data={
+            "username": user, "password": pw, "logintoken": token["value"] if token else ""})
+    action, data = _fill_form(form, page.url, user, pw)
+    return s.post(action, data=data, timeout=30)
+
+
 def _autosubmit(s, r):
     """Follow up to 3 SAML/redirect pages that only contain hidden fields."""
     for _ in range(3):
@@ -111,18 +137,14 @@ def _requests_login(s, base, user, pw, mode, pref):
     for way in _order(mode, bool(sso), pref):
         if way == "sso":
             r2 = s.get(urljoin(r.url, sso["href"]), timeout=30)
-            form = next((f for f in BeautifulSoup(r2.text, "html.parser").find_all("form")
-                         if f.find("input", attrs={"type": "password"})), None)
+            form = _password_form(BeautifulSoup(r2.text, "html.parser"))
             if not form:
                 tried.append("university-account page has no password form")
                 continue
             action, data = _fill_form(form, r2.url, user, pw)
             r2 = _autosubmit(s, s.post(action, data=data, timeout=30))
         else:
-            page = s.get(f"{base}{login_path}", timeout=30)
-            token = BeautifulSoup(page.text, "html.parser").select_one("input[name=logintoken]")
-            r2 = s.post(f"{base}{login_path}", timeout=30, data={
-                "username": user, "password": pw, "logintoken": token["value"] if token else ""})
+            r2 = _moodle_form_login(s, base, login_path, user, pw)
         if logged_in(r2.url, base):
             s.login_way = way                  # which method worked: "sso" or "moodle"
             return r2
