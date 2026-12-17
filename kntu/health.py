@@ -6,7 +6,8 @@ no network, no DB, no UI, so the mapping is covered by tests/test_health.py and 
 android/app/src/main/java/ir/vctracker/app/Health.kt. The caller adds the help button; the
 sentence itself stays casual, has no technical words, no error codes and no hamza."""
 
-# counts keys: courses, activities, rooms, rooms_time (rooms with a weekly time), deadlines.
+# counts keys: courses, activities, rooms, rooms_time (rooms with a weekly time), deadlines,
+# assignments (first_run only).
 FA = {
     "no_courses": "هیچ درسی از سایت دانشگاهت دیده نشد. اگه فکر می‌کنی باید درس‌هات این‌جا بودن، بگو تا پشتیبانیش کنیم.",
     "no_rooms": "درس‌هات پیدا شدن ولی کلاس آنلاینی توشون نبود. اگه کلاس آنلاین داری بگو تا پیداش کنیم؛ ساعت کلاس‌هات رو فعلاً می‌تونی خودت توی «کلاس‌ها» وارد کنی.",
@@ -48,3 +49,34 @@ def message(counts, lang="fa", offline=False):
     if n("rooms_time") <= 0:
         return texts["no_time"]
     return None
+
+
+def first_run(counts, lang="fa"):
+    """One friendly line after the first successful sync: what was found, in plain words —
+    «۶ درس، ۶ کلاس آنلاین و ۲۰ تکلیف پیدا شد». Nothing to confirm when no course came through
+    (message() covers that case). counts needs courses, rooms and assignments; missing, None or
+    non-numeric counts read as 0. Unknown languages fall back to English."""
+    def n(key):
+        try:
+            return int(counts.get(key) or 0)
+        except (AttributeError, TypeError, ValueError):
+            return 0
+
+    courses, rooms, assigns = n("courses"), n("rooms"), n("assignments")
+    if courses <= 0:
+        return None
+    if lang == "fa":
+        parts = [f"{courses} درس"]
+        if rooms > 0:
+            parts.append(f"{rooms} کلاس آنلاین")
+        if assigns > 0:
+            parts.append(f"{assigns} تکلیف")
+        line = parts[0] if len(parts) == 1 else "، ".join(parts[:-1]) + " و " + parts[-1]
+        return line.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")) + " پیدا شد"
+    words = [f"{courses} course" + ("" if courses == 1 else "s")]
+    if rooms > 0:
+        words.append(f"{rooms} online class" + ("" if rooms == 1 else "es"))
+    if assigns > 0:
+        words.append(f"{assigns} assignment" + ("" if assigns == 1 else "s"))
+    line = words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+    return "Found " + line

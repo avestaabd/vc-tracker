@@ -87,11 +87,16 @@ class Api:
         counts = {"courses": len(vc_courses) if isinstance(vc_courses, list)
                   else len({i["course_id"] for i in items if i["course_id"] is not None}),
                   "activities": len(items), "rooms": len(rooms),
-                  "rooms_time": rooms_time, "deadlines": deadlines}
+                  "rooms_time": rooms_time, "deadlines": deadlines,
+                  "assignments": sum(1 for i in items if i.get("mod") == "assign")}
         offline = bool(meta_get(con, "vc_offline", None))   # last sync could not reach the site
+        lang = common.CONFIG.get("lang") or "fa"
+        health_msg = health.message(counts, lang, offline=offline)
         return {
             "health": counts,
-            "health_msg": health.message(counts, common.CONFIG.get("lang") or "fa", offline=offline),
+            "health_msg": health_msg,
+            # the friendly "what the first sync found" line; the health sentence wins when something looks wrong
+            "first_run_msg": None if health_msg else health.first_run(counts, lang),
             "now": now,
             "items": items,
             "messages": msgs,

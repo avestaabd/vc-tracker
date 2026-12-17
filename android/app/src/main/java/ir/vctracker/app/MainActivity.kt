@@ -119,9 +119,12 @@ class MainActivity : Activity() {
                 }
             }
             val login = Store.login(ctx)
+            val hmsg = Health.message(counts, lang, st.optBoolean("offline"))
             return JSONObject().put("config", cfg).put("items", items)
                 .put("rooms", st.optJSONArray("rooms") ?: JSONArray()).put("courses", st.optJSONArray("courses") ?: JSONArray())
-                .put("health", counts).put("health_msg", Health.message(counts, lang, st.optBoolean("offline")) ?: JSONObject.NULL)
+                .put("health", counts).put("health_msg", hmsg ?: JSONObject.NULL)
+                // the friendly "what the first sync found" line; the health sentence wins when something looks wrong
+                .put("first_run_msg", if (hmsg == null) Health.firstRun(counts, lang) ?: JSONObject.NULL else JSONObject.NULL)
                 .put("vc_events", st.optJSONArray("vc_events") ?: JSONArray()).put("gcal", GCal.events(ctx))
                 .put("last_sync", st.optLong("last_sync")).put("last_sync_fa", Jalali.format(st.optLong("last_sync"), lang))
                 .put("error", st.optString("error")).put("syncing", Sync.running).put("now", System.currentTimeMillis() / 1000)

@@ -10,9 +10,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # also runnable a
 from kntu import health
 
 
-def counts(courses=2, activities=8, rooms=2, rooms_time=1, deadlines=3):
+def counts(courses=2, activities=8, rooms=2, rooms_time=1, deadlines=3, assignments=0):
     return {"courses": courses, "activities": activities, "rooms": rooms,
-            "rooms_time": rooms_time, "deadlines": deadlines}
+            "rooms_time": rooms_time, "deadlines": deadlines, "assignments": assignments}
 
 
 class TestMessage(unittest.TestCase):
@@ -50,6 +50,54 @@ class TestMessage(unittest.TestCase):
                          health.FA["no_courses"])
         self.assertEqual(health.message({"courses": "x", "rooms": 3}, "fa"), health.FA["no_courses"])
         self.assertIsNone(health.message({"courses": 1, "rooms": 1, "rooms_time": 1}, "fa"))
+
+
+class TestFirstRun(unittest.TestCase):
+    """first_run: the one friendly line after the first successful sync — what was found."""
+
+    def test_fa_line_with_persian_digits(self):
+        self.assertEqual(health.first_run(counts(courses=6, rooms=6, assignments=20)),
+                         "۶ درس، ۶ کلاس آنلاین و ۲۰ تکلیف پیدا شد")
+
+    def test_en_line(self):
+        self.assertEqual(health.first_run(counts(courses=6, rooms=6, assignments=20), "en"),
+                         "Found 6 courses, 6 online classes and 20 assignments")
+
+    def test_singular_forms(self):
+        self.assertEqual(health.first_run(counts(courses=1, rooms=1, assignments=1), "en"),
+                         "Found 1 course, 1 online class and 1 assignment")
+        self.assertEqual(health.first_run(counts(courses=1, rooms=1, assignments=1)),
+                         "۱ درس، ۱ کلاس آنلاین و ۱ تکلیف پیدا شد")
+
+    def test_zero_parts_are_dropped(self):
+        self.assertEqual(health.first_run(counts(courses=3, rooms=0, assignments=0)),
+                         "۳ درس پیدا شد")
+        self.assertEqual(health.first_run(counts(courses=3, rooms=0, assignments=0), "en"),
+                         "Found 3 courses")
+        self.assertEqual(health.first_run(counts(courses=3, rooms=2, assignments=0), "en"),
+                         "Found 3 courses and 2 online classes")
+
+    def test_no_courses_is_nothing(self):
+        # the health sentence (no_courses) covers that case instead
+        for lang in ("fa", "en"):
+            self.assertIsNone(health.first_run(counts(courses=0, rooms=0, assignments=0), lang))
+            self.assertIsNone(health.first_run({}, lang))
+
+    def test_missing_or_bad_counts_read_as_zero(self):
+        self.assertIsNone(health.first_run({"courses": None, "rooms": None, "assignments": None}))
+        self.assertEqual(health.first_run({"courses": "2", "rooms": "x"}, "fa"), "۲ درس پیدا شد")
+
+    def test_default_language_is_persian_and_unknown_falls_back_to_english(self):
+        c = counts(courses=6, rooms=6, assignments=20)
+        self.assertEqual(health.first_run(c), health.first_run(c, "fa"))
+        self.assertEqual(health.first_run(c, "de"), health.first_run(c, "en"))
+
+    def test_fa_line_is_clean(self):
+        line = health.first_run(counts(courses=6, rooms=6, assignments=20))
+        for ch in "\u0621\u0623\u0624\u0625\u0654":   # ء أ ؤ إ ٔ
+            self.assertNotIn(ch, line)
+        self.assertIsNone(re.search(r"[A-Za-z]", line))
+        self.assertIsNone(re.search(r"[0-9]", line))   # Persian digits only, no ASCII
 
 
 class TestPersianText(unittest.TestCase):
