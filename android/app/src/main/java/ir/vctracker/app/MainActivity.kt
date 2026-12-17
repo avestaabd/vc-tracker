@@ -14,6 +14,8 @@ import org.json.JSONObject
 import java.net.URI
 import kotlin.concurrent.thread
 
+private const val HELP_PROBE_TIMEOUT_MS = 10_000   // per request; the desktop wizard caps the same doctor facts at 10 s
+
 class MainActivity : Activity() {
     lateinit var web: WebView
     private var pageReady = false
@@ -252,15 +254,63 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun joinClass(key: String) = runOnUiThread { join(key) }
 
-        /** Health card's help button: no report file on Android, so open Telegram with a prefilled
-         *  message that carries only the site host — never personal data. */
+        /** Health card's help button: no report file on Android, so open Telegram with the
+         *  doctor's facts prefilled — reachable, Moodle, login kinds, which AJAX calls answer,
+         *  the app version and the counts. HelpReport reads whitelisted keys only, so no
+         *  username, cookie or sesskey can get in. The probe takes a couple of seconds. */
         @JavascriptInterface fun helpSite() = runOnUiThread {
             val u = Store.config(ctx).optString("site_url").trim()
-            val host = try { URI(u).host ?: u } catch (e: Exception) { u }
-            val text = Uri.encode("سلام، هم‌کلاسی سایت $host رو پشتیبانی نمی‌کنه. ممنون می‌شم اضافه کنید.")
-            val opened = try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=AvestaAbd&text=$text"))); true }
-                         catch (e: Exception) { false }
-            if (!opened) try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/AvestaAbd"))) } catch (e: Exception) { }
+            thread {
+                val facts = helpFacts(u)
+                runOnUiThread {
+                    val host = try { URI(u).host ?: u } catch (e: Exception) { u }
+                    val text = HelpReport.message(host, Update.current(ctx), Store.config(ctx).optString("lang"), Store.state(ctx), Store.config(ctx), facts)
+                    val opened = try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(HelpReport.telegramUrl(text)))); true }
+                                 catch (e: Exception) { false }
+                    if (!opened) try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/AvestaAbd"))) } catch (e: Exception) { }
+                }
+            }
+        }
+
+        /** The doctor's live facts for the help message, best-effort — anything that fails just
+         *  reads as "does not answer". Same steps and the same four AJAX calls as kntu/doctor.py:
+         *  probe, then the saved sign-in, then the calls, the courseformat courseid coming from
+         *  the timeline call like the doctor's. */
+        private fun helpFacts(site: String): JSONObject {
+            val out = JSONObject().put("reachable", false).put("moodle", false)
+            if (site.isEmpty()) return out
+            val vc = Vc(site, ctx)
+            val p = try { vc.probe(HELP_PROBE_TIMEOUT_MS) } catch (e: Exception) { return out }
+            out.put("reachable", true).put("moodle", p.optBoolean("moodle_site"))
+                .put("version", p.optString("version")).put("login_form", p.optBoolean("moodle"))
+                .put("sso", p.optBoolean("sso"))
+            if (!p.optBoolean("moodle_site")) return out
+            if (!vc.trySavedSession(ctx, HELP_PROBE_TIMEOUT_MS)) return out.put("saved", false)
+            out.put("saved", true)
+            if (vc.sesskey.isEmpty()) return out.put("sesskey", false)
+            out.put("sesskey", true)
+            val calls = JSONArray()
+            var cid = 0L
+            for ((method, args) in HelpReport.CALLS) {
+                val c = JSONObject().put("method", method).put("ok", false).put("skipped", false)
+                calls.put(c)
+                var a = args
+                if (method == "core_courseformat_get_state") {
+                    if (cid == 0L) { c.put("skipped", true); continue }
+                    a = JSONObject().put("courseid", cid)
+                }
+                try {
+                    val data = vc.ajax(method, a, HELP_PROBE_TIMEOUT_MS)
+                    c.put("ok", true)
+                    if (method == "core_course_get_enrolled_courses_by_timeline_classification" && data is JSONObject) {
+                        val arr = data.optJSONArray("courses") ?: JSONArray()
+                        c.put("n", arr.length())
+                        cid = arr.optJSONObject(0)?.optLong("id") ?: 0L
+                    }
+                } catch (e: Exception) { }
+            }
+            out.put("calls", calls)
+            return out
         }
 
         // ---- AI summary

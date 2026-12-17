@@ -32,18 +32,24 @@ class Vc(base0: String, private val ctx: Context? = null) {
 
     /** Which ways in the site's login page offers, and whether the address looks like a Moodle VC
      *  at all — mirror of login.probe in kntu/login.py: a form or SSO button on the login page,
-     *  or Moodle's M.cfg on that page or the home page. */
-    fun probe(): JSONObject {
-        val r = http.get("$base${loginPath()}")
+     *  or Moodle's M.cfg on that page or the home page. "version" is the doctor's VERSION_RE hit
+     *  on the same pages ("" when no page says). */
+    fun probe(timeoutMs: Int = 0): JSONObject {
+        val r = http.get("$base${loginPath()}", timeoutMs)
         val d = Jsoup.parse(r.body, r.url)
         val sso = d.selectFirst(SSO_SEL)
         val hasPw = d.selectFirst("input[type=password], input[name=password]") != null
         var looks = hasPw || sso != null || r.body.contains("M.cfg")
+        var version = VERSION_RE.find(r.body)?.groupValues?.get(1) ?: ""
         if (!looks) {
-            try { looks = http.get(base).body.contains("M.cfg") } catch (e: Exception) { }   // the home page may still be Moodle
+            try {
+                val home = http.get(base, timeoutMs).body   // the home page may still be Moodle
+                looks = home.contains("M.cfg")
+                if (version.isEmpty()) version = VERSION_RE.find(home)?.groupValues?.get(1) ?: ""
+            } catch (e: Exception) { }
         }
         return JSONObject().put("moodle", hasPw).put("sso", sso != null).put("moodle_site", looks)
-            .put("sso_label", sso?.text()?.take(60) ?: "")
+            .put("sso_label", sso?.text()?.take(60) ?: "").put("version", version)
     }
 
     /** Logs in; a dropped connection is retried once and reported as "network: ..." rather than as a wrong password. */
@@ -62,13 +68,13 @@ class Vc(base0: String, private val ctx: Context? = null) {
     /** Try the saved sign-in cookies first — one cheap authenticated request instead of the full
      *  SSO login flow, which took 5-6 s of every sync. Mirror of _saved_session in kntu/vc.py.
      *  Cookie values stay in the app's private storage and are never printed or logged. */
-    fun trySavedSession(ctx: Context): Boolean {
+    fun trySavedSession(ctx: Context, timeoutMs: Int = 0): Boolean {
         val d = try { JSONObject(File(ctx.filesDir, "vc_session.json").readText()) }
         catch (e: Exception) { return false }
         if (d.optString("base") != base || d.optString("cookies").isEmpty()) return false
         for ((name, value) in parseCookies(d.optString("cookies")))
             http.cookies.cookieStore.add(URI(base), java.net.HttpCookie(name, value).apply { path = "/"; version = 0 })
-        val r = try { http.get("$base/my/") } catch (e: Exception) { return false }
+        val r = try { http.get("$base/my/", timeoutMs) } catch (e: Exception) { return false }
         if (!loggedIn(r.url)) return false               // bounced to a login page: the session died
         Regex("\"sesskey\":\"([^\"]+)\"").find(r.body)?.let { sesskey = it.groupValues[1] }   // none: carried on without one, like the browser sign-in
         return true
@@ -195,9 +201,9 @@ class Vc(base0: String, private val ctx: Context? = null) {
         throw IOException("VC did not give a mobile key")
     }
 
-    fun ajax(method: String, args: JSONObject): Any {
+    fun ajax(method: String, args: JSONObject, timeoutMs: Int = 0): Any {
         val body = JSONArray().put(JSONObject().put("index", 0).put("methodname", method).put("args", args)).toString()
-        val r = http.postJson("$base/lib/ajax/service.php?sesskey=$sesskey&info=$method", body)
+        val r = http.postJson("$base/lib/ajax/service.php?sesskey=$sesskey&info=$method", body, timeoutMs)
         val res = JSONArray(r.body).getJSONObject(0)
         if (res.optBoolean("error")) throw IOException("$method: " + (res.optJSONObject("exception")?.optString("errorcode") ?: "error"))
         return res.get("data")
@@ -500,6 +506,8 @@ class Vc(base0: String, private val ctx: Context? = null) {
             badges.firstOrNull { (it.first != null && it.first == courseId) || (it.second.isNotEmpty() && it.second == name) }?.third
 
         const val SSO_SEL = "a[href*=auth/oauth2/login.php], a[href*=auth/cas], a[href*=auth/shibboleth], a[href*=auth/saml2]"
+        // VERSION_RE in kntu/doctor.py: the Moodle version a page writes, for the help report
+        val VERSION_RE = Regex("Moodle\\s+(\\d+\\.\\d+)")
         val USER_NAMES = listOf("username", "user", "email", "login", "j_username", "uname", "userid")
         val ONLINE_MODS = setOf("adobeconnect", "bigbluebuttonbn", "skyroom", "zoom", "jitsi", "webinar")
         // ROOM_RULES in kntu/vc.py: URL patterns and strong link texts for room links that are not VC

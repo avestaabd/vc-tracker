@@ -18,7 +18,7 @@ class Http {
     fun postForm(url: String, data: Map<String, String>) = request(url,
         data.entries.joinToString("&") { URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8") },
         "application/x-www-form-urlencoded")
-    fun postJson(url: String, json: String) = request(url, json, "application/json")
+    fun postJson(url: String, json: String, timeoutMs: Int = 0) = request(url, json, "application/json", timeoutMs)
 
     /** One GET without following redirects: (code, Location header or "", body). */
     fun once(url: String): Triple<Int, String, String> {
