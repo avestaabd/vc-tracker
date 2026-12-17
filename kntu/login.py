@@ -237,6 +237,36 @@ def load_cookies(s, base):
     return bool(ck)
 
 
+# ------------------------------------------------------- the requests login's own session
+def _session_path():
+    from .common import DATA
+    return DATA / "vc_session.json"
+
+
+def save_session_cookies(s, base):
+    """Remember a requests login's cookies, so the next sync can try them with one cheap
+    authenticated request before going through the full login flow again. The values stay in the
+    app's data folder — like the browser sign-in's vc_cookies.json — and are never logged."""
+    _session_path().write_text(json.dumps({"base": base, "at": int(time.time()),
+                                           "cookies": [{"name": c.name, "value": c.value,
+                                                         "domain": c.domain, "path": c.path}
+                                                        for c in s.cookies]}), encoding="utf-8")
+
+
+def load_session_cookies(s, base):
+    """Put the saved requests-login cookies into a requests.Session. False when there is none for
+    this site. Cookie values are never printed or logged."""
+    try:
+        d = json.loads(_session_path().read_text(encoding="utf-8"))
+    except Exception:
+        return False
+    if d.get("base") != base or not d.get("cookies"):
+        return False
+    for c in d["cookies"]:
+        s.cookies.set(c["name"], c["value"], domain=(c.get("domain") or "").lstrip("."), path=c.get("path") or "/")
+    return True
+
+
 def browser_signin(base, headless=False, wait=900):
     """Open the site's login page in Chrome and wait until the student is signed in (or closes the window).
     headless=True: a quiet retry with the same profile, for when the saved session has expired."""

@@ -191,6 +191,7 @@ def set_credentials(user, pw):
     import keyring
     keyring.set_password(_service(), "username", user)
     keyring.set_password(_service(), user, pw)
+    (DATA / "vc_session.json").unlink(missing_ok=True)   # a saved sign-in belongs to the old account: never reuse it
 
 
 # ---------------------------------------------------------------- database
@@ -199,7 +200,7 @@ CREATE TABLE IF NOT EXISTS items(
   cmid INTEGER PRIMARY KEY, course_id INTEGER, course TEXT, mod TEXT, name TEXT, url TEXT,
   opens INTEGER, due INTEGER, submitted INTEGER DEFAULT 0, submitted_at TEXT, late_ok INTEGER DEFAULT 0,
   timing TEXT, grade TEXT, my_status TEXT DEFAULT '', note TEXT DEFAULT '', folder TEXT,
-  first_seen INTEGER, updated INTEGER);
+  first_seen INTEGER, updated INTEGER, last_checked INTEGER);
 CREATE TABLE IF NOT EXISTS messages(
   id TEXT PRIMARY KEY, source TEXT, chat TEXT, sender TEXT, text TEXT, ts INTEGER,
   important INTEGER DEFAULT 0, first_seen INTEGER, read INTEGER DEFAULT 0);
@@ -223,6 +224,9 @@ def db():
     for c in ("reply_name", "reply_text"):  # added in 1.3: who/what a message replies to
         if c not in cols:
             con.execute(f"ALTER TABLE messages ADD COLUMN {c} TEXT")
+    icols = {r[1] for r in con.execute("PRAGMA table_info(items)")}
+    if "last_checked" not in icols:          # when an assignment's page was last fetched: the 3 h window
+        con.execute("ALTER TABLE items ADD COLUMN last_checked INTEGER")
     if "reply_name" not in cols:  # Bale replies used to be stored as a "↪ name: text" first line
         for r in con.execute("SELECT id, text FROM messages WHERE text LIKE '↪ %'").fetchall():
             first, _, rest = r["text"].partition("\n")

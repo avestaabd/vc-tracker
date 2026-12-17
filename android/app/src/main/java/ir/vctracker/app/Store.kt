@@ -55,6 +55,7 @@ object Store {
     fun encrypt(s: String) = enc(s)
     fun decrypt(s: String) = dec(s)
     fun setLogin(ctx: Context, user: String, pw: String) {
+        java.io.File(ctx.filesDir, "vc_session.json").delete()   // a saved sign-in belongs to the old account: never reuse it
         ctx.getSharedPreferences("login", 0).edit().putString("u", enc(user)).putString("p", enc(pw)).apply()
     }
     fun login(ctx: Context): Pair<String, String>? {
@@ -76,7 +77,10 @@ object Session {
         val (u, p) = Store.login(ctx) ?: throw IllegalStateException(if (cfg.optString("lang") == "fa") "نام کاربری و رمز را در تنظیمات وارد کن" else "Enter your username and password in Settings")
         val now = System.currentTimeMillis()
         vc?.let { if (!fresh && it.base == site.trimEnd('/') && now - at < 20 * 60_000) return it }
-        val v = Vc(site, ctx); v.login(u, p, cfg.optString("login", "auto"), cfg.optString("login_way").ifEmpty { null })
+        val v = Vc(site, ctx)
+        if (v.trySavedSession(ctx)) { vc = v; at = now; return v }   // saved cookies still alive: skip the full login
+        v.login(u, p, cfg.optString("login", "auto"), cfg.optString("login_way").ifEmpty { null })
+        v.saveSession(ctx)                                            // so the next sync can try them first
         if (v.way != null && v.way != cfg.optString("login_way")) Store.saveConfig(ctx, cfg.put("login_way", v.way))
         vc = v; at = now
         return v

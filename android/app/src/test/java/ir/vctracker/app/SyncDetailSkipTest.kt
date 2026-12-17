@@ -41,4 +41,29 @@ class SyncDetailSkipTest {
     @Test fun submittedWithoutDueIsFetched() {
         assertTrue(Sync.needsDetail(prev("submitted" to true), 0, now))
     }
+
+    @Test fun openIsFetchedAtMostEvery3h() {
+        assertFalse(Sync.needsDetail(prev("last_checked" to (now - 2 * 3600L)), now + 10 * 86400L, now))
+    }
+
+    @Test fun exactly3hIsFetched() {
+        assertTrue(Sync.needsDetail(prev("last_checked" to (now - 3 * 3600L)), now + 10 * 86400L, now))
+    }
+
+    @Test fun dueWithin48hIsFetchedEverySync() {
+        assertTrue(Sync.needsDetail(prev("last_checked" to (now - 60)), now + 3600, now))
+        assertTrue(Sync.needsDetail(prev("last_checked" to (now - 60)), now + 48 * 3600L, now))   // the mark itself
+    }
+
+    @Test fun dueMoreThan48hAwayIsThrottled() {
+        assertFalse(Sync.needsDetail(prev("last_checked" to (now - 60)), now + 48 * 3600L + 1, now))
+    }
+
+    @Test fun overdueUnsubmittedIsThrottled() {
+        assertFalse(Sync.needsDetail(prev("submitted" to false, "last_checked" to (now - 60)), now - 86400L, now))
+    }
+
+    @Test fun noLastCheckedIsFetched() {
+        assertTrue(Sync.needsDetail(prev("submitted" to false), now + 10 * 86400L, now))
+    }
 }

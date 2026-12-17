@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
+import java.io.File
 import java.io.IOException
 import java.net.URI
 import java.net.URL
@@ -57,6 +58,37 @@ class Vc(base0: String, private val ctx: Context? = null) {
             }
         }
     }
+
+    /** Try the saved sign-in cookies first — one cheap authenticated request instead of the full
+     *  SSO login flow, which took 5-6 s of every sync. Mirror of _saved_session in kntu/vc.py.
+     *  Cookie values stay in the app's private storage and are never printed or logged. */
+    fun trySavedSession(ctx: Context): Boolean {
+        val d = try { JSONObject(File(ctx.filesDir, "vc_session.json").readText()) }
+        catch (e: Exception) { return false }
+        if (d.optString("base") != base || d.optString("cookies").isEmpty()) return false
+        for ((name, value) in parseCookies(d.optString("cookies")))
+            http.cookies.cookieStore.add(URI(base), java.net.HttpCookie(name, value).apply { path = "/"; version = 0 })
+        val r = try { http.get("$base/my/") } catch (e: Exception) { return false }
+        if (!loggedIn(r.url)) return false               // bounced to a login page: the session died
+        Regex("\"sesskey\":\"([^\"]+)\"").find(r.body)?.let { sesskey = it.groupValues[1] }   // none: carried on without one, like the browser sign-in
+        return true
+    }
+
+    /** Remember this session's cookies so the next sync can try them before the full login flow.
+     *  Mirror of save_session_cookies in kntu/login.py. */
+    fun saveSession(ctx: Context) {
+        val raw = http.cookies.get(URI("$base/my/"), emptyMap())["Cookie"]?.joinToString("; ") ?: return
+        try {
+            File(ctx.filesDir, "vc_session.json")
+                .writeText(JSONObject().put("base", base).put("at", System.currentTimeMillis() / 1000).put("cookies", raw).toString())
+        } catch (e: Exception) { }   // never fatal: the next sync just does the full login again
+    }
+
+    /** Parse a stored cookie string ("name=value; name2=value2") into pairs; junk entries skipped. */
+    fun parseCookies(raw: String): List<Pair<String, String>> =
+        raw.split(";").map { it.trim() }
+            .filter { it.contains('=') && it.substringBefore('=').isNotEmpty() }
+            .map { it.substringBefore('=') to it.substringAfter('=') }
 
     private fun loginOnce(user: String, pw: String, mode: String, pref: String?) {
         val lp = loginPath()

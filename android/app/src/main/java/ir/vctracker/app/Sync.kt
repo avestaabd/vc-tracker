@@ -20,12 +20,16 @@ object Sync {
         cfg.optJSONObject("course_names")?.optString(id.toString())?.takeIf { it.isNotBlank() } ?: tidy(full)
 
     /** True when an assignment's page must be re-fetched: never seen before, not already graded,
-     *  and not (submitted with the due date more than 30 days in the past). One page per
+     *  not (submitted with the due date more than 30 days in the past), and — for an open one —
+     *  not fetched within the last 3 hours unless the due date is within 48 h. One page per
      *  assignment per sync was the slowest step of a real sync. Mirror of fetch_needed in kntu/vc.py. */
     fun needsDetail(prev: JSONObject?, due: Long, now: Long): Boolean {
         if (prev == null) return true
         if (prev.optString("grade").isNotEmpty()) return false      // graded: the grade will not change on its own
-        return !(prev.optBoolean("submitted") && due > 0 && now - due > 30 * 86400)
+        if (prev.optBoolean("submitted") && due > 0 && now - due > 30 * 86400) return false   // submitted long ago
+        val last = prev.optLong("last_checked")
+        val soon = due > now && due - now <= 48 * 3600              // due within the next 48 h: watch it closely
+        return !(last > 0 && now - last < 3 * 3600 && !soon)
     }
 
     /** The previous sync's guess for this room when it is still worth keeping: an explicit
@@ -74,6 +78,7 @@ object Sync {
                         if (needsDetail(prev, due, now)) {   // skip the fetch when the status cannot have changed
                             val d = vc.assignDetail(cmid)
                             for (k in d.keys()) act.put(k, d.get(k))
+                            act.put("last_checked", now)     // when its page was last fetched: the 3 h window
                             if (prev != null && d.optString("grade").isNotEmpty() && d.optString("grade") != prev.optString("grade"))
                                 news.add((Notices.text("grade_posted", lang, mapOf<String, Any>("course" to cname)) to "${act.optString("name")}: ${d.optString("grade")}"))
                             if (prev != null && prev.optLong("due") > 0 && act.optLong("due") > 0 && prev.optLong("due") != act.optLong("due"))

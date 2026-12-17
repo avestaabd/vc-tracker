@@ -10,7 +10,8 @@ import requests
 from bs4 import BeautifulSoup
 
 from . import common, notices, sites, submission
-from .login import browser_signin, load_cookies, logged_in, requests_login
+from .login import (browser_signin, load_cookies, load_session_cookies, logged_in,
+                    requests_login, save_session_cookies)
 from .common import (ASSIGN_DIR, course_name, get_credentials, meta_get, meta_set,
                      parse_activity_dates)
 
@@ -301,6 +302,8 @@ class VC:
         cfg = common.fresh() if common.BASE == common.CONFIG.get("site_url", "").rstrip("/") else common.CONFIG
         if (mode or cfg.get("login")) == "browser":
             return self._cookie_login()
+        if user is None and self._saved_session():
+            return                                 # the saved sign-in is still alive: no login flow needed
         if user is None:
             user, pw = get_credentials()
         if not user:
@@ -308,7 +311,24 @@ class VC:
         r = requests_login(self.s, common.BASE, user, pw, mode or cfg.get("login", "auto"), cfg.get("login_way"))
         self.way = getattr(self.s, "login_way", None)
         self._grab_sesskey(r.text if "sesskey" in r.text else self.s.get(f"{common.BASE}/my/", timeout=30).text)
+        save_session_cookies(self.s, common.BASE)   # next sync: one cheap request instead of the full login
         log.info("logged in")
+
+    def _saved_session(self):
+        """Try the saved sign-in cookies before any login flow: one cheap authenticated request.
+        The full SSO login took 5-6 s of every sync; a session that is still alive answers in that
+        one request. Cookie values are never printed or logged."""
+        if not load_session_cookies(self.s, common.BASE):
+            return False
+        try:
+            r = self.s.get(f"{common.BASE}/my/", timeout=30)
+        except requests.RequestException:
+            return False
+        if not logged_in(r.url, common.BASE):
+            return False
+        self._grab_sesskey(r.text)
+        log.info("logged in (saved session)")
+        return True
 
     def _cookie_login(self):
         """Signed in through the student's own Chrome window: reuse its cookies, refresh them quietly when expired."""
@@ -566,13 +586,18 @@ def safe(s):
 
 def fetch_needed(old, due, now):
     """True when an assignment's page must be re-fetched: never seen before, not already graded,
-    and not (submitted with the due date more than 30 days in the past). Anything due in the
-    future or recently changed keeps being fetched; a skipped one keeps its last known state."""
+    and not (submitted with the due date more than 30 days in the past). An open assignment is
+    fetched at most every 3 hours unless its due date is within 48 h (then every sync); a skipped
+    one keeps its last known state."""
     if not old:
         return True
     if old.get("grade"):
         return False                        # graded: the grade will not change on its own
-    return not (old.get("submitted") and due and now - due > 30 * 86400)
+    if old.get("submitted") and due and now - due > 30 * 86400:
+        return False                        # submitted long ago: nothing left to wait for
+    last = old.get("last_checked") or 0
+    soon = bool(due) and 0 < due - now <= 48 * 3600   # due within the next 48 h: watch it closely
+    return not (now - last < 3 * 3600 and not soon)
 
 
 GUESS_TTL = 24 * 3600                       # a room guess is fresh for this long
@@ -637,6 +662,7 @@ def sync(con):
                 det = vc.assign_detail(act["cmid"])
                 assign_t += time.time() - t
                 row.update({k: det[k] for k in ("submitted", "submitted_at", "timing", "grade", "late_ok")})
+                row["last_checked"] = now    # when its page was last fetched: the 3 h window above
                 folder = ASSIGN_DIR / safe(cname) / safe(act["name"])
                 row["folder"] = str(folder)
                 _save_assignment(vc, folder, cname, act, row, det)
@@ -720,7 +746,7 @@ def sync(con):
 
 
 ITEM_COLS = {"cmid", "course_id", "course", "mod", "name", "url", "opens", "due", "submitted", "submitted_at",
-             "late_ok", "timing", "grade", "folder", "first_seen", "updated"}
+             "late_ok", "timing", "grade", "folder", "first_seen", "updated", "last_checked"}
 
 
 def _save_assignment(vc, folder: Path, cname, act, row, det):
