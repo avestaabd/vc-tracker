@@ -38,6 +38,7 @@ DEFAULT_CONFIG = {
     "classes": {},                # key -> {name, course_id, cmid, mod, days, start, minutes}
     "summary_ai": "auto",         # "auto" (Claude, else local Ollama), "claude", "local", "off"
     "local_model": "qwen3.5:9b",
+    "profiles_refresh": True,     # once-a-day background refresh of the sites.json site profiles (kntu/sites.py)
 }
 
 

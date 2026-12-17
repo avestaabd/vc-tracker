@@ -7,6 +7,7 @@ Run by the 'VC Tracker - sync' scheduled task every 30 minutes, or from the app'
 """
 import logging
 import sys
+import threading
 import time
 
 from kntu.common import db, file_lock, meta_set, notify, fa_date, progress as common_progress
@@ -87,6 +88,13 @@ def main(what="all"):
         if len(news) > 8:
             notify("VC Tracker", f"{len(news) - 8} more updates; open the app")
         log.info("sync finished: %d updates, errors=%s", len(news), errors)
+        if what in ("all", "vc"):
+            try:
+                from kntu import common, sites
+                if common.CONFIG.get("profiles_refresh", True):     # ON by default
+                    threading.Thread(target=sites.refresh, name="sites-refresh").start()   # once-a-day remote profile refresh, in the background
+            except Exception:
+                log.warning("sites profile refresh could not start", exc_info=True)
         return 0
 
 

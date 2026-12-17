@@ -40,7 +40,8 @@ object Jalali {
         return Triple(jy, jm, jd)
     }
 
-    private fun latin(s: String) = s.map { ch ->
+    /** Persian/Arabic digits -> Latin (shared with ScheduleGuess's text parser). */
+    fun latin(s: String) = s.map { ch ->
         when (ch) { in '۰'..'۹' -> '0' + (ch - '۰'); in '٠'..'٩' -> '0' + (ch - '٠'); else -> ch }
     }.joinToString("")
 

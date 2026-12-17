@@ -1,5 +1,6 @@
 package ir.vctracker.app
 
+import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import org.jsoup.Jsoup
@@ -7,22 +8,30 @@ import org.jsoup.nodes.Element
 import java.io.IOException
 import java.net.URI
 import java.net.URL
+import kotlin.math.abs
 
 /** Moodle "VC" client: generic login (Moodle form or university SSO page) + scraping. Port of kntu/login.py and kntu/vc.py. */
-class Vc(base0: String) {
+class Vc(base0: String, private val ctx: Context? = null) {
     val base = base0.trimEnd('/')
     val http = Http()
     var sesskey = ""
     val rooms = mutableListOf<JSONObject>()
+
+    /** sites.json overrides for this site (room_url_re, room_texts, schedule_selector, login_path);
+     *  empty when no context was given or nothing matches — the built-ins apply. */
+    val profile: JSONObject by lazy { ctx?.let { Sites.profileFor(it, host(base)) } ?: JSONObject() }
 
     private fun host(u: String) = try { URI(u).host ?: "" } catch (e: Exception) { "" }
     fun loggedIn(url: String) = host(url) == host(base) && (URI(url).path ?: "").lowercase().let { !it.contains("login") && !it.contains("/cas/") }   // also /local/vadanalogin/
 
     var way: String? = null      // which sign-in worked: "sso" or "moodle"
 
+    /** The site's login page: the sites.json profile's login_path when it has one, else Moodle's default. */
+    private fun loginPath() = profile.optString("login_path").ifEmpty { "/login/index.php" }
+
     /** Which ways in the site's login page offers. */
     fun probe(): JSONObject {
-        val r = http.get("$base/login/index.php")
+        val r = http.get("$base${loginPath()}")
         val d = Jsoup.parse(r.body, r.url)
         val sso = d.selectFirst(SSO_SEL)
         return JSONObject().put("moodle", d.selectFirst("input[type=password]") != null).put("sso", sso != null)
@@ -43,7 +52,8 @@ class Vc(base0: String) {
     }
 
     private fun loginOnce(user: String, pw: String, mode: String, pref: String?) {
-        var r = http.get("$base/login/index.php")
+        val lp = loginPath()
+        var r = http.get("$base$lp")
         if (!loggedIn(r.url)) {
             val sso = Jsoup.parse(r.body, r.url).selectFirst(SSO_SEL)
             val order = when {
@@ -63,9 +73,9 @@ class Vc(base0: String) {
                     val (action, data) = fillForm(form, r2.url, user, pw)
                     r2 = autosubmit(http.postForm(action, data))
                 } else {
-                    val page = http.get("$base/login/index.php")
+                    val page = http.get("$base$lp")
                     val token = Jsoup.parse(page.body).selectFirst("input[name=logintoken]")?.attr("value") ?: ""
-                    r2 = http.postForm("$base/login/index.php", mapOf("username" to user, "password" to pw, "logintoken" to token))
+                    r2 = http.postForm("$base$lp", mapOf("username" to user, "password" to pw, "logintoken" to token))
                 }
                 if (loggedIn(r2.url)) { r = r2; ok = true; this.way = way; break }
                 tried.add(if (way == "sso") "university account rejected the username/password" else "Moodle form rejected the username/password")
@@ -145,20 +155,152 @@ class Vc(base0: String) {
         return (0 until a.length()).map { a.getJSONObject(it) }
     }
 
+    /** Current-semester courses: timeline API first, /my/ links as fallback, deduped by id.
+     *  Port of VC.courses in kntu/vc.py. */
     fun courses(): List<JSONObject> {
-        val arr = (ajax("core_course_get_enrolled_courses_by_timeline_classification",
-            JSONObject().put("classification", "all").put("limit", 0).put("offset", 0).put("sort", "fullname")) as JSONObject).getJSONArray("courses")
-        val all = (0 until arr.length()).map { arr.getJSONObject(it) }
-        val latest = all.maxOfOrNull { it.optLong("startdate") } ?: return emptyList()
-        return all.filter { it.optLong("startdate") == latest }        // current semester only
+        var cs = mutableListOf<JSONObject>()
+        try {
+            val arr = (ajax("core_course_get_enrolled_courses_by_timeline_classification",
+                JSONObject().put("classification", "all").put("limit", 0).put("offset", 0).put("sort", "fullname")) as JSONObject).getJSONArray("courses")
+            val all = (0 until arr.length()).map { arr.getJSONObject(it) }
+            cs = pickCurrentCourses(all).toMutableList()
+        } catch (e: Exception) {
+            cs = mutableListOf()
+        }
+        if (cs.isEmpty()) cs = coursesFromMy().toMutableList()
+        val seen = HashSet<Long>(); val out = mutableListOf<JSONObject>()
+        for (c in cs) if (seen.add(c.optLong("id"))) out.add(c)
+        return out
     }
 
+    private fun coursesFromMy(): List<JSONObject> {
+        for (path in listOf("/my/", "/my/courses.php")) {
+            val r = try { http.get("$base$path") } catch (e: Exception) { continue }
+            val cs = coursesFromMyHtml(r.body)
+            if (cs.isNotEmpty()) return cs
+        }
+        return emptyList()
+    }
+
+    /** abs_url in kntu/vc.py: room/activity urls are stored absolute; resolve the rest against the site. */
+    fun absUrl(href: String): String =
+        if (href.startsWith("http://", ignoreCase = true) || href.startsWith("https://", ignoreCase = true)) href
+        else base + (if (href.startsWith("/") || href.startsWith("//")) href else "/$href")
+
+    /** room_rules in kntu/vc.py: ROOM_URL_RE plus the profile's extra room_url_re pattern. */
+    private fun roomUrlRe(): Regex {
+        val extra = profile.optString("room_url_re")
+        return if (extra.isEmpty()) ROOM_URL_RE
+        else Regex("(${ROOM_URL_RE.pattern})|(${extra})", RegexOption.IGNORE_CASE)
+    }
+
+    /** ROOM_TEXTS_FA plus the profile's extra room_texts (matched against the link text as written). */
+    private fun roomTextsFa(): List<String> {
+        val arr = profile.optJSONArray("room_texts") ?: return ROOM_TEXTS_FA
+        return ROOM_TEXTS_FA + (0 until arr.length()).map { arr.getString(it) }
+    }
+
+    /** link_rooms in kntu/vc.py: online-class links on a course page that are not VC modules.
+     *  Rooms keyed cmid -courseId; the caller keeps only the first one. */
+    fun linkRooms(doc: org.jsoup.nodes.Document, courseId: Int): List<JSONObject> {
+        val urlRe = roomUrlRe()
+        val textsFa = roomTextsFa()
+        val out = mutableListOf<JSONObject>()
+        for (a in doc.select("a[href]")) {
+            val href = a.attr("href")
+            if (href.isEmpty()) continue
+            val text = a.text().trim()
+            val strong = textsFa.any { text.contains(it) } || ROOM_TEXTS_EN.any { text.lowercase().contains(it) }
+            val path = href.substringBefore('?').substringBefore('#')
+            val hit = urlRe.containsMatchIn(href) || strong
+                || (ROOM_JOIN_RE.containsMatchIn(href) && ROOM_CLASSISH_RE.containsMatchIn(path))
+            if (!hit || ROOM_NEVER_RE.containsMatchIn(href)) continue
+            out.add(JSONObject().put("course_id", courseId).put("cmid", -courseId).put("mod", "link")
+                .put("name", text.ifEmpty { "کلاس آنلاین" }).put("url", absUrl(href)))
+        }
+        return out
+    }
+
+    /** Activities from the courseformat state API, with opens/due merged from the course page
+     *  (fetched once per call for dates and the Vadana adobevc link); the HTML scraper is the fallback.
+     *  Port of VC.activities in kntu/vc.py. */
     fun activities(courseId: Int): List<JSONObject> {
+        var acts: List<JSONObject>? = null
+        try {
+            acts = stateActivities(courseId, ajax("core_courseformat_get_state", JSONObject().put("courseid", courseId)).let { if (it is String) JSONObject(it) else it as JSONObject })
+        } catch (e: Exception) {
+            acts = null
+        }
+        if (acts != null) {
+            val doc = try { Jsoup.parse(http.get("$base/course/view.php?id=$courseId").body, base) } catch (e: Exception) { null }
+            if (doc != null) {
+                val (schedGuess, schedUrl) = pageSchedule(doc)
+                val join = doc.selectFirst("a[href*=/local/adobevc/join.php]")   // Azad (Vadana): class link on the course page
+                if (join != null)
+                    rooms.add(JSONObject().put("course_id", courseId).put("cmid", -courseId).put("mod", "adobevc").put("name", "کلاس آنلاین")
+                        .put("url", absUrl(join.attr("href"))))
+                else
+                    linkRooms(doc, courseId).firstOrNull()?.let { rooms.add(it) }   // other link rooms: keep the first
+                for (r in rooms) if (r.optInt("course_id") == courseId) {   // the course page's own schedule wins over the room's session list
+                    if (schedGuess != null && !r.has("guess")) r.put("guess", schedGuess)
+                    if (schedUrl != null && !r.has("schedule_url")) r.put("schedule_url", schedUrl)
+                }
+                mergeActivityDates(doc, acts)
+            }
+            return acts
+        }
+        return activitiesHtml(courseId)
+    }
+
+    /** state_activities in kntu/vc.py: ONLINE_MODS cms become rooms, the rest become activity dicts. */
+    private fun stateActivities(courseId: Int, state: JSONObject): List<JSONObject> {
+        val acts = mutableListOf<JSONObject>()
+        val arr = state.optJSONArray("cm") ?: return acts
+        for (i in 0 until arr.length()) {
+            val c = arr.optJSONObject(i) ?: continue
+            val mod = c.optString("module")
+            if (mod == "label" || mod.isEmpty()) continue
+            if (!c.optBoolean("uservisible", true)) continue
+            val cmid = c.optLong("id", 0L)
+            if (cmid <= 0L) continue
+            val name = c.optString("name").trim()
+            if (mod in ONLINE_MODS) {
+                rooms.add(JSONObject().put("course_id", courseId).put("cmid", cmid).put("mod", mod).put("name", name)
+                    .put("url", c.optString("url")))
+                continue
+            }
+            acts.add(JSONObject().put("cmid", cmid).put("mod", mod).put("name", name)
+                .put("url", c.optString("url")).put("opens", 0).put("due", 0))
+        }
+        return acts
+    }
+
+    /** merge_activity_dates in kntu/vc.py: fill opens/due from [data-region=activity-dates] blocks by data-id. */
+    private fun mergeActivityDates(doc: org.jsoup.nodes.Document, acts: List<JSONObject>) {
+        val dates = HashMap<String, Pair<Long, Long>>()
+        for (li in doc.select("li.activity")) {
+            val block = li.selectFirst("[data-region=activity-dates]") ?: continue
+            val cid = li.attr("data-id")
+            if (cid.isNotEmpty()) {
+                val (o, du) = Jalali.activityDates(block.text())
+                dates[cid] = Pair(o ?: 0L, du ?: 0L)
+            }
+        }
+        for (a in acts) {
+            dates[a.optLong("cmid").toString()]?.let { a.put("opens", it.first).put("due", it.second) }
+        }
+    }
+
+    private fun activitiesHtml(courseId: Int): List<JSONObject> {
         val doc = Jsoup.parse(http.get("$base/course/view.php?id=$courseId").body, base)
         val out = mutableListOf<JSONObject>()
-        if (doc.selectFirst("a[href*=/local/adobevc/join.php]") != null)   // Azad (Vadana): class link on the course page
+        val (schedGuess, schedUrl) = pageSchedule(doc)
+        val join = doc.selectFirst("a[href*=/local/adobevc/join.php]")   // Azad (Vadana): class link on the course page
+        if (join != null)
             rooms.add(JSONObject().put("course_id", courseId).put("cmid", -courseId).put("mod", "adobevc").put("name", "کلاس آنلاین")
-                .apply { vadanaSchedule(doc)?.let { put("guess", it) } })
+                .put("url", absUrl(join.attr("href"))))
+        else
+            linkRooms(doc, courseId).firstOrNull()?.let { rooms.add(it) }   // other link rooms: keep the first
         for (li in doc.select("li.activity")) {
             val mod = li.classNames().firstOrNull { it.startsWith("modtype_") }?.substring(8) ?: continue
             if (mod == "label") continue
@@ -169,29 +311,41 @@ class Vc(base0: String) {
             val cmid = li.attr("data-id").toIntOrNull()
                 ?: a?.attr("href")?.let { Regex("id=(\\d+)").find(it)?.groupValues?.get(1)?.toInt() } ?: continue
             if (mod in ONLINE_MODS) {
-                rooms.add(JSONObject().put("course_id", courseId).put("cmid", cmid).put("mod", mod).put("name", name)); continue
+                rooms.add(JSONObject().put("course_id", courseId).put("cmid", cmid).put("mod", mod).put("name", name)
+                    .put("url", a?.absUrl("href")?.ifEmpty { null } ?: "$base/mod/$mod/view.php?id=$cmid"))
+                continue
             }
             val (opens, due) = Jalali.activityDates(li.selectFirst("[data-region=activity-dates]")?.text() ?: "")
             out.add(JSONObject().put("cmid", cmid).put("mod", mod).put("name", name)
                 .put("url", a?.absUrl("href")?.ifEmpty { null } ?: "$base/mod/$mod/view.php?id=$cmid")
                 .put("opens", opens ?: 0).put("due", due ?: 0))
         }
+        for (r in rooms) if (r.optInt("course_id") == courseId) {   // the course page's own schedule wins over the room's session list
+            if (schedGuess != null && !r.has("guess")) r.put("guess", schedGuess)
+            if (schedUrl != null && !r.has("schedule_url")) r.put("schedule_url", schedUrl)
+        }
         return out
     }
 
-    /** Weekly time from Vadana's «برنامه کلاسی: چهارشنبه 14:45 الی 17:45» line. */
-    private fun vadanaSchedule(doc: org.jsoup.nodes.Document): JSONObject? {
-        val text = doc.select("p.vci-item").firstOrNull { it.text().contains("برنامه کلاسی") }?.text()?.replace('\u200c', ' ') ?: return null
-        val names = mapOf("یکشنبه" to "Sunday", "دوشنبه" to "Monday", "سهشنبه" to "Tuesday", "چهارشنبه" to "Wednesday",
-            "پنجشنبه" to "Thursday", "جمعه" to "Friday", "شنبه" to "Saturday")
-        val slots = Regex("(یکشنبه|دوشنبه|سه ?شنبه|چهارشنبه|پنج ?شنبه|جمعه|شنبه)\\s*(\\d{1,2}):(\\d{2})\\s*(?:الی|تا|-)\\s*(\\d{1,2}):(\\d{2})")
-            .findAll(text).map { m -> val g = m.groupValues
-                Triple(g[1].replace(" ", ""), g[2].toInt() * 60 + g[3].toInt(), g[4].toInt() * 60 + g[5].toInt()) }.toList()
-        if (slots.isEmpty()) return null
-        val (_, start, end) = slots[0]
-        val days = slots.filter { it.second == start }.mapNotNull { names[it.first] }.distinct()
-        return JSONObject().put("days", JSONArray(days)).put("start", "%02d:%02d".format(start / 60, start % 60))
-            .put("minutes", maxOf(30, end - start)).put("sure", true)
+    /** page_schedule in kntu/vc.py: (guess, schedule_url) from the course page's «برنامه کلاسی» block —
+     *  the block text (priority 1) and the sessions page it links to (priority 2), both optional. */
+    fun pageSchedule(doc: org.jsoup.nodes.Document): Pair<JSONObject?, String?> {
+        // a site-specific schedule block, when the site's profile has a schedule_selector; the
+        // «برنامه کلاسی» text walk is the fallback
+        var block: Element? = null
+        val sel = profile.optString("schedule_selector")
+        if (sel.isNotEmpty()) try { block = doc.selectFirst(sel) } catch (e: Exception) { block = null }
+        if (block == null) {
+            val leaf = doc.body().select("*").filter { it.text().contains("برنامه کلاسی") }.minByOrNull { it.text().length }
+                ?: return Pair(null, null)
+            var el: Element? = leaf
+            while (el != null && el.tagName() !in setOf("p", "div", "li", "section")) el = el.parent()
+            block = el ?: return Pair(null, null)
+        }
+        val guess = ScheduleGuess.explicitGuess(ScheduleGuess.textSessions(block.text()))
+        val link = block.selectFirst("a[href]")?.attr("href")?.ifEmpty { null }
+            ?: doc.selectFirst("a[href*=class_info], a[href*=courseschedule]")?.attr("href")?.ifEmpty { null }
+        return Pair(guess, link?.let { absUrl(it) })
     }
 
     fun assignDetail(cmid: Int): JSONObject {
@@ -259,8 +413,69 @@ class Vc(base0: String) {
     }
 
     companion object {
+        /** dashboard_badges in kntu/vc.py: (course_id, name, badge_text) triples from the /my/ dashboard —
+         *  each course row's schedule badge paired with its course link's id and text. */
+        fun dashboardBadges(doc: org.jsoup.nodes.Document): List<Triple<Int?, String, String>> {
+            val out = mutableListOf<Triple<Int?, String, String>>()
+            for (tr in doc.select("tr")) {
+                val a = tr.selectFirst("a[href*=course/view.php]") ?: continue
+                val badge = tr.selectFirst(".custom-schedule-badge") ?: continue
+                val id = Regex("[?&]id=(\\d+)").find(a.attr("href") ?: "")?.groupValues?.get(1)?.toInt()
+                out.add(Triple(id, a.text().trim(), badge.text().trim()))
+            }
+            return out
+        }
+
+        /** badge_for in kntu/vc.py: badge text for a course, matched by its dashboard link's id first, then by name. */
+        fun badgeFor(badges: List<Triple<Int?, String, String>>, courseId: Int, name: String): String? =
+            badges.firstOrNull { (it.first != null && it.first == courseId) || (it.second.isNotEmpty() && it.second == name) }?.third
+
         const val SSO_SEL = "a[href*=auth/oauth2/login.php], a[href*=auth/cas], a[href*=auth/shibboleth], a[href*=auth/saml2]"
         val USER_NAMES = listOf("username", "user", "email", "login", "j_username", "uname", "userid")
         val ONLINE_MODS = setOf("adobeconnect", "bigbluebuttonbn", "skyroom", "zoom", "jitsi", "webinar")
+        // ROOM_RULES in kntu/vc.py: URL patterns and strong link texts for room links that are not VC
+        // modules, and what must never become a room (chat/messenger links, plain url/resource/forum and mod pages).
+        val ROOM_URL_RE = Regex("local/adobevc/join|skyroom|bigbluebutton|/bbb/|/webinar|/meeting/join|zoom\\.us/j|zoom/j", RegexOption.IGNORE_CASE)
+        // A bare join.php is not a room (enrol/group pages use it too): it only counts under /local/ or
+        // /blocks/ and with a class-ish path word (strong link texts are rooms on their own).
+        val ROOM_JOIN_RE = Regex("(?:^|/)(?:local|blocks)/[^?#]*join\\.php", RegexOption.IGNORE_CASE)
+        val ROOM_CLASSISH_RE = Regex("adobe|connect|vc|bbb|meeting|webinar|class|online|live", RegexOption.IGNORE_CASE)
+        val ROOM_TEXTS_FA = listOf("ورود به کلاس", "کلاس آنلاین", "جلسه آنلاین", "ورود به جلسه")
+        val ROOM_TEXTS_EN = listOf("join meeting", "join class", "join seminar")
+        val ROOM_NEVER_RE = Regex("ble\\.ir|t\\.me|telegram|whatsapp|wa\\.me|eitaa|rubika|mod/(url|resource|forum)/|mod/(adobeconnect|bigbluebuttonbn|skyroom|zoom|jitsi|webinar)/", RegexOption.IGNORE_CASE)
+
+        /** Keeps running / recently-ended / not-yet-started / undated courses, and any course whose startdate
+         *  is within anchorDays of the semester anchor (newest startdate among courses that already started,
+         *  fallback newest overall); drops old past ones. Port of pick_current_courses in kntu/vc.py. */
+        fun pickCurrentCourses(courses: List<JSONObject>, now: Long = System.currentTimeMillis() / 1000,
+                               graceDays: Int = 45, anchorDays: Int = 60): List<JSONObject> {
+            val grace = graceDays.toLong() * 86400
+            val window = anchorDays.toLong() * 86400
+            val starts = courses.map { it.optLong("startdate") }
+            val anchor = starts.filter { it in 1..now }.maxOrNull() ?: starts.maxOrNull() ?: 0L
+            return courses.filter { c ->
+                val sd = c.optLong("startdate"); val ed = c.optLong("enddate")
+                (sd == 0L && ed == 0L)
+                    || (sd > 0L && anchor > 0L && abs(sd - anchor) <= window)
+                    || ed >= now - grace
+                    || sd > now
+                    || (ed == 0L && sd > 0L)
+            }
+        }
+
+        /** Courses linked from /my/ pages as timeline-shaped dicts (no dates).
+         *  Port of courses_from_my_html in kntu/vc.py. */
+        fun coursesFromMyHtml(html: String): List<JSONObject> {
+            val out = mutableListOf<JSONObject>(); val seen = HashSet<Long>()
+            val re = Regex("/course/view\\.php\\?(?:[^&]*&)*id=(\\d+)")
+            for (a in Jsoup.parse(html).select("a[href]")) {
+                val m = re.find(a.attr("href")) ?: continue
+                val id = m.groupValues[1].toLong()
+                if (!seen.add(id)) continue
+                out.add(JSONObject().put("id", id).put("fullname", a.text().trim().ifEmpty { "course $id" })
+                    .put("startdate", 0).put("enddate", 0))
+            }
+            return out
+        }
     }
 }

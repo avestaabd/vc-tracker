@@ -77,13 +77,16 @@ class MainActivity : Activity() {
 
     fun join(key: String) {
         val c = Store.config(this).optJSONObject("classes")?.optJSONObject(key) ?: return
-        val cmid = c.optInt("cmid"); val mod = c.optString("mod", "adobeconnect")
+        val cmid = c.optInt("cmid"); val mod = c.optString("mod", "adobeconnect"); val url = c.optString("url")
         if (cmid == 0) { emit("error", "no room"); return }
         emit("toast", c.optString("name"))
         openLoggedIn { vc ->
-            if (mod == "adobeconnect") "${vc.base}/mod/adobeconnect/join.php?id=$cmid&sesskey=${vc.sesskey}&groupid=0"
-            else if (mod == "adobevc") "${vc.base}/local/adobevc/join.php?courseid=${kotlin.math.abs(cmid)}"
-            else "${vc.base}/mod/$mod/view.php?id=$cmid"
+            when {
+                mod == "adobeconnect" -> "${vc.base}/mod/adobeconnect/join.php?id=$cmid&sesskey=${vc.sesskey}&groupid=0"
+                url.isNotBlank() -> url                                   // generic rooms: the url the reader stored
+                mod == "adobevc" -> "${vc.base}/local/adobevc/join.php?courseid=${kotlin.math.abs(cmid)}"
+                else -> "${vc.base}/mod/$mod/view.php?id=$cmid"
+            }
         }
     }
 
@@ -113,6 +116,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun state(): String {
             val cfg = Store.config(ctx); val st = Store.state(ctx); val lang = cfg.optString("lang")
+            val counts = Health.counts(st, cfg)
             val items = JSONArray()
             st.optJSONObject("items")?.let { all ->
                 for (k in all.keys()) {
@@ -124,6 +128,7 @@ class MainActivity : Activity() {
             val login = Store.login(ctx)
             return JSONObject().put("config", cfg).put("items", items)
                 .put("rooms", st.optJSONArray("rooms") ?: JSONArray()).put("courses", st.optJSONArray("courses") ?: JSONArray())
+                .put("health", counts).put("health_msg", Health.message(counts, lang) ?: JSONObject.NULL)
                 .put("vc_events", st.optJSONArray("vc_events") ?: JSONArray()).put("gcal", GCal.events(ctx))
                 .put("last_sync", st.optLong("last_sync")).put("last_sync_fa", Jalali.format(st.optLong("last_sync"), lang))
                 .put("error", st.optString("error")).put("syncing", Sync.running).put("now", System.currentTimeMillis() / 1000)
@@ -169,7 +174,7 @@ class MainActivity : Activity() {
         } }
 
         @JavascriptInterface fun probeLogin(site: String) { thread {
-            try { emit("probe", Vc(site.trim().trimEnd('/').let { if (it.startsWith("http")) it else "https://$it" }).probe().toString()) }
+            try { emit("probe", Vc(site.trim().trimEnd('/').let { if (it.startsWith("http")) it else "https://$it" }, ctx).probe().toString()) }
             catch (e: Exception) { emit("probe", "{}") }
         } }
 
@@ -204,6 +209,17 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface fun joinClass(key: String) = runOnUiThread { join(key) }
+
+        /** Health card's help button: no report file on Android, so open Telegram with a prefilled
+         *  message that carries only the site host — never personal data. */
+        @JavascriptInterface fun helpSite() = runOnUiThread {
+            val u = Store.config(ctx).optString("site_url").trim()
+            val host = try { URI(u).host ?: u } catch (e: Exception) { u }
+            val text = Uri.encode("سلام، هم‌کلاسی سایت $host رو پشتیبانی نمی‌کنه. ممنون می‌شم اضافه کنید.")
+            val opened = try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=AvestaAbd&text=$text"))); true }
+                         catch (e: Exception) { false }
+            if (!opened) try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/AvestaAbd"))) } catch (e: Exception) { }
+        }
 
         // ---- AI summary
         @JavascriptInterface fun aiInfo(): String {

@@ -133,10 +133,6 @@ def run(course_key, until):
             page.goto(f"{BASE}/mod/adobeconnect/join.php?id={course['cmid']}&sesskey={sesskey}&groupid=0",
                       wait_until="domcontentloaded", timeout=60000)
             click_open_in_browser(page)
-        elif mod == "adobevc":   # Azad (Vadana): the room is opened from the course, not a VC activity
-            page.goto(f"{BASE}/local/adobevc/join.php?courseid={abs(int(course['cmid']))}",
-                      wait_until="domcontentloaded", timeout=60000)
-            click_open_in_browser(page)
         elif mod == "bigbluebuttonbn":
             page.goto(f"{BASE}/mod/bigbluebuttonbn/view.php?id={course['cmid']}", wait_until="domcontentloaded")
             btn = page.locator("#join_button_input, a.bbb-btn-action, button:has-text('Join'), a:has-text('Join'), "
@@ -149,8 +145,13 @@ def run(course_key, until):
                 listen.first.click(timeout=30000)
             except Exception:
                 pass
-        else:  # any other room type: just open its VC page
-            page.goto(f"{BASE}/mod/{mod}/view.php?id={course['cmid']}", wait_until="domcontentloaded")
+        else:   # adobevc, link rooms and anything else: the room's stored url, or rebuild from mod/cmid
+            url = course.get("url")
+            if not url:
+                url = (f"{BASE}/local/adobevc/join.php?courseid={abs(int(course['cmid']))}" if mod == "adobevc"
+                       else f"{BASE}/mod/{mod}/view.php?id={course['cmid']}")
+            page.goto(url, wait_until="domcontentloaded", timeout=60000)
+            click_open_in_browser(page, seconds=15)
         log.info("in class at %s; staying until %s", page.url.split("?")[0], until.strftime("%H:%M"))
 
         ended_since = None

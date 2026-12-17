@@ -55,6 +55,18 @@ def guess(sess):
             "minutes": 90 if med <= 100 else int(round(med / 15) * 15), "sure": len(hits) >= 2}
 
 
+def explicit_guess(sess):
+    """{"days": [...], "start": "HH:MM", "minutes": n, "sure": True} or None — for schedules written
+    explicitly (course-page blocks, dashboard badges, planned table rows): the exact time as written,
+    no rounding. guess()'s half-hour slots exist only for noisy real session logs. Days are the ones
+    sharing the first session's time, in the order written."""
+    if not sess:
+        return None
+    _, start, minutes = sess[0]
+    days = list(dict.fromkeys(wd for wd, st, _ in sess if st == start))
+    return {"days": days, "start": f"{start // 60:02d}:{start % 60:02d}", "minutes": minutes, "sure": True}
+
+
 def fill_classes(rooms):
     """Add a class for every room with a guessed schedule that the student hasn't set up or removed.
     Returns the names of classes added. Classes the student entered or edited are never changed."""
@@ -68,9 +80,12 @@ def fill_classes(rooms):
         g = rm.get("guess")
         if not g or rm["cmid"] in have or rm["cmid"] in dismissed:
             continue
-        classes[f"auto{rm['cmid']}"] = {"name": rm.get("course") or rm["name"], "cmid": rm["cmid"], "mod": rm["mod"],
-                                        "days": g["days"], "start": g["start"], "minutes": g["minutes"],
-                                        "remind": True, "auto": True}
+        entry = {"name": rm.get("course") or rm["name"], "cmid": rm["cmid"], "mod": rm["mod"],
+                 "days": g["days"], "start": g["start"], "minutes": g["minutes"],
+                 "remind": True, "auto": True}
+        if rm.get("url"):                     # generic rooms (link rooms) are opened by their stored url
+            entry["url"] = rm["url"]
+        classes[f"auto{rm['cmid']}"] = entry
         added.append(rm.get("course") or rm["name"])
     if added:
         common.save_config(cfg)

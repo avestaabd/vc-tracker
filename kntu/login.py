@@ -94,8 +94,15 @@ def requests_login(s, base, user, pw, mode="auto", pref=None):
             time.sleep(2)
 
 
+def _login_path(base):
+    """The site's login page: the sites.json profile's login_path when it has one, else Moodle's default."""
+    from . import sites
+    return sites.profile_for(urlparse(base).hostname or "").get("login_path", "/login/index.php")
+
+
 def _requests_login(s, base, user, pw, mode, pref):
-    r = s.get(f"{base}/login/index.php", timeout=30)
+    login_path = _login_path(base)
+    r = s.get(f"{base}{login_path}", timeout=30)
     if logged_in(r.url, base):
         return r
     soup = BeautifulSoup(r.text, "html.parser")
@@ -112,9 +119,9 @@ def _requests_login(s, base, user, pw, mode, pref):
             action, data = _fill_form(form, r2.url, user, pw)
             r2 = _autosubmit(s, s.post(action, data=data, timeout=30))
         else:
-            page = s.get(f"{base}/login/index.php", timeout=30)
+            page = s.get(f"{base}{login_path}", timeout=30)
             token = BeautifulSoup(page.text, "html.parser").select_one("input[name=logintoken]")
-            r2 = s.post(f"{base}/login/index.php", timeout=30, data={
+            r2 = s.post(f"{base}{login_path}", timeout=30, data={
                 "username": user, "password": pw, "logintoken": token["value"] if token else ""})
         if logged_in(r2.url, base):
             s.login_way = way                  # which method worked: "sso" or "moodle"

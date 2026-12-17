@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlparse
 import requests
 from bs4 import BeautifulSoup
 
-from . import common
+from . import common, sites
 from .login import browser_signin, load_cookies, logged_in, requests_login
 from .common import (ASSIGN_DIR, course_name, get_credentials, meta_get, meta_set,
                      parse_activity_dates)
@@ -17,29 +17,234 @@ from .common import (ASSIGN_DIR, course_name, get_credentials, meta_get, meta_se
 log = logging.getLogger("vc")
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36"
 SKIP_MODS = {"label"}
-ONLINE_MODS = {"adobeconnect", "bigbluebuttonbn", "skyroom", "zoom", "jitsi", "webinar"}
+# One place for what counts as an online-class room: VC modules that are rooms, URL patterns and
+# strong link texts for room links that are not VC modules (local plugins, meeting services), and
+# what must never become a room (chat/messenger links, plain url/resource/forum and mod pages).
+ROOM_RULES = {
+    "mods": {"adobeconnect", "bigbluebuttonbn", "skyroom", "zoom", "jitsi", "webinar"},
+    "url_re": re.compile(r"local/adobevc/join|skyroom|bigbluebutton|/bbb/|/webinar|/meeting/join|zoom\.us/j|zoom/j", re.I),
+    # A bare join.php is not a room (enrol/group pages use it too): it only counts under /local/ or
+    # /blocks/ and with a class-ish path word (strong link texts are rooms on their own).
+    "join_re": re.compile(r"(?:^|/)(?:local|blocks)/[^?#]*join\.php", re.I),
+    "classish_re": re.compile(r"adobe|connect|vc|bbb|meeting|webinar|class|online|live", re.I),
+    "texts_fa": ("ورود به کلاس", "کلاس آنلاین", "جلسه آنلاین", "ورود به جلسه"),
+    "texts_en": ("join meeting", "join class", "join seminar"),
+    "never_re": re.compile(r"ble\.ir|t\.me|telegram|whatsapp|wa\.me|eitaa|rubika|"
+                           r"mod/(url|resource|forum)/|mod/(adobeconnect|bigbluebuttonbn|skyroom|zoom|jitsi|webinar)/", re.I),
+}
+ONLINE_MODS = ROOM_RULES["mods"]
 
 
-FA_DAYS = [("یکشنبه", "Sunday"), ("دوشنبه", "Monday"), ("سه شنبه", "Tuesday"), ("چهارشنبه", "Wednesday"),
-           ("پنجشنبه", "Thursday"), ("جمعه", "Friday"), ("شنبه", "Saturday")]
-SLOT = re.compile(r"(یکشنبه|دوشنبه|سه ?شنبه|چهارشنبه|پنج ?شنبه|جمعه|شنبه)\s*(\d{1,2}):(\d{2})\s*(?:الی|تا|-)\s*(\d{1,2}):(\d{2})")
+def room_rules():
+    """ROOM_RULES plus the current site's sites.json overrides: an extra room url pattern
+    (room_url_re) OR'd into url_re, and extra strong link texts (room_texts) appended to texts_fa.
+    Without a matching profile — or with a bad sites file — this is ROOM_RULES itself."""
+    prof = sites.profile_for(sites.current_host())
+    extra_url, extra_texts = prof.get("room_url_re"), prof.get("room_texts")
+    if not extra_url and not extra_texts:
+        return ROOM_RULES
+    return {**ROOM_RULES,
+            "url_re": (re.compile(f"(?:{ROOM_RULES['url_re'].pattern})|(?:{extra_url})", re.I)
+                       if extra_url else ROOM_RULES["url_re"]),
+            "texts_fa": ROOM_RULES["texts_fa"] + tuple(extra_texts or ())}
 
 
-def vadana_schedule(soup):
-    """Weekly time from Vadana's «برنامه کلاسی: چهارشنبه 14:45 الی 17:45» line, as schedule_guess.guess returns it."""
-    p = next((x for x in soup.select("p.vci-item") if "برنامه کلاسی" in x.get_text()), None)
-    if not p:
-        return None
-    text = p.get_text(" ", strip=True).replace("\u200c", " ")
-    slots = [(m.group(1).replace(" ", ""), int(m.group(2)) * 60 + int(m.group(3)), int(m.group(4)) * 60 + int(m.group(5)))
-             for m in SLOT.finditer(text)]
-    if not slots:
-        return None
-    start, end = slots[0][1], slots[0][2]
-    names = {fa.replace(" ", ""): en for fa, en in FA_DAYS}
-    days = [names[d] for d, st, _ in slots if st == start and d in names]
-    return {"days": list(dict.fromkeys(days)), "start": f"{start // 60:02d}:{start % 60:02d}",
-            "minutes": max(30, end - start), "sure": True}
+
+
+
+def pick_current_courses(courses, now=None, grace_days=45, anchor_days=60):
+    """The current semester's courses from a core_course_get_enrolled_courses_by_timeline_classification result.
+
+    Keeps courses that are running, ended within grace_days, not started yet (next semester), or have no
+    dates at all; also keeps any course whose startdate is within anchor_days of the semester anchor —
+    the newest startdate among courses that already started (fallback: newest startdate overall) — so a
+    teacher-set short enddate cannot drop a current course. Drops old past courses. The old rule
+    "startdate == the latest startdate" dropped whole courses whose startdate differed or was 0 (on
+    Vadana 6 courses became 1)."""
+    now = int(time.time()) if now is None else int(now)
+    grace = grace_days * 86400
+    window = anchor_days * 86400
+    starts = [int(c.get("startdate") or 0) for c in courses]
+    past = [s for s in starts if 0 < s <= now]
+    anchor = max(past) if past else max(starts, default=0)
+    out = []
+    for c in courses:
+        sd = int(c.get("startdate") or 0)
+        ed = int(c.get("enddate") or 0)
+        if sd == 0 and ed == 0:
+            out.append(c)                      # the site gives no dates at all: trust it
+        elif sd > 0 and anchor > 0 and abs(sd - anchor) <= window:
+            out.append(c)                      # started within the semester window (short enddate, etc.)
+        elif ed >= now - grace:
+            out.append(c)                      # running, or ended recently
+        elif sd > now:
+            out.append(c)                      # starts later (next semester)
+        elif ed == 0 and sd > 0:
+            out.append(c)                      # running with no end date
+    return out
+
+
+def courses_from_my_html(html):
+    """Courses linked from /my/ or /my/courses.php as timeline-shaped dicts (no dates).
+    Fallback for sites where the timeline AJAX fails or comes back empty (Vadana's custom /my/ dashboard)."""
+    out, seen = [], set()
+    for a in BeautifulSoup(html, "html.parser").select("a[href]"):
+        m = re.search(r"/course/view\.php\?(?:[^&]*&)*id=(\d+)", a.get("href") or "")
+        if not m or m.group(1) in seen:
+            continue
+        seen.add(m.group(1))
+        out.append({"id": int(m.group(1)), "fullname": a.get_text(" ", strip=True) or f"course {m.group(1)}",
+                    "startdate": 0, "enddate": 0})
+    return out
+
+
+def abs_url(href):
+    """Room/activity urls are stored absolute: leave absolute hrefs alone, resolve the rest against the VC site."""
+    if href.startswith(("http://", "https://")):
+        return href
+    return common.BASE + (href if href.startswith(("/", "//")) else "/" + href)
+
+
+def dashboard_badges(soup):
+    """[(course_id, name, badge_text)] from the /my/ dashboard: each course row's schedule badge,
+    paired with its course link's id and text. Rows without a badge are skipped."""
+    out = []
+    for tr in soup.select("tr"):
+        a = tr.select_one('a[href*="course/view.php"]')
+        badge = tr.select_one(".custom-schedule-badge")
+        if a is None or badge is None:
+            continue
+        m = re.search(r"[?&]id=(\d+)", a["href"] or "")
+        out.append((int(m.group(1)) if m else None, a.get_text(" ", strip=True), badge.get_text(" ", strip=True)))
+    return out
+
+
+def badge_for(badges, course_id, name):
+    """Badge text for a course: matched by its dashboard link's id first, then by name."""
+    return next((t for cid, n, t in badges if (cid is not None and cid == course_id) or (n and n == name)), None)
+
+
+def room_guess(vc, rm, get_badges=None):
+    """rm["guess"] for a room that has none yet, trying in order: the linked schedule page (real held
+    sessions -> guess(), planned-only rows -> explicit_guess()), the room's own session table, then the
+    dashboard badge. Each step runs only while the guess is still empty, so a step that yields nothing
+    never blocks the ones after it. get_badges: callable returning the parsed /my/ badge rows — the
+    caller fetches them once per sync; skipped when None."""
+    from . import schedule_guess, schedule_text
+    if rm.get("guess"):
+        return rm["guess"]
+    if rm.get("schedule_url"):                # fetched only when the course page links one, once per room
+        sess, planned = schedule_text.table_sessions(vc.get(rm["schedule_url"]).text)
+        # real held sessions -> guess()'s noisy-log rounding; planned-only rows -> the planned time, as written
+        g = schedule_guess.explicit_guess(sess) if planned else schedule_guess.guess(sess)
+        if g:
+            rm["guess"] = g
+    if not rm.get("guess") and rm.get("cmid", 0) > 0:   # link rooms (negative cmid) have no mod page to read
+        g = schedule_guess.guess(schedule_guess.sessions(vc.get(f"/mod/{rm['mod']}/view.php?id={rm['cmid']}").text))
+        if g:
+            rm["guess"] = g
+    if not rm.get("guess") and rm.get("mod") in ("link", "adobevc") and get_badges is not None:
+        text = badge_for(get_badges(), rm["course_id"], rm.get("course", ""))   # last resort: the /my/ badge
+        if text:
+            g = schedule_guess.explicit_guess(schedule_text.text_sessions(text))
+            if g:
+                rm["guess"] = g
+    return rm.get("guess")
+
+
+def link_rooms(soup, course_id):
+    """Online-class links on a course page that are not VC modules (Vadana-style local plugins,
+    external meeting services): URL pattern or strong link text, excluding chat/messenger links and
+    plain url/resource/forum/mod pages (ROOM_RULES). A bare join.php needs the /local//blocks/
+    prefix plus a class-ish path word; strong link texts are rooms on their own. Yields rooms keyed cmid -course_id —
+    the caller keeps only the first one, since two link rooms would otherwise share that cmid."""
+    rules = room_rules()
+    for a in soup.select("a[href]"):
+        href = a.get("href") or ""
+        if not href:
+            continue
+        text = a.get_text(" ", strip=True)
+        strong = (any(t in text for t in rules["texts_fa"])
+                  or any(t in text.lower() for t in rules["texts_en"]))
+        path = href.split("?", 1)[0].split("#", 1)[0]
+        url_hit = (rules["url_re"].search(href) is not None or strong
+                   or (rules["join_re"].search(href) is not None
+                       and rules["classish_re"].search(path) is not None))
+        if not url_hit or rules["never_re"].search(href):
+            continue
+        yield {"course_id": course_id, "cmid": -course_id, "mod": "link", "name": text or "کلاس آنلاین",
+               "url": abs_url(href)}
+
+
+def state_activities(state):
+    """core_courseformat_get_state response -> (activities, room_cms).
+
+    Activities carry the same keys the HTML scraper produces (cmid/mod/name/url/opens/due; opens/due stay
+    None until merge_activity_dates fills them from the course page). Room_cms are the ONLINE_MODS course
+    modules, which VC.activities turns into rooms exactly like the scraper does."""
+    if isinstance(state, (str, bytes)):    # Moodle returns this one as a JSON string
+        state = json.loads(state)
+    acts, room_cms = [], []
+    for c in state.get("cm", []):
+        mod = c.get("module") or ""
+        if mod in SKIP_MODS or not mod:
+            continue
+        if not c.get("uservisible", True):
+            continue
+        try:
+            cmid = int(c["id"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        name = (c.get("name") or "").strip()
+        if mod in ONLINE_MODS:
+            room_cms.append({"cmid": cmid, "mod": mod, "name": name, "url": c.get("url") or ""})
+            continue
+        acts.append({"cmid": cmid, "mod": mod, "name": name, "url": c.get("url") or "",
+                     "opens": None, "due": None})
+    return acts, room_cms
+
+
+def merge_activity_dates(soup, acts):
+    """Fill opens/due of activities from the course page's [data-region=activity-dates] blocks (matched by data-id)."""
+    dates = {}
+    for li in soup.select("li.activity"):
+        block = li.select_one('[data-region="activity-dates"]')
+        cid = li.get("data-id")
+        if block is not None and cid:
+            dates[str(cid)] = parse_activity_dates(block.get_text(" ", strip=True))
+    for a in acts:
+        opens, due = dates.get(str(a["cmid"]), (None, None))
+        a["opens"], a["due"] = opens, due
+
+
+def page_schedule(soup):
+    """(guess, schedule_url) from the course page's «برنامه کلاسی» block — the two schedule sources a
+    room can have before its own session list: the block text itself (priority 1) and the sessions
+    page it links to, a table like Vadana's class_info (priority 2). guess is schedule_guess.guess-
+    shaped or None; schedule_url is absolute or None. A sites.json schedule_selector for this site,
+    when it has one, picks the block; the «برنامه کلاسی» text walk is the fallback."""
+    from . import schedule_guess, schedule_text
+    block = None
+    selector = sites.profile_for(sites.current_host()).get("schedule_selector")
+    if selector:
+        try:
+            block = soup.select_one(selector)
+        except Exception:
+            block = None                          # a bad selector must not break the text walk
+    if block is None:
+        node = soup.find(string=re.compile("برنامه کلاسی"))
+        if node is None:
+            return None, None
+        block = node.parent
+        while block is not None and block.name is not None and block.name not in ("p", "div", "li", "section"):
+            block = block.parent
+    if block is None or block.name is None:
+        return None, None
+    guess = schedule_guess.explicit_guess(schedule_text.text_sessions(block.get_text(" ", strip=True)))
+    link = block.find("a", href=True)
+    if link is None:
+        link = soup.select_one("a[href*='class_info'], a[href*='courseschedule']")   # e.g. «مشاهده آرشیو جلسات»
+    return guess, (abs_url(link["href"]) if link is not None else None)
 
 
 class VC:
@@ -121,18 +326,82 @@ class VC:
 
     # ------------------------------------------------------------ data
     def courses(self):
-        cs = self.ajax("core_course_get_enrolled_courses_by_timeline_classification",
-                       {"classification": "all", "limit": 0, "offset": 0, "sort": "fullname"})["courses"]
-        latest = max(c["startdate"] for c in cs)  # current semester only
-        return [c for c in cs if c["startdate"] == latest]
+        """Current-semester courses: timeline API first, /my/ links as fallback, deduped by id."""
+        try:
+            cs = pick_current_courses(self.ajax("core_course_get_enrolled_courses_by_timeline_classification",
+                                                {"classification": "all", "limit": 0, "offset": 0, "sort": "fullname"})["courses"])
+        except Exception as e:
+            log.warning("course list API failed (%s); trying /my/", e)
+            cs = []
+        if not cs:
+            cs = self._courses_from_my()
+        seen, out = set(), []
+        for c in cs:
+            cid = str(c.get("id"))
+            if cid not in seen:
+                seen.add(cid)
+                out.append(c)
+        return out
+
+    def _courses_from_my(self):
+        for path in ("/my/", "/my/courses.php"):
+            try:
+                cs = courses_from_my_html(self.get(path).text)
+            except Exception:
+                continue
+            if cs:
+                return cs
+        return []
 
     def activities(self, course_id):
+        """Activities from the courseformat state API, with opens/due merged from the course page
+        (fetched once per call for dates and the Vadana adobevc link); the HTML scraper is the fallback
+        for sites where the API fails."""
+        acts = None
+        try:
+            acts, room_cms = state_activities(self.ajax("core_courseformat_get_state", {"courseid": int(course_id)}))
+        except Exception as e:
+            log.warning("courseformat state failed (%s); scraping the course page", e)
+        if acts is None:
+            return self._activities_html(course_id)
+        for r in room_cms:
+            self.rooms.append({"course_id": course_id, **r})
+        try:
+            soup = BeautifulSoup(self.get(f"/course/view.php?id={course_id}").text, "html.parser")
+        except Exception as e:
+            log.warning("course page fetch failed (%s); activities without dates", e)
+            soup = None
+        if soup is not None:
+            sched_guess, sched_url = page_schedule(soup)
+            join = soup.select_one('a[href*="/local/adobevc/join.php"]')   # Azad (Vadana): class link on the course page
+            if join:
+                self.rooms.append({"course_id": course_id, "cmid": -course_id, "mod": "adobevc", "name": "کلاس آنلاین",
+                                   "url": abs_url(join["href"])})
+            else:
+                rm = next(link_rooms(soup, course_id), None)   # other link rooms: keep the first
+                if rm:
+                    self.rooms.append(rm)
+            for rm in self.rooms:                  # the course page's own schedule wins over the room's session list
+                if rm["course_id"] == course_id:
+                    if sched_guess and "guess" not in rm:
+                        rm["guess"] = sched_guess
+                    if sched_url and "schedule_url" not in rm:
+                        rm["schedule_url"] = sched_url
+            merge_activity_dates(soup, acts)
+        return acts
+
+    def _activities_html(self, course_id):
         soup = BeautifulSoup(self.get(f"/course/view.php?id={course_id}").text, "html.parser")
         out = []
+        sched_guess, sched_url = page_schedule(soup)
         join = soup.select_one('a[href*="/local/adobevc/join.php"]')   # Azad (Vadana): class link on the course page
         if join:
             self.rooms.append({"course_id": course_id, "cmid": -course_id, "mod": "adobevc", "name": "کلاس آنلاین",
-                               "guess": vadana_schedule(soup)})
+                               "url": abs_url(join["href"])})
+        else:
+            rm = next(link_rooms(soup, course_id), None)   # other link rooms: keep the first
+            if rm:
+                self.rooms.append(rm)
         for li in soup.select("li.activity"):
             mod = next((c[8:] for c in li.get("class", []) if c.startswith("modtype_")), None)
             if mod in SKIP_MODS or not mod:
@@ -147,12 +416,19 @@ class VC:
             if not cmid:
                 continue
             if mod in ONLINE_MODS:
-                self.rooms.append({"course_id": course_id, "cmid": cmid, "mod": mod, "name": name})
+                self.rooms.append({"course_id": course_id, "cmid": cmid, "mod": mod, "name": name,
+                                   "url": abs_url(a["href"]) if a else f"{common.BASE}/mod/{mod}/view.php?id={cmid}"})
                 continue
             dates = li.select_one('[data-region="activity-dates"]')
             opens, due = parse_activity_dates(dates.get_text(" ", strip=True) if dates else "")
             out.append({"cmid": cmid, "mod": mod, "name": name, "url": a["href"] if a else f"{common.BASE}/mod/{mod}/view.php?id={cmid}",
                         "opens": opens, "due": due})
+        for rm in self.rooms:                  # the course page's own schedule wins over the room's session list
+            if rm["course_id"] == course_id:
+                if sched_guess and "guess" not in rm:
+                    rm["guess"] = sched_guess
+                if sched_url and "schedule_url" not in rm:
+                    rm["schedule_url"] = sched_url
         return out
 
     def assign_detail(self, cmid):
@@ -252,7 +528,8 @@ def sync(con):
     news = []
     now = int(time.time())
     courses = vc.courses()
-    semester_start = min(c["startdate"] for c in courses)
+    starts = [c["startdate"] for c in courses if c.get("startdate")]   # 0 = no date: ignore it
+    semester_start = min(starts) if starts else now - 200 * 86400
     dues = vc.due_times(semester_start)
     first_run = meta_get(con, "vc_synced_once", False)
 
@@ -295,12 +572,23 @@ def sync(con):
                         (n["id"], n["subject"], text, n.get("contexturl") or "", n["timecreated"]))
     rooms = []
     common.progress(con, 86, "classes")
+    badges = None                             # /my/ schedule badges, fetched once per sync if any room needs them
+
+    def get_badges():
+        nonlocal badges
+        if badges is None:
+            try:
+                badges = dashboard_badges(BeautifulSoup(vc.get("/my/").text, "html.parser"))
+            except Exception:
+                log.warning("dashboard badges unavailable; skipping the badge fallback")
+                badges = []                   # failed: don't retry within this sync
+        return badges
+
     for rm in vc.rooms:
         rm["course"] = next((course_name(c["id"], c["fullname"]) for c in courses if c["id"] == rm["course_id"]), "")
-        try:                                  # weekly time, worked out from the room's past sessions
-            from . import schedule_guess
-            if "guess" not in rm:
-                rm["guess"] = schedule_guess.guess(schedule_guess.sessions(vc.get(f"/mod/{rm['mod']}/view.php?id={rm['cmid']}").text))
+        try:                                  # weekly time: block guess (set while reading) -> room_guess chain
+            if not rm.get("guess"):
+                room_guess(vc, rm, get_badges)
         except Exception:
             log.exception("schedule guess failed for room %s", rm["cmid"])
         rooms.append(rm)
@@ -314,6 +602,7 @@ def sync(con):
     added = schedule_guess.fill_classes(rooms)
     if added:
         news.append(("Classes added", "، ".join(added) + " (from VC; check times in Classes)", None))
+    meta_set(con, "vc_courses", [{"id": c["id"], "name": c.get("fullname", "")} for c in courses])   # health counts courses even before any activity lands
     meta_set(con, "vc_synced_once", True)
     meta_set(con, "vc_last_sync", now)
     con.commit()

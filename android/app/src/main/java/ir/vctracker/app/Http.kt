@@ -14,7 +14,7 @@ class Http {
 
     class Resp(val url: String, val code: Int, val body: String)
 
-    fun get(url: String) = request(url, null, null)
+    fun get(url: String, timeoutMs: Int = 0) = request(url, null, null, timeoutMs)
     fun postForm(url: String, data: Map<String, String>) = request(url,
         data.entries.joinToString("&") { URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8") },
         "application/x-www-form-urlencoded")
@@ -34,12 +34,13 @@ class Http {
         return Triple(code, loc, text)
     }
 
-    private fun request(start: String, body0: String?, type0: String?): Resp {
+    private fun request(start: String, body0: String?, type0: String?, timeoutMs: Int = 0): Resp {
         var url = start; var body = body0; var type = type0
         for (hop in 0 until 12) {
             val c = URL(url).openConnection() as HttpURLConnection
             c.instanceFollowRedirects = false
-            c.connectTimeout = 30000; c.readTimeout = 90000
+            c.connectTimeout = if (timeoutMs > 0) timeoutMs else 30000
+            c.readTimeout = if (timeoutMs > 0) timeoutMs else 90000
             c.setRequestProperty("User-Agent", UA)
             c.setRequestProperty("Accept-Language", "fa,en;q=0.8")
             cookies.get(URI(url), emptyMap())["Cookie"]?.takeIf { it.isNotEmpty() }

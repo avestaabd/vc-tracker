@@ -15,6 +15,8 @@ FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "packaging").glob("*") if p.
 FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "web").glob("*") if p.is_file()]
 FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "docs" / "img").glob("*") if p.is_file()]
 FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "android/app/src").rglob("*") if p.is_file()]
+FILES = [f for f in FILES if f.replace("\\", "/") != "android/app/src/main/assets/sites.json"]   # copied from kntu/sites.json by the build
+FILES += [str(p.relative_to(ROOT)) for p in (ROOT / "tests").rglob("*") if p.is_file() and "__pycache__" not in p.parts]
 NEVER = ("vctracker.jks", "keystore.properties", "local.properties", "config.json", "groups.json", "tracker.db")
 
 GITIGNORE = """# private / per-user
@@ -34,6 +36,8 @@ __pycache__/
 android/.gradle/
 android/build/
 android/app/build/
+# copied from kntu/sites.json by the build (single source)
+android/app/src/main/assets/sites.json
 """
 
 

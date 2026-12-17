@@ -1,0 +1,56 @@
+package ir.vctracker.app
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * One calm sentence when the last sync looks wrong, or nothing when it looks fine.
+ * Mirror of kntu/health.py — keep the sentences identical; the UI reads health_msg from
+ * Bridge.state() and shows it as a dismissable card on Today, and right after the
+ * wizard's first sync. The help button on Android opens Telegram (Bridge.helpSite).
+ */
+object Health {
+    private val FA = mapOf(
+        "no_courses" to "هیچ درسی از سایت دانشگاهت دیده نشد. اگه فکر می‌کنی باید درس‌هات این‌جا بودن، بگو تا پشتیبانیش کنیم.",
+        "no_rooms" to "درس‌هات پیدا شدن ولی کلاس آنلاینی توشون نبود. اگه کلاس آنلاین داری بگو تا پیداش کنیم؛ ساعت کلاس‌هات رو فعلاً می‌تونی خودت توی «کلاس‌ها» وارد کنی.",
+        "no_time" to "کلاس‌هات پیدا شدن ولی ساعتشون نه. ساعت کلاس‌هات رو چک کن یا خودت توی «کلاس‌ها» وارد کن.")
+    private val EN = mapOf(
+        "no_courses" to "No courses showed up from your university site. If you think they should have been here, tell us and we'll add support.",
+        "no_rooms" to "Your courses came through but none of them has an online class. If you have one, tell us and we'll find it; meanwhile you can add class times yourself in Classes.",
+        "no_time" to "Your classes were found but their times weren't. Check the times or add them yourself in Classes.")
+
+    /** courses, activities, rooms, rooms with a weekly time, deadlines — same keys as kntu/health.py. */
+    fun counts(st: JSONObject, cfg: JSONObject): JSONObject {
+        val items = st.optJSONObject("items") ?: JSONObject()
+        val rooms = st.optJSONArray("rooms") ?: JSONArray()
+        val classes = cfg.optJSONObject("classes") ?: JSONObject()
+        val have = HashSet<Int>()
+        for (k in classes.keys()) try { have.add(classes.getJSONObject(k).optInt("cmid")) } catch (e: Exception) { }
+        val gone = cfg.optJSONArray("classes_dismissed")?.let { a -> (0 until a.length()).map { a.optInt(it) }.toSet() } ?: emptySet()
+        var withTime = 0
+        for (i in 0 until rooms.length()) {
+            val r = rooms.getJSONObject(i); val cmid = r.optInt("cmid")
+            if ((r.optJSONObject("guess") != null && cmid !in gone) || cmid in have) withTime++
+        }
+        var deadlines = 0
+        for (k in items.keys()) {
+            val it = items.getJSONObject(k)
+            if (it.optString("mod") == "assign" && it.optLong("due") > 0 && !it.optBoolean("submitted")
+                && it.optString("my_status") !in listOf("done", "ignore")) deadlines++
+        }
+        return JSONObject().put("courses", st.optJSONArray("courses")?.length() ?: 0)
+            .put("activities", items.length()).put("rooms", rooms.length())
+            .put("rooms_time", withTime).put("deadlines", deadlines)
+    }
+
+    fun message(counts: JSONObject, lang: String): String? {
+        fun n(key: String): Int = counts.optInt(key, 0)
+        val texts = if (lang == "fa") FA else EN
+        return when {
+            n("courses") <= 0 -> texts["no_courses"]
+            n("rooms") <= 0 -> texts["no_rooms"]
+            n("rooms_time") <= 0 -> texts["no_time"]
+            else -> null
+        }
+    }
+}

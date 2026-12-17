@@ -3,6 +3,7 @@ package ir.vctracker.app
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import org.jsoup.Jsoup
 
 object Sync {
     @Volatile var running = false
@@ -33,7 +34,8 @@ object Sync {
             val old = st.optJSONObject("items") ?: JSONObject()
             val firstRun = !st.optBoolean("synced_once")
             val courses = vc.courses()
-            val dues = vc.dueTimes(courses.minOfOrNull { it.optLong("startdate") } ?: (now - 200 * 86400))
+            val starts = courses.map { it.optLong("startdate") }.filter { it > 0 }   // 0 = no date: ignore it
+            val dues = vc.dueTimes(if (starts.isNotEmpty()) starts.min() else now - 200 * 86400)
             val items = JSONObject()
             val names = JSONArray()
             for ((ci, c) in courses.withIndex()) {
@@ -64,12 +66,28 @@ object Sync {
             }
             val rooms = JSONArray()
             prog(80, "classes")
+            var badges: List<Triple<Int?, String, String>>? = null   // /my/ schedule badges, fetched once per sync if any room needs them
             for (r in vc.rooms) {
                 val c = courses.firstOrNull { it.getInt("id") == r.getInt("course_id") }
                 r.put("course", if (c != null) courseName(cfg, c.getInt("id"), c.optString("fullname")) else "")
-                if (!r.has("guess")) try {   // weekly time, worked out from the room's past sessions
-                    ScheduleGuess.guess(ScheduleGuess.sessions(vc.http.get("${vc.base}/mod/${r.optString("mod")}/view.php?id=${r.optInt("cmid")}").body))
-                        ?.let { r.put("guess", it) }
+                if (!r.has("guess")) try {   // weekly time: block guess -> linked schedule page -> room sessions -> the /my/ badge
+                    val schedUrl = r.optString("schedule_url")
+                    if (schedUrl.isNotEmpty()) {   // fetched only when the course page links one, once per room
+                        val (sess, planned) = ScheduleGuess.tableSessions(vc.http.get(schedUrl).body)
+                        val g = if (planned) ScheduleGuess.explicitGuess(sess) else ScheduleGuess.guess(sess)   // planned rows: as written; real sessions: noisy-log rounding
+                        g?.let { r.put("guess", it) }
+                    }
+                    if (!r.has("guess") && r.optInt("cmid") > 0)   // link rooms have a negative cmid and no mod page
+                        ScheduleGuess.guess(ScheduleGuess.sessions(vc.http.get("${vc.base}/mod/${r.optString("mod")}/view.php?id=${r.optInt("cmid")}").body))
+                            ?.let { r.put("guess", it) }
+                    if (!r.has("guess") && (r.optString("mod") == "link" || r.optString("mod") == "adobevc")) {   // last resort: the /my/ badge
+                        if (badges == null)
+                            badges = try { Vc.dashboardBadges(Jsoup.parse(vc.http.get("${vc.base}/my/").body, vc.base)) }
+                            catch (e: Exception) { emptyList() }   // failed: don't retry within this sync
+                        Vc.badgeFor(badges!!, r.optInt("course_id"), r.optString("course"))?.let { text ->
+                            ScheduleGuess.explicitGuess(ScheduleGuess.textSessions(text))?.let { r.put("guess", it) }
+                        }
+                    }
                 } catch (e: Exception) { }
                 rooms.put(r)
             }
@@ -93,6 +111,9 @@ object Sync {
                 .put("last_sync", now).put("error", "")
             Store.saveState(ctx, st)
             try { GCal.push(ctx) } catch (e: Exception) { }
+            if (cfg.optBoolean("profiles_refresh", true))     // ON by default
+                Thread { try { Sites.refresh(ctx) } catch (e: Exception) { } }
+                    .start()                                  // once-a-day remote site-profile refresh, in the background
             prog(100, "done")
             return news
         } catch (e: Exception) {

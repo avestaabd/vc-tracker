@@ -76,7 +76,7 @@ object Session {
         val (u, p) = Store.login(ctx) ?: throw IllegalStateException(if (cfg.optString("lang") == "fa") "نام کاربری و رمز را در تنظیمات وارد کن" else "Enter your username and password in Settings")
         val now = System.currentTimeMillis()
         vc?.let { if (!fresh && it.base == site.trimEnd('/') && now - at < 20 * 60_000) return it }
-        val v = Vc(site); v.login(u, p, cfg.optString("login", "auto"), cfg.optString("login_way").ifEmpty { null })
+        val v = Vc(site, ctx); v.login(u, p, cfg.optString("login", "auto"), cfg.optString("login_way").ifEmpty { null })
         if (v.way != null && v.way != cfg.optString("login_way")) Store.saveConfig(ctx, cfg.put("login_way", v.way))
         vc = v; at = now
         return v

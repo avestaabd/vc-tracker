@@ -373,7 +373,7 @@ const T={
   add_class:'Add class',save_classes:'Save',remove:'Remove class',class_name:'Name',room:'Online room',pick_room:'Pick a detected room',
   days:'Days',start:'Start',length:'Minutes',remind_on:'Notify me at class time',classes_hint:'Classes are found from VC automatically. Tap one to change it.',
   auto:'from VC',no_classes_day:'No classes this day.',edit_class:'Edit class',new_class:'New class',cancel:'Cancel',
-  upd:'New version',upd_btn:'Download',back:'Back',
+  upd:'New version',upd_btn:'Download',back:'Back',got_it:'Got it',
   feedback:'Feedback',fb_intro:'Found a bug or want something added? Reports go to the app\'s GitHub page, where everyone can see what is planned.',fb_bug:'Bug',fb_idea:'Idea',
   fb_title:'Short title',fb_title_ph:'e.g. Login fails on my university VC',fb_body:'Details',fb_body_bug:'What did you do, what did you expect, what happened?',
   fb_body_idea:'What should the app do, and how would it help?',fb_diag:'Attach app version, phone model and the last sync error (no username or password)',
@@ -402,7 +402,7 @@ const T={
   add_class:'افزودن کلاس',save_classes:'ذخیره',remove:'حذف کلاس',class_name:'نام',room:'کلاس آنلاین',pick_room:'یک کلاس پیداشده انتخاب کن',
   days:'روزها',start:'شروع',length:'مدت (دقیقه)',remind_on:'سر ساعت کلاس خبرم کن',classes_hint:'کلاس‌ها خودکار از VC پیدا می‌شوند. برای تغییر، روی هر کلاس بزن.',
   auto:'از VC',no_classes_day:'این روز کلاسی نداری.',edit_class:'ویرایش کلاس',new_class:'کلاس جدید',cancel:'انصراف',
-  upd:'نسخه جدید',upd_btn:'دانلود',back:'برگشت',
+  upd:'نسخه جدید',upd_btn:'دانلود',back:'برگشت',got_it:'متوجه شدم',
   feedback:'بازخورد',fb_intro:'باگ دیدی یا دوست داری چیزی اضافه بشه؟ گزارش‌ها می‌رن به صفحه گیت‌هاب برنامه و همه می‌بینن چی در دست انجامه.',fb_bug:'باگ',fb_idea:'ایده',
   fb_title:'عنوان کوتاه',fb_title_ph:'مثلاً: ورود به VC دانشگاهم کار نمی‌کنه',fb_body:'توضیح',fb_body_bug:'چی کار کردی، انتظار چی داشتی و چی شد؟',
   fb_body_idea:'برنامه چه کاری بکنه و چه کمکی بهت می‌کنه؟',fb_diag:'نسخه برنامه، مدل گوشی و آخرین خطا ضمیمه بشه (بدون نام کاربری و رمز)',
@@ -511,7 +511,7 @@ function vToday(){
     </div></div>`; }
   const ne=nextExam(); const exStrip=ne?`<div class="strip" onclick="go('exams')"><div class="when" style="color:${exTone(ne.at)}"><b>${exLeft(ne.at).n}</b><span>${exLeft(ne.at).u}</span></div><div class="main" style="flex:1;min-width:0"><div class="muted small">${LANG==='fa'?'امتحان بعدی':'Next exam'} · ${esc(ne.course)}</div><div class="t" dir="auto" style="font-weight:600">${esc(ne.title)}</div></div></div>`:'';
   const iosHint=S.web&&!S.standalone&&/iPhone|iPad/.test(navigator.userAgent)?`<div class="banner teal" dir="auto">${w('w_ios')}</div>`:'';
-  return `${iosHint}${banners()}${heroHtml()}${classStrip()}${exStrip}
+  return `${iosHint}${banners()}${healthCard()}${heroHtml()}${classStrip()}${exStrip}
     ${late.length?`<div class="h">${t('overdue_open')}<span class="n">${fd(late.length)}</span></div><div class="list">${late.map(i=>rowHtml(i,false)).join('')}</div>`:''}
     ${tl?`<div class="h">${t('week')}</div>${tl}`:''}
     ${sumCard()}
@@ -661,6 +661,22 @@ function banners(){ let h='';
   if(S.setup_needed) h+=`<div class="banner sun">${t('setup')}<br><button class="btn go sm" onclick="wizard()">${t('go_settings')}</button></div>`;
   else if(S.error) h+=`<div class="banner coral">${t('problem')}: ${esc(S.error)}</div>`;
   return h; }
+
+/* ---- health card: one calm sentence when the last sync looks wrong, dismissed per site until the sentence changes */
+function siteHost(){ const u=(S.config.site_url||'').trim(); try{ return new URL(u).host; }catch(e){ return u.replace(/^https?:\/\//,''); } }
+function healthCard(){
+  const m=S.health_msg; if(!m||!S.last_sync) return '';
+  if(((S.config.health_dismissed||{})[siteHost()])===m) return '';
+  return `<div class="banner teal"><div dir="auto">${esc(m)}</div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" onclick="healthDismiss()">${t('got_it')}</button>
+      <button class="btn go sm" onclick="A.helpSite()">${w('w_rep')}</button></div></div>`; }
+function healthDismiss(){ const hd=Object.assign({},S.config.health_dismissed||{}); hd[siteHost()]=S.health_msg;
+  A.saveSettings(JSON.stringify({health_dismissed:hd})); load(); }
+/* right after the wizard's first sync: same sentence, help opens Telegram (Bridge.helpSite) */
+function wzHealth(){ const el=$('#wz-health'); if(!el||!wz||wz.step!==3||!S.health_msg) return;
+  el.innerHTML=`<div class="banner teal" style="margin:12px 0 0;text-align:start"><div dir="auto">${esc(S.health_msg)}</div>
+    <div style="margin-top:10px"><button class="btn go sm" onclick="A.helpSite()">${w('w_rep')}</button></div></div>`; }
 function setItem(c,f,v){ A.setItem(c,f,v); load(); }
 function note(c){ const it=S.items.find(i=>i.cmid===c); const v=prompt(t('note'),it.note||''); if(v!==null){A.setItem(c,'note',v); load();} }
 function openUrl(c){ const it=S.items.find(i=>i.cmid===c); toast('…'); A.open(it.url); }
@@ -708,11 +724,11 @@ function aiTest(){ const id=$('#f-ai').value; A.aiSave(id,$('#f-aikey').value,$(
 let wz=null;
 const W={fa:{w_tag:'مهلت‌ها، کلاس‌ها و گروه‌های درسی‌ات، یک‌جا.',w_f1:'هیچ مهلتی از دستت نمی‌ره',w_f1s:'شمارش معکوس و یادآوری قبل از هر مهلت',w_f2:'کلاس‌ها خودشون پیدا می‌شن',w_f2s:'ساعت کلاس‌ها از VC خونده می‌شه و سر وقت خبرت می‌کنیم',w_f3:'گروه‌های درسی کنار هم',w_f3s:'پیام‌های مهم تلگرام، بله و واتساپ',w_start:'شروع',
   w_uni:'دانشگاهت کدومه؟',w_uni_s:'از لیست پیداش کن تا آدرس VC خودش پر بشه.',w_search:'جستجوی دانشگاه…',w_notlisted:'دانشگاهم توی لیست نیست',w_addr:'آدرس سامانه VC (همون سایتی که توش تکلیف می‌بینی)',w_next:'ادامه',w_back:'برگشت',
-  w_login:'ورود به VC',w_pw_pasted:'{n} حرف چسبونده شد. چند ثانیه نشونش می‌دیم؛ ببین با رمزت یکیه.',w_pw_empty:'چیزی کپی نشده بود. سایت VC رمزِ پنهان رو کپی نمی‌کنه: اول روی آیکون چشم بزن، بعد کپی کن.',w_fakb:'کیبوردت روی فارسیه؛ نام کاربری یا رمز حرف یا عدد فارسی داره. کیبورد رو انگلیسی کن و دوباره بنویس.',w_login_s:'همون نام کاربری و رمزی که باهاش وارد VC می‌شی. فقط روی همین گوشی می‌مونه و جایی فرستاده نمی‌شه.',w_go:'ورود',w_checking:'دارم وارد VC می‌شم…',
+  w_login:'ورود به VC',w_rep:'کمک کن دانشگاهت اضافه بشه',w_pw_pasted:'{n} حرف چسبونده شد. چند ثانیه نشونش می‌دیم؛ ببین با رمزت یکیه.',w_pw_empty:'چیزی کپی نشده بود. سایت VC رمزِ پنهان رو کپی نمی‌کنه: اول روی آیکون چشم بزن، بعد کپی کن.',w_fakb:'کیبوردت روی فارسیه؛ نام کاربری یا رمز حرف یا عدد فارسی داره. کیبورد رو انگلیسی کن و دوباره بنویس.',w_login_s:'همون نام کاربری و رمزی که باهاش وارد VC می‌شی. فقط روی همین گوشی می‌مونه و جایی فرستاده نمی‌شه.',w_go:'ورود',w_checking:'دارم وارد VC می‌شم…',
   w_fail:'ورود نشد؛ نام کاربری یا رمز درست نیست. اگه با «حساب دانشگاهی» وارد VC می‌شی، نام کاربری همون حساب رو بزن (معمولاً کد ملی). اگه با فرم خود VC وارد می‌شی، معمولاً شماره دانشجوییه.',w_net:'به سایت VC وصل نشدیم. اگه VPN روشنه، خاموشش کن و دوباره بزن «ورود»؛ خیلی از سایت‌های دانشگاه از بیرون ایران باز نمی‌شن. اگه VPN خاموشه، اینترنت رو چک کن.',w_way:'معمولاً چطوری وارد VC می‌شی؟',w_auto:'مطمئن نیستم',w_auto_s:'هر دو راه رو امتحان می‌کنیم',w_sso_s:'دکمه پایین صفحه ورود VC',w_moodle:'فرم خود VC',w_moodle_s:'نام کاربری و رمز بالای صفحه ورود',w_user_sso:'نام کاربری حساب دانشگاهی',w_user_moodle:'نام کاربری VC (معمولاً شماره دانشجویی)',w_bg:'بقیه‌ش رو توی پس‌زمینه انجام بده',w_key:'کلید اتصال',w_key_s:'با کلید از برنامه هم‌کلاسی روی کامپیوتر یا اندروید',w_key_how:'حساب دانشگاهی رمز جدا به VC نمی‌ده، برای همین نسخه آیفون با کلید وصل می‌شه: در برنامه هم‌کلاسی روی کامپیوتر یا اندروید برو به تنظیمات ← «اتصال آیفون» و کلید رو کپی کن و اینجا بچسبون.',w_ios:'برای نصب روی آیفون: دکمه اشتراک‌گذاری Safari رو بزن و «Add to Home Screen» رو انتخاب کن.',w_done:'همه‌چی آماده‌ست!',w_done_s:'دارم تکالیف و کلاس‌هات رو از VC میارم. چند ثانیه طول می‌کشه.',w_courses:'درس پیدا شد',w_enter:'بریم'},
  en:{w_tag:'Your deadlines, classes and course groups in one place.',w_f1:'Never miss a deadline',w_f1s:'A live countdown and a reminder before every due date',w_f2:'Classes find themselves',w_f2s:'Class times are read from VC and you get a nudge on time',w_f3:'Course chats side by side',w_f3s:'Important Telegram, Bale and WhatsApp messages',w_start:'Get started',
   w_uni:'Which university?',w_uni_s:'Pick it from the list and the VC address fills itself in.',w_search:'Search universities…',w_notlisted:'My university is not listed',w_addr:'VC address (the site where you see assignments)',w_next:'Continue',w_back:'Back',
-  w_login:'Sign in to VC',w_pw_pasted:'{n} characters pasted. Shown for a few seconds so you can check it is your password.',w_pw_empty:'Nothing was copied. VC does not let you copy a hidden password: tap its eye icon first, then copy.',w_fakb:'Your keyboard is on Persian: the username or password has Persian letters or digits. Switch the keyboard to English and type it again.',w_login_s:'The same username and password you use on VC. They stay on this phone only.',w_go:'Sign in',w_checking:'Signing in to VC…',
+  w_login:'Sign in to VC',w_rep:'Help add your university',w_pw_pasted:'{n} characters pasted. Shown for a few seconds so you can check it is your password.',w_pw_empty:'Nothing was copied. VC does not let you copy a hidden password: tap its eye icon first, then copy.',w_fakb:'Your keyboard is on Persian: the username or password has Persian letters or digits. Switch the keyboard to English and type it again.',w_login_s:'The same username and password you use on VC. They stay on this phone only.',w_go:'Sign in',w_checking:'Signing in to VC…',
   w_fail:'Could not sign in: wrong username or password. If you use the university account button on VC, type that account\'s username. If you use VC\'s own form, it is usually your student number.',w_net:'Could not reach the VC site. If a VPN is on, turn it off and press Sign in again: many university sites do not open from outside Iran. If not, check your internet.',w_way:'How do you usually sign in to VC?',w_auto:'Not sure',w_auto_s:'We will try both',w_sso_s:'The button under the VC sign-in form',w_moodle:'VC\'s own form',w_moodle_s:'Username and password at the top of the page',w_user_sso:'University account username',w_user_moodle:'VC username (usually your student number)',w_bg:'Finish in the background',w_key:'Link key',w_key_s:'With a key from Hamkelasi on your computer or Android',w_key_how:'University accounts have no separate VC password, so the iPhone version connects with a key: in Hamkelasi on your computer or Android, open Settings → Link iPhone, copy the key and paste it here.',w_ios:'To install on iPhone: tap Safari\'s Share button and choose Add to Home Screen.',w_done:'All set!',w_done_s:'Fetching your assignments and classes from VC. This takes a few seconds.',w_courses:'courses found',w_enter:'Let\'s go'}};
 const w=k=>(W[LANG]||W.en)[k];
 const MARK=()=>document.querySelector('header .mark').outerHTML.replace('class="mark"','class="hero-mark"');
@@ -748,7 +764,7 @@ function drawWiz(){
       ${wz.err?`<div class="err">${wz.err==='fakb'?w('w_fakb'):wz.err.startsWith('network')?w('w_net'):w('w_fail')}<div class="small" style="opacity:.75;margin-top:6px" dir="auto">${esc(wz.err)}</div></div>`:''}
       <div class="grow"></div><div class="two" style="margin-top:18px"><button class="btn wide" onclick="wz.step=1;wz.err='';drawWiz()">${w('w_back')}</button>
       <button class="btn go wide" ${wz.busy?'disabled':''} onclick="wizLogin()">${w('w_go')}</button></div>`;
-  else h=`${dots}${HL.html(LANG)}
+  else h=`${dots}${HL.html(LANG)}<div id="wz-health" style="width:100%"></div>
       <div class="grow"></div><button class="btn go wide" id="hl-go" style="padding:14px" ${wz.synced?'':'hidden'} onclick="wz=null;drawWiz();go('today')">${w('w_enter')}</button>
       <button class="linkbtn" id="hl-bg" style="margin:10px auto 0" ${wz.synced?'hidden':''} onclick="wz=null;drawWiz();go('today')">${w('w_bg')}</button>`;
   el.innerHTML=h;
@@ -801,7 +817,7 @@ window.onNative=(ev,data)=>{
   if(ev==='ai_test'){ aiMsg=data==='ok'?`<span class="ok">${t('ai_ok')}</span>`:`<span class="bad">${esc(data)}</span>`; const m=$('#ai-msg'); if(m) m.innerHTML=aiMsg; return; }
   if(ev==='iphone'){ ip=data.startsWith('ok:')?{key:data.slice(3)}:{error:data.replace(/^err:/,'')}; if(sub==='iphone') render(); return; }
   if(ev==='summary'){ sumBusy=false; if(data!=='ok') toast(data); load(); return; }
-  if(ev==='synced'){ load(); if(wz&&wz.step===3){ clearInterval(wz.timer); wz.prog={pct:100,step:'done'}; wz.synced=true; HL.update(wz.prog,LANG); $('#hl-go').hidden=false; $('#hl-bg').hidden=true; if(data!=='ok') toast(data); } else toast(data==='ok'?'✓':data); }
+  if(ev==='synced'){ load(); if(wz&&wz.step===3){ clearInterval(wz.timer); wz.prog={pct:100,step:'done'}; wz.synced=true; HL.update(wz.prog,LANG); $('#hl-go').hidden=false; $('#hl-bg').hidden=true; wzHealth(); if(data!=='ok') toast(data); } else toast(data==='ok'?'✓':data); }
   else if(ev==='login'&&wz&&wz.busy){ wz.busy=false;
     if(data.startsWith('ok:')){ wz.step=3; wz.courses=+data.slice(3)||0; wz.prog={pct:3,step:'login'}; wz.synced=false; load(); drawWiz(); firstSync(); } else { wz.err=data; drawWiz(); } }
   else if(ev==='probe'){ if(wz){ try{ wz.ways=JSON.parse(data); }catch(e){ wz.ways={}; } if(wz.step===2&&!wz.busy) drawWiz(); } }

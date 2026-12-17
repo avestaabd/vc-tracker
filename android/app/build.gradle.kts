@@ -48,3 +48,10 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }
+
+// kntu/sites.json is the single source of the site profiles — copied into assets at build time
+val copySitesJson by tasks.registering(Copy::class) {
+    from(rootProject.file("../kntu/sites.json"))
+    into(layout.projectDirectory.dir("src/main/assets"))
+}
+tasks.named("preBuild") { dependsOn(copySitesJson) }   // before anything reads the assets (merge, lint)

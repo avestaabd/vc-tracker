@@ -1,0 +1,8 @@
+{
+  "vc.kntu.ac.ir": {
+    "notes": "K. N. Toosi University of Technology (KNTU) VC: stock Moodle 4 — the built-in room rules and schedule lookup cover it."
+  },
+  "^vadana\\d+\\.ec\\.iau\\.ir$": {
+    "notes": "IAU (Vadana) e-learning sites: adobevc local-plugin rooms, class_info schedule tables and the custom /my/ dashboard badges."
+  }
+}

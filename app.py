@@ -12,7 +12,7 @@ from pathlib import Path
 import webview
 from kntu import update
 
-from kntu import common
+from kntu import common, health
 from kntu.common import ROOT, db, fa_date, get_credentials, load_groups, meta_get, save_groups
 
 from kntu import osutil
@@ -74,7 +74,23 @@ class Api:
         notifs = [dict(r) for r in con.execute("SELECT * FROM notifs ORDER BY ts DESC LIMIT 60")]
         for n in notifs:
             n["ts_fa"] = fa_date(n["ts"])
+        rooms = meta_get(con, "online_rooms", [])
+        classes = common.CONFIG.get("classes") or {}
+        class_cmids = {str(c.get("cmid")) for c in classes.values() if isinstance(c, dict)}
+        dismissed = {str(x) for x in (common.CONFIG.get("classes_dismissed") or [])}
+        rooms_time = sum(1 for r in rooms
+                         if (r.get("guess") and str(r.get("cmid")) not in dismissed)
+                         or str(r.get("cmid")) in class_cmids)   # a guess the student dismissed is no nagging
+        deadlines = con.execute("SELECT COUNT(*) FROM items WHERE mod='assign' AND due IS NOT NULL "
+                                "AND submitted=0 AND COALESCE(my_status,'') NOT IN ('done','ignore')").fetchone()[0]
+        vc_courses = meta_get(con, "vc_courses", None)   # written by vc.sync(); old DBs fall back to the items table
+        counts = {"courses": len(vc_courses) if isinstance(vc_courses, list)
+                  else len({i["course_id"] for i in items if i["course_id"] is not None}),
+                  "activities": len(items), "rooms": len(rooms),
+                  "rooms_time": rooms_time, "deadlines": deadlines}
         return {
+            "health": counts,
+            "health_msg": health.message(counts, common.CONFIG.get("lang") or "fa"),
             "now": now,
             "items": items,
             "messages": msgs,
@@ -82,7 +98,7 @@ class Api:
             "groups": load_groups(),
             "schedule": common.CONFIG.get("classes", {}),
             "config": {k: v for k, v in common.CONFIG.items()},
-            "rooms": meta_get(con, "online_rooms", []),
+            "rooms": rooms,
             "vc_events": self._vc_events(con),
             "gcal": meta_get(con, "gcal_events", []),
             "gcal_fetched": fa_date(meta_get(con, "gcal_fetched")),
@@ -216,7 +232,8 @@ class Api:
     def save_settings(self, patch):
         cfg = dict(common.fresh())
         for k in ("lang", "site_url", "login", "student", "summary_ai", "local_model", "course_names",
-                  "join_early_min", "stay_after_min", "exams", "gpa", "gpa_prev", "study", "theme", "gcal_ics", "intro_seen"):
+                  "join_early_min", "stay_after_min", "exams", "gpa", "gpa_prev", "study", "theme", "gcal_ics", "intro_seen",
+                  "health_dismissed"):
             if k in patch:
                 cfg[k] = patch[k]
         if cfg.get("site_url"):

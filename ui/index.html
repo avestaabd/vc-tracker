@@ -328,7 +328,7 @@ const T = {
    chat_hint:'Title = text the chat name contains, exactly as it shows in Telegram/Bale. Telegram may need a VPN.',
    all_chats:'All chats',manage_groups:'Manage groups',msgs_n:'messages',imp_only:'Important only',search:'Search',no_msgs:'No messages yet. Log in, check chat titles, then Sync.',
    ok:'ok',not_read:'not read yet',edit:'Edit',vc_notifs:'VC notifications',files_links:'Course files & links',new:'new',none:'None.',
-   setup_banner:'First set up your VC site and login in',go_settings:'Settings',last_problem:'Last sync problem',
+   setup_banner:'First set up your VC site and login in',go_settings:'Settings',last_problem:'Last sync problem',got_it:'Got it',
    st_lang:'Language',sum_off_note:'AI summary is off right now (Claude is signed out and no local model answered), so this shows your VC deadlines only.',sum_fix:'Set up AI',theme:'Appearance',th_sys:'Automatic (follow Windows)',th_dark:'Dark',th_light:'Light',st_site:'VC site address',st_login_mode:'Login method',lm_auto:'Automatic',lm_sso:'University account page (SSO)',lm_moodle:'Normal Moodle form',lm_browser:'Sign in myself in Google Chrome',
    st_user:'Username',st_pass:'Password',save_login:'Save login',test_login:'Test login',testing:'Testing…',login_ok:'Login works. Courses found',
    st_student:'Your name',st_id:'Student ID',st_courses:'Course names',st_courses_hint:'Short names shown in the app (leave empty to use the VC name).',
@@ -355,7 +355,7 @@ const T = {
    chat_hint:'عنوان = بخشی از نام گروه دقیقاً همان‌طور که در تلگرام/بله دیده می‌شود. تلگرام ممکن است VPN بخواهد.',
    all_chats:'همه گفت‌وگوها',manage_groups:'مدیریت گروه‌ها',msgs_n:'پیام',imp_only:'فقط مهم‌ها',search:'جست‌وجو',no_msgs:'هنوز پیامی نیست. وارد شو، عنوان گروه‌ها را چک کن، بعد همگام‌سازی کن.',
    ok:'خوب',not_read:'هنوز خوانده نشده',edit:'ویرایش',vc_notifs:'اعلان‌های VC',files_links:'فایل‌ها و لینک‌های درس',new:'جدید',none:'هیچ.',
-   setup_banner:'اول آدرس VC و نام کاربری خود را تنظیم کن در',go_settings:'تنظیمات',last_problem:'مشکل آخرین همگام‌سازی',
+   setup_banner:'اول آدرس VC و نام کاربری خود را تنظیم کن در',go_settings:'تنظیمات',last_problem:'مشکل آخرین همگام‌سازی',got_it:'متوجه شدم',
    st_lang:'زبان',sum_off_note:'خلاصه هوشمند فعلاً در دسترس نیست (Claude خارج شده و مدل محلی جواب نداد)؛ فقط مهلت‌های VC نمایش داده می‌شود.',sum_fix:'تنظیم هوش مصنوعی',theme:'ظاهر',th_sys:'خودکار (مثل ویندوز)',th_dark:'تیره',th_light:'روشن',st_site:'آدرس سامانه VC',st_login_mode:'روش ورود',lm_auto:'خودکار',lm_sso:'صفحه حساب دانشگاهی (SSO)',lm_moodle:'فرم معمولی Moodle',lm_browser:'خودم توی گوگل کروم وارد می‌شم',
    st_user:'نام کاربری',st_pass:'رمز عبور',save_login:'ذخیره ورود',test_login:'آزمایش ورود',testing:'در حال آزمایش…',login_ok:'ورود موفق بود. تعداد درس‌ها',
    st_student:'نام شما',st_id:'شماره دانشجویی',st_courses:'نام درس‌ها',st_courses_hint:'نام کوتاهی که در برنامه نمایش داده شود (خالی = نام VC).',
@@ -432,7 +432,7 @@ function vToday(){
     const due=week.filter(i=>i.due>=t0&&i.due<t1&&i!==week[0]);
     if(!due.length) continue;
     tl+=`<div class="tl-day"><div class="rail ${off===0?'today':''}">${off===0?t('today_w'):off===1?t('tomorrow'):dayName(d)}<span>${off>1?'':dayName(d)}</span></div><div class="items">${due.map(assignRow).join('')}</div></div>`; }
-  return `${banner()}${heroHtml(week[0])}
+  return `${banner()}${healthCard()}${heroHtml(week[0])}
   <div class="cols"><div class="stack">
     <div class="card"><h3>${t('due_week')} <span class="pill grey">${week.length}</span></h3>${tl||`<div class="empty">${week.length?t('only_one'):t('nothing_week')}</div>`}
       ${later.length?`<div class="sub" style="margin-top:8px">+ ${later.length} ${t('later')}</div>`:''}</div>
@@ -736,6 +736,23 @@ function banner(){
   return h;
 }
 
+/* ---- health card: one calm sentence when the last sync looks wrong, dismissed per site until the sentence changes */
+function siteHost(){ const u=(S.config.site_url||'').trim(); try{ return new URL(u).host; }catch(e){ return u.replace(/^https?:\/\//,''); } }
+function healthCard(){
+  const m=S.health_msg; if(!m||!S.last_sync) return '';
+  if(((S.config.health_dismissed||{})[siteHost()])===m) return '';
+  return `<div class="banner" style="background:var(--panel);color:var(--ink);border-color:var(--line)"><div dir="auto">${esc(m)}</div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn small" onclick="healthDismiss()">${t('got_it')}</button>
+      <button class="btn small primary" onclick="homeReport(this)">${w('w_rep')}</button></div></div>`;
+}
+async function healthDismiss(){ const hd=Object.assign({},S.config.health_dismissed||{}); hd[siteHost()]=S.health_msg;
+  await api().save_settings({health_dismissed:hd}); await load(); }
+async function homeReport(btn){ if(!confirm(w('w_rep_ask'))) return; const old=btn.textContent; btn.disabled=true; btn.textContent=w('w_rep_busy');
+  try{ const r=await api().site_report(S.config.site_url||'');
+    alert(r&&r.ok?`${w('w_rep_ok')}${r.contact?` — ${r.contact}`:''}\n\n${r.path||''}`:`${w('w_rep_fail')} ${(r&&r.error)||''}`);
+  } finally { btn.disabled=false; btn.textContent=old; } }
+
 /* ---- first-run wizard: welcome → university → login → done */
 let wz=null;
 const W={fa:{w_tag:'مهلت‌ها، کلاس‌ها و گروه‌های درسی‌ات، یک‌جا.',w_f1:'هیچ مهلتی از دستت نمی‌ره',w_f1s:'شمارش معکوس و یادآوری قبل از هر مهلت',w_f2:'کلاس‌ها خودشون پیدا می‌شن',w_f2s:'ساعت کلاس‌ها از VC خونده می‌شه و سر وقت خبرت می‌کنیم',w_f3:'گروه‌های درسی کنار هم',w_f3s:'پیام‌های مهم تلگرام، بله و واتساپ',w_start:'شروع',
@@ -782,7 +799,7 @@ function drawWiz(){
       <div class="muted small" style="text-align:center;margin:14px 0 6px">${w('w_or')}</div>
       <button class="btn ${wz.ways&&!wz.ways.moodle&&!wz.ways.sso||wz.err&&wz.err!=='cancel'&&!wz.err.startsWith('network')?'go':''} wide" ${wz.busy?'disabled':''} onclick="wizBrowser()">🌐 ${w('w_br')}</button>
       <p class="muted small" style="text-align:center;margin-top:6px">${w('w_br_s')}</p>`;
-  else h=`${dots}${HL.html(LANG)}
+  else h=`${dots}${HL.html(LANG)}<div id="wz-health" style="width:100%"></div>
       <div class="grow"></div><button class="btn go wide" id="hl-go" style="padding:14px" ${wz.synced?'':'hidden'} onclick="wz=null;drawWiz();go('today')">${w('w_enter')}</button>
       <button class="linkbtn" id="hl-bg" style="margin:10px auto 0" ${wz.synced?'hidden':''} onclick="wz=null;drawWiz();go('today')">${w('w_bg')}</button>`;
   el.innerHTML=`<div class="card-w">${h}</div>`;
@@ -816,7 +833,17 @@ async function firstSync(){ const t0=Date.now()/1000-2; await api().sync_now('al
     const p=await api().get_progress(); if(p && p.at>=t0 && wz){ wz.prog=p; HL.update(p,LANG); }
     if(!await api().is_syncing()) break; }
   S.syncing=false; await load();
-  if(wz && wz.step===3){ wz.prog={pct:100,step:'done'}; wz.synced=true; HL.update(wz.prog,LANG); $('#hl-go').hidden=false; $('#hl-bg').hidden=true; } }
+  if(wz && wz.step===3){ wz.prog={pct:100,step:'done'}; wz.synced=true; HL.update(wz.prog,LANG); $('#hl-go').hidden=false; $('#hl-bg').hidden=true; wzHealth(); } }
+
+/* right after the first sync: if something looks wrong, one calm sentence + the help button */
+function wzHealth(){ const el=$('#wz-health'); if(!el||!wz||wz.step!==3||!S.health_msg) return;
+  el.innerHTML=`<div class="banner" style="margin:12px 0 0;text-align:start;background:var(--panel);color:var(--ink);border-color:var(--line)"><div dir="auto">${esc(S.health_msg)}</div>
+    <div style="margin-top:10px"><button class="btn small primary" onclick="wzHealthReport(this)">${w('w_rep')}</button> <span id="wz-health-msg" class="small" style="opacity:.8"></span></div></div>`; }
+async function wzHealthReport(btn){ if(!confirm(w('w_rep_ask'))) return; btn.disabled=true;
+  const msg=$('#wz-health-msg'); if(msg) msg.textContent=w('w_rep_busy');
+  const r=await api().site_report(wz.site);
+  if(msg) msg.innerHTML=r&&r.ok?`${w('w_rep_ok')}${r.contact?` — <b class="ltr">${esc(r.contact)}</b>`:''}`:`${w('w_rep_fail')}`;
+  btn.disabled=false; }
 
 const EX_save=p=>api().save_settings(p), EX_open=c=>{ const it=S.items.find(i=>i.cmid===c); if(it) api().open_url(it.url); };
 /* ---- calendar: Google Calendar link for the desktop (secret iCal address to read, .ics file to send) */

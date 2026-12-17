@@ -15,3 +15,5 @@ __pycache__/
 android/.gradle/
 android/build/
 android/app/build/
+# copied from kntu/sites.json by the build (single source)
+android/app/src/main/assets/sites.json
